@@ -8,7 +8,7 @@ st.set_page_config(
     page_icon="🧬",
     layout="wide",
     menu_items={
-        'About': "RadComp: A clinical tool for BED , EQD2 and Reirradiation calculations based on QUANTEC and international standards."
+        'About': "RadComp: A Radiotherapy clinical tool for BED , EQD2 and Reirradiation calculations based on QUANTEC and international standards."
     }
 )
 
@@ -30,7 +30,7 @@ if ga_id:
     )
 
 st.title("RadComp")
-st.info("A clinical tool for BED , EQD2  and Reirradiation calculations based on QUANTEC and international standards")
+st.info("A Radiotherapy clinical tool for BED , EQD2  and Reirradiation calculations based on QUANTEC and international standards")
 
 # 2. International Clinical Database (QUANTEC & Global References)
 # ===============================================================
