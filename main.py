@@ -115,7 +115,7 @@ clinical_data = {
         "limit_type": "Dmean"
     },
     "Small Bowel": {
-        "ab": 10.0,
+        "ab": 3.0,
         "source": " QUANTEC",
         "limit": 54.0,
         "limit_type": "Dmax"
