@@ -8,7 +8,7 @@ st.set_page_config(
     page_icon="⚕️",
     layout="wide",
     menu_items={
-        'About': "RadComp: A Radiotherapy clinical tool for BED , EQD2 and Reirradiation calculations based on QUANTEC and international standards."
+        'About': "⚕️ RadComp: A Radiotherapy clinical tool for BED , EQD2 and Reirradiation calculations based on QUANTEC and international standards."
     }
 )
 
