@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 # 1. Page Configuration (Metadata for SEO)
 st.set_page_config(
     page_title="RadComp | Radiobiology Calculator for Medical Physics",
-    page_icon="🧬",
+    page_icon=":dna:",
     layout="wide",
     menu_items={
         'About': "RadComp: A Radiotherapy clinical tool for BED , EQD2 and Reirradiation calculations based on QUANTEC and international standards."
