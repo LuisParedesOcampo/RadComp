@@ -219,17 +219,6 @@ def biology_calculation(total_dose: float, fractions: int, ab: float, use_lql: b
     return bed, eqd2, d
 
 
-def recovery_factor(months):
-    if months < 6:
-        return 0.0
-    elif months < 12:
-        return 0.25
-    elif months < 24:
-        return 0.50
-    else:
-        return 0.65
-
-
 # -------------------------------------------------------------------------
 # Sidebar
 # -------------------------------------------------------------------------
@@ -279,18 +268,32 @@ with st.sidebar:
         st.divider()
         st.header("⏳ Re-irradiation Parameters")
 
-        recovery_mode = st.radio(
-            "Biological Recovery Assumption",
-            [
-                "No recovery (full BED summation)",
-                "Partial recovery (time-based model)"
-            ]
+        recovery_percentage = st.number_input(
+            f"Estimated recovery of RT1 effect for {selection} (%)",
+            min_value=0,
+            max_value=100,
+            value=0,
+            step=5,
+            help=(
+                "Percentage of the RT1 biological dose (BED) that you consider "
+                "has been recovered by this organ at risk before RT2. "
+                "0% = no recovery (full BED summation, most conservative). "
+                "This value is user-defined and must be clinically justified."
+            ),
         )
-        interval_months = st.slider(
+        interval_months = st.number_input(
             "Time interval between RT1 and RT2 (months)",
-            0, 24, 12, disabled=(recovery_mode == "No recovery (full BED summation)")
+            min_value=0,
+            value=12,
+            step=1,
+            help="Reported for context only. It does not change the calculation.",
         )
-        st.caption("For intervals longer than 24 months, select the maximum value " "(model saturation assumption).")
+        if recovery_percentage > 0 and interval_months < 6:
+            st.warning(
+                "⚠️ Recovery assumed with an interval shorter than 6 months. "
+                "Most re-irradiation guidelines assume little or no recovery "
+                "for such short intervals."
+            )
 
         overlap = st.selectbox(
             "Overlap with previous high-dose region",
@@ -454,12 +457,16 @@ if mode == "Re-irradiation":
     st.divider()
     st.subheader("🔁 Cumulative Biological Dose Assessment")
 
-    if recovery_mode == "No recovery (full BED summation)":
-        effective_bed_a = bed_a
+    rec = recovery_percentage / 100
+    effective_bed_a = bed_a * (1 - rec)
+    remaining_percentage = 100 - recovery_percentage
+
+    if recovery_percentage == 0:
         st.warning(
-            """
+            f"""
             **Conservative assumption applied**
 
+            - Time interval between treatments: **{interval_months} months**
             - No biological recovery from previous irradiation is assumed.
             - 100% of the BED from RT1 is carried forward.
 
@@ -468,25 +475,20 @@ if mode == "Re-irradiation":
             """
         )
     else:
-        rec = recovery_factor(interval_months)
-        effective_bed_a = bed_a * (1 - rec)
-
-        # Las dos siguientes lineas de codigo solo se usan para mostrar los porcentajes en la info
-        recovery_percentage = int(rec * 100)
-        remaining_percentage = 100 - recovery_percentage
-
         st.info(
             f"""
-                   **Biological recovery model active**
+            **User-defined biological recovery**
 
-                   - Time interval between treatments: **{interval_months} months**
-                   - Assumed biological recovery from RT1: **{recovery_percentage}%**
-                   - Remaining biological effect from RT1: **{remaining_percentage}%**
+            - Organ at risk: **{selection}**
+            - Time interval between treatments: **{interval_months} months**
+            - Recovery of RT1 effect entered by the user: **{recovery_percentage}%**
+            - Remaining biological effect from RT1: **{remaining_percentage}%**
 
-                   The BED contribution from the previous irradiation course is
-                   reduced according to this recovery assumption before being
-                   combined with the new treatment.
-                   """
+            The BED contribution from the previous irradiation course is
+            reduced by this user-defined percentage before being combined
+            with the new treatment. The recovery value is a clinical judgement
+            of the user and is not derived from a built-in model.
+            """
         )
     # Validación de dosis para aplicar penalización
     # Solo existe riesgo biológico por solapamiento si AMBAS dosis son > 0

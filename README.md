@@ -14,7 +14,7 @@
 - **Smart Clinical Alerts:** Dynamic detection of biological validity thresholds ($d_T = 2\cdot\alpha/\beta$) specific to the selected tissue (e.g., Spinal Cord vs. Tumor), preventing model misuse.
 - **Clinical Database:** Pre-configured $\alpha/\beta$ ratios and dose-volume constraints based on QUANTEC, HyTEC, and international peer-reviewed literature.
 - **Advanced Re-irradiation Module:**
-  - Time-based biological recovery modeling (12-24 months).
+  - User-defined, organ-specific biological recovery (% of RT1 BED recovered before RT2).
   - Spatial overlap penalty adjustment for high-dose regions.
   - Logic validation to prevent penalties on zero-dose structures.
   - Cumulative dose assessment with dynamic stacked charts.
