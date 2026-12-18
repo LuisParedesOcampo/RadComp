@@ -83,6 +83,18 @@ clinical_data = {
         "limit_type": "Surrogate"
     },
 
+    "Optic Nerve / Chiasm": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Temporal Lobe": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
     # =========================
     # Thorax
     # =========================
@@ -99,6 +111,24 @@ clinical_data = {
         "limit_type": "V20"  # "note": "Surrogate EQD2 approximation"
     },
 
+    "Bronchial Tree / Trachea": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Aorta": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Chest Wall / Skin": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
     # =========================
     # Abdomen / Pelvis
     # =========================
@@ -140,7 +170,7 @@ clinical_data = {
     },
 
     # =========================
-    # Salivary glands
+    # Head and Neck
     # =========================
     "Parotid Glands": {
         "ab": 3.0,
@@ -149,6 +179,24 @@ clinical_data = {
         "limit_type": "Dmean"
     },
 
+    "Brachial Plexus": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Carotid Artery": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Mandible": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
     # =========================
     # Tumors (α/β only)
     # =========================
@@ -170,6 +218,52 @@ clinical_data = {
         "limit": None,
         "limit_type": "None"
     },
+}
+
+# ===============================================================
+# Re-irradiation specific cumulative constraints (EQD2)
+# ===============================================================
+# Se usan SOLO en modo Re-irradiation. "ab" es el α/β con el que se
+# derivó el límite; la comparación se recalcula con ese α/β.
+DABAGHMANESH_2024 = (
+    "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 "
+    "(review of 30 thoracic and head and neck re-irradiation studies)"
+)
+DABAGHMANESH_NOTE = (
+    "Guideline values derived from mostly retrospective data, "
+    "not firm limits."
+)
+
+reirradiation_constraints = {
+    "Spinal Cord": {
+        "eqd2": 67.75, "metric": "Dmax", "ab": 2.0,
+        "source": "Nieder et al., IJROBP 2006 (cumulative BED ≤ 135.5 Gy₂)",
+        "note": "For SBRT re-irradiation (Sahgal et al., IJROBP 2012): cumulative "
+                "thecal sac Pmax ≤ ~70 Gy EQD2, SBRT course ≤ 20–25 Gy EQD2 and "
+                "≤ 50% of the total, interval ≥ 5 months.",
+    },
+    "Brainstem": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
+                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Optic Nerve / Chiasm": {"eqd2": 75.0, "metric": "D0.03cc", "ab": 3.0,
+                             "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Temporal Lobe": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
+                      "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Brachial Plexus": {"eqd2": 83.0, "metric": "D0.03cc", "ab": 3.0,
+                        "source": DABAGHMANESH_2024,
+                        "note": "Reported range 83–95 Gy; the lower bound is used. "
+                                + DABAGHMANESH_NOTE},
+    "Carotid Artery": {"eqd2": 125.0, "metric": "D1cc", "ab": 3.0,
+                       "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Mandible": {"eqd2": 120.0, "metric": "D0.03cc", "ab": 3.0,
+                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Esophagus": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
+                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Bronchial Tree / Trachea": {"eqd2": 130.0, "metric": "D0.03cc", "ab": 3.0,
+                                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Aorta": {"eqd2": 120.0, "metric": "D1cc", "ab": 3.0,
+              "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Chest Wall / Skin": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
+                          "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
 }
 
 # Clasificación de la reirradiación según el consenso ESTRO-EORTC
@@ -306,7 +400,18 @@ with st.sidebar:
         st.warning("⚠️ **Custom Value Applied**")
         st.info("The standard reference source no longer applies due to manual override.")
 
-    st.caption(f"Suggested Dose Limit: {limit_ref} Gy {limit_type_ref} ")
+    reirr_constraint = reirradiation_constraints.get(selection)
+    if mode == "Re-irradiation":
+        if reirr_constraint is not None:
+            st.caption(
+                f"Re-irradiation cumulative constraint: {reirr_constraint['metric']} "
+                f"≤ {reirr_constraint['eqd2']} Gy EQD2 "
+                f"(α/β = {reirr_constraint['ab']} Gy)"
+            )
+        else:
+            st.caption("No re-irradiation-specific cumulative constraint available.")
+    else:
+        st.caption(f"Suggested Dose Limit: {limit_ref} Gy {limit_type_ref} ")
     ab = ab_user
 
     if mode == "Re-irradiation":
@@ -520,7 +625,7 @@ if mode == "Re-irradiation":
             f"**{reirradiation_type}:** cumulative dose shown for reference only. "
             "No cumulative tolerance comparison is performed for this category."
         )
-    elif limit_ref is None:
+    elif reirr_constraint is None:
         if "Tumor" in selection:
             st.info(
                 "Target volume selected. No upper dose constraint applies, "
@@ -528,22 +633,43 @@ if mode == "Re-irradiation":
             )
         else:
             st.info(
-                "No dose constraint applies for the selected structure. "
-                "Cumulative dose comparison is not performed."
+                f"No re-irradiation-specific cumulative constraint is available for "
+                f"**{selection}**. Cumulative dose comparison is not performed."
             )
     else:
-        ratio = eqd2_cumulative / limit_ref
+        constraint_ab = reirr_constraint["ab"]
+        if abs(constraint_ab - ab) > 1e-9:
+            # El límite se derivó con otro α/β: se recalcula la suma con ese α/β
+            bed_a_c, _, _ = biology_calculation(total_dose_a, fractions_a, constraint_ab, use_lql_a)
+            bed_b_c, _, _ = biology_calculation(total_dose_b, fractions_b, constraint_ab, use_lql_b)
+            eqd2_compare = (bed_a_c * (1 - rec) + bed_b_c) / (1 + (2 / constraint_ab))
+            st.caption(
+                f"The constraint was derived with α/β = {constraint_ab} Gy. For the "
+                f"comparison, cumulative EQD2 is recalculated with that value: "
+                f"**{eqd2_compare:.2f} Gy**."
+            )
+        else:
+            eqd2_compare = eqd2_cumulative
+
+        ratio = eqd2_compare / reirr_constraint["eqd2"]
 
         st.caption(
-            f"⚠️ Comparison performed using cumulative EQD2 against "
-            f"reported {limit_type_ref} {selection} tolerance.")
+            f"⚠️ Comparison against the re-irradiation cumulative constraint for "
+            f"{selection}: {reirr_constraint['metric']} ≤ {reirr_constraint['eqd2']} Gy "
+            f"EQD2 (α/β = {constraint_ab} Gy). Source: {reirr_constraint['source']}."
+        )
+        st.caption(reirr_constraint["note"])
+        st.caption(
+            f"Enter, for each course, the dose to the organ at risk for this metric "
+            f"({reirr_constraint['metric']}), not the prescription dose."
+        )
 
         if ratio < 0.9:
-            st.success("Within reported cumulative tolerance (model-based)")
+            st.success("Within re-irradiation cumulative constraint (model-based)")
         elif ratio < 1.0:
             st.warning("Borderline cumulative dose – caution advised")
         else:
-            st.error("Above reported cumulative tolerance – high risk")
+            st.error("Above re-irradiation cumulative constraint – high risk")
 
     st.caption(
         "⚠️ Cumulative dose estimates are model-based and do not replace "
