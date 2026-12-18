@@ -154,6 +154,18 @@ clinical_data = {
         "limit": 54.0,
         "limit_type": "Dmax"
     },
+    "Sigmoid": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Colon": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
     "Esophagus": {
         "ab": 10.0,
         "source": "Emami / QUANTEC",
@@ -238,6 +250,15 @@ DABAGHMANESH_NOTE = (
     "not firm limits."
 )
 
+ABUSARIS_2012 = (
+    "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT "
+    "re-irradiation tolerance, also used by Smith et al. 2020)"
+)
+ABUSARIS_NOTE = (
+    "No validated consensus yet. In the original series up to 10 cc could "
+    "exceed this value."
+)
+
 reirradiation_constraints = {
     "Spinal Cord": {
         "eqd2": 67.75, "metric": "Dmax", "ab": 2.0,
@@ -272,6 +293,40 @@ reirradiation_constraints = {
               "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Chest Wall / Skin": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
                           "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+
+    # Pelvis / abdomen: Abusaris et al. 2012, también usado por Smith et al. 2020
+    "Rectum": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+               "source": ABUSARIS_2012,
+               "note": ABUSARIS_NOTE + " More conservative values reported: "
+                       "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
+    "Sigmoid": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+                "source": ABUSARIS_2012,
+                "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
+                        "More conservative values reported: 95 Gy (Li et al. 2023) "
+                        "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
+    "Colon": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+              "source": ABUSARIS_2012,
+              "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
+                      "More conservative values reported: 95 Gy (Li et al. 2023) "
+                      "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
+    "Small Bowel": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+                    "source": ABUSARIS_2012,
+                    "note": ABUSARIS_NOTE + " More conservative values reported: "
+                            "98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and "
+                            "78.8 Gy D0.1cc (Pagett et al. 2025)."},
+    "Bladder": {"eqd2": 120.0, "metric": "Dmax", "ab": 3.0,
+                "source": ABUSARIS_2012,
+                "note": ABUSARIS_NOTE + " More conservative values reported: "
+                        "110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."},
+
+    # Cerebro
+    "Brain (Healthy Tissue)": {
+        "eqd2": 100.0, "metric": "Dmax", "ab": 2.0,
+        "source": "Mayer & Sminia, IJROBP 2008 (radionecrosis at cumulative "
+                  "EQD2 > 100 Gy)",
+        "note": "No correlation was found between the interval between courses "
+                "and radionecrosis.",
+    },
 }
 
 # Clasificación de la reirradiación según el consenso ESTRO-EORTC
