@@ -15,8 +15,11 @@
 - **Clinical Database:** Pre-configured $\alpha/\beta$ ratios and dose-volume constraints based on QUANTEC, HyTEC, and international peer-reviewed literature.
 - **Advanced Re-irradiation Module:**
   - User-defined, organ-specific biological recovery (% of RT1 BED recovered before RT2).
-  - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), which decides whether a cumulative tolerance comparison is performed.
-  - Cumulative dose assessment with dynamic stacked charts.
+  - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), with an in-app explanation of each category.
+  - Re-irradiation-specific cumulative EQD2 constraints for 17 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
+  - Automatic recalculation of the cumulative EQD2 with the $\alpha/\beta$ used to derive each constraint.
+  - Cumulative dose assessment with dynamic stacked charts and a traffic-light verdict.
+  - Downloadable **PDF report** structured according to the ESTRO-EORTC / ReCOG reporting framework.
 
 ## 🧮 Radiobiological Models
 
@@ -33,8 +36,9 @@ For hypofractionated treatments (SBRT/SRS), RadComp implements the **Linear-Quad
 **Validity Threshold:**
 $$d_T = 2 \cdot (\alpha/\beta)$$
 
-**Calculation ($d > d_T$):**
-$$BED_{LQL} = \frac{1}{\alpha} \left[ \alpha d_T + \beta d_T^2 + \gamma (d - d_T) \right] \times N$$
+**Calculation ($d > d_T$):** below $d_T$ the LQ curve is used; above $d_T$ the BED grows linearly with the slope of the LQ curve at $d_T$ (tangent continuity):
+
+$$BED_{LQL} = N \left[ d_T \left(1 + \frac{d_T}{\alpha/\beta}\right) + (d - d_T)\left(1 + \frac{2\, d_T}{\alpha/\beta}\right) \right]$$
 
 *This correction is suggested automatically by the interface when the dose per fraction exceeds the specific biological threshold of the selected organ.*
 
@@ -43,6 +47,72 @@ To normalize treatment schemes to a standard 2 Gy fractionation:
    
 $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
+## 🔁 Re-irradiation Workflow
+
+1. **Doses to the organ at risk.** For each course (RT1 and RT2) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc), not the prescription dose.
+2. **Recovery.** Enter the percentage of the RT1 effect that you consider recovered by the organ before RT2 (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model.
+3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
+
+| Category | Meaning | Cumulative assessment |
+| :--- | :--- | :--- |
+| Re-irradiation Type 1 | Overlap with a previously irradiated volume | Yes |
+| Re-irradiation Type 2 | No overlap, but concern about cumulative toxicity | Yes |
+| Repeat organ irradiation | Same organ, no overlap, no toxicity concern | Reference only |
+| Repeat irradiation | Different region, no overlap, no toxicity concern | Reference only |
+
+4. **Cumulative dose (peak-to-peak summation).** RadComp assumes that the maximum doses of both courses coincide:
+
+$$EQD2_{cum} = \frac{BED_{RT1}\,(1 - R) + BED_{RT2}}{1 + \frac{2}{\alpha/\beta}}$$
+
+where $R$ is the recovery fraction entered by the user. If the constraint was derived with a different $\alpha/\beta$, the cumulative EQD2 is recalculated with that value for the comparison.
+
+5. **Verdict.** Ratio to the constraint: < 0.9 within constraint, 0.9–1.0 borderline, ≥ 1.0 above constraint.
+
+### Re-irradiation cumulative constraints (EQD2)
+
+These constraints are used **only in Re-irradiation mode**. Where there is no consensus, the most cited value is used and the alternatives are shown in the app.
+
+| Organ at risk | Cumulative EQD2 | Metric | $\alpha/\beta$ (Gy) | Source |
+| :--- | :--- | :--- | :--- | :--- |
+| Spinal Cord | 67.75 Gy | Dmax | 2 | Nieder et al. 2006 (BED ≤ 135.5 Gy₂); SBRT: Sahgal et al. 2012 |
+| Brainstem | 100 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Brain (Healthy Tissue) | 100 Gy | Dmax | 2 | Mayer & Sminia 2008 |
+| Optic Nerve / Chiasm | 75 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Temporal Lobe | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Brachial Plexus | 95 Gy | Dmax | 3 | Chen et al. 2017 |
+| Carotid Artery | 125 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
+| Mandible | 120 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Esophagus | 100 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Bronchial Tree / Trachea | 130 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Aorta | 120 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
+| Chest Wall / Skin | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Rectum | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
+| Sigmoid | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
+| Colon | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
+| Small Bowel | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
+| Bladder | 120 Gy | Dmax | 3 | Abusaris et al. 2012 |
+
+Heart, lung, liver, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
+
+### 📄 PDF Report (ReCOG)
+
+At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, interval between courses in months, dose metric, techniques and clinical notes) and generates a PDF with:
+
+1. Case identification
+2. ESTRO-EORTC classification and interval between courses
+3. Treatment courses (dose, fractions, dose per fraction, LQ/LQL model, BED, EQD2)
+4. Radiobiological assumptions ($\alpha/\beta$ and source, summation method, recovery)
+5. Cumulative dose, constraint and verdict
+6. Clinical notes
+7. Limitations
+8. References
+
+All values in the PDF come from the same variables shown in the app.
+
+### 3D voxel-based analysis
+
+RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, the 3D Slicer extension **[SlicerRadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)** is recommended.
+
 ## 🧪 Clinical Validation
 Reliability is our priority. RadComp's calculation engine has been validated using test vectors compared against reference clinical cases:
 
@@ -50,6 +120,7 @@ Reliability is our priority. RadComp's calculation engine has been validated usi
 | :--- | :--- | :--- | :--- |
 | Spinal Cord Re-irrad | Nieder et al. (2006) | ~56 Gy | ✅ Validated |
 | Lung Re-irrad | Central Toxicity Protocols | ~69 Gy | ✅ Validated |
+| Spinal Cord, 30 Gy/10 fx + 14 Gy/1 fx, no recovery | LQ vs LQL (Astrahan 2008) | 93.5 Gy (LQ) / 68.5 Gy (LQL) | ✅ Validated |
 
 *Note: These validations were run with an earlier version that used a 50% recovery factor at 12 months and an overlap penalty applied to RT1 (Previous Course). The overlap penalty has since been replaced by the ESTRO-EORTC classification, and recovery is now entered by the user.*
 
@@ -60,22 +131,32 @@ This project is licensed under the **MIT License**. Feel free to use, modify, an
 - **Python 3.10+**
 - **Streamlit** (UI Framework)
 - **Plotly** (Interactive Visualizations)
-- **NumPy/Pandas** (Calculation Engine)
+- **fpdf2** (PDF report)
 
 ## 🚀 Installation & Local Run
 To run this project locally, clone the repository and install the dependencies:
 
 ```bash
- git clone [https://github.com/LuisParedesOcampo/RadComp.git](https://github.com/LuisParedesOcampo/RadComp.git)
- cd RadComp
- pip install -r requirements.txt
- streamlit run main.py
+git clone https://github.com/LuisParedesOcampo/RadComp.git
+cd RadComp
+pip install -r requirements.txt
+streamlit run main.py
 ```
+
+## 📚 Key References
+- Andratschke N, et al. ESTRO-EORTC consensus on re-irradiation: definition, reporting, and clinical decision making. *Lancet Oncol* 2022;23:e469–e478.
+- Astrahan M. Some implications of linear-quadratic-linear radiation dose-response with regard to hypofractionation. *Med Phys* 2008;35:4161–4172.
+- Nieder C, et al. Update of human spinal cord reirradiation tolerance based on additional data from 38 patients. *Int J Radiat Oncol Biol Phys* 2006.
+- Sahgal A, et al. Reirradiation human spinal cord tolerance for stereotactic body radiotherapy. *Int J Radiat Oncol Biol Phys* 2012.
+- Mayer R, Sminia P. Reirradiation tolerance of the human brain. *Int J Radiat Oncol Biol Phys* 2008;70(5).
+- Chen AM, et al. Tolerance of the brachial plexus to high-dose reirradiation. *Int J Radiat Oncol Biol Phys* 2017;98(1):83–90.
+- Dabaghmanesh S, et al. EQD2 constraints for organs at risk in re-irradiation planning for thoracic and head and neck cancers. *Int J Radiat Oncol Biol Phys* 2024 (ASTRO abstract).
+- Abusaris H, Hoogeman M, Nuyttens JJ. Re-irradiation: outcome, cumulative dose and toxicity in patients retreated with stereotactic radiotherapy in the abdominal or pelvic region. *Technol Cancer Res Treat* 2012;11(6):591–597.
 
 ## ⚠️ Disclaimer
 
 For Research and Educational Use Only. This tool is not a medical device and has not been cleared for clinical use by any regulatory authority. All calculations must be independently verified by a certified Medical Physicist or Radiation Oncologist. The author assumes no liability for clinical errors or misuse of this software.
 
-✉️ Contact & Collaboration
-## LinkedIn: Luis Fernando Paredes [https://www.linkedin.com/in/lfparedes1/]
-Email: luisfernandoparedes2@gmail.com
+## ✉️ Contact & Collaboration
+- **LinkedIn:** [Luis Fernando Paredes](https://www.linkedin.com/in/lfparedes1/)
+- **Email:** luisfernandoparedes2@gmail.com
