@@ -15,8 +15,7 @@
 - **Clinical Database:** Pre-configured $\alpha/\beta$ ratios and dose-volume constraints based on QUANTEC, HyTEC, and international peer-reviewed literature.
 - **Advanced Re-irradiation Module:**
   - User-defined, organ-specific biological recovery (% of RT1 BED recovered before RT2).
-  - Spatial overlap penalty adjustment for high-dose regions.
-  - Logic validation to prevent penalties on zero-dose structures.
+  - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), which decides whether a cumulative tolerance comparison is performed.
   - Cumulative dose assessment with dynamic stacked charts.
 
 ## 🧮 Radiobiological Models
@@ -52,7 +51,7 @@ Reliability is our priority. RadComp's calculation engine has been validated usi
 | Spinal Cord Re-irrad | Nieder et al. (2006) | ~56 Gy | ✅ Validated |
 | Lung Re-irrad | Central Toxicity Protocols | ~69 Gy | ✅ Validated |
 
-*Note: Validation assumes a 50% recovery factor at 12 months and an overlap penalty applied to RT1 (Previous Course).*
+*Note: These validations were run with an earlier version that used a 50% recovery factor at 12 months and an overlap penalty applied to RT1 (Previous Course). The overlap penalty has since been replaced by the ESTRO-EORTC classification, and recovery is now entered by the user.*
 
 ## ⚖️ License
 This project is licensed under the **MIT License**. Feel free to use, modify, and collaborate. See the [LICENSE](LICENSE) file for details.

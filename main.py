@@ -172,11 +172,30 @@ clinical_data = {
     },
 }
 
-# variable de penalizacion para tener en cuenta la superposicion de zonas de dosis
-overlap_penalty = {
-    "None": 0.0,
-    "Partial": 0.15,
-    "High": 0.30
+# Clasificación de la reirradiación según el consenso ESTRO-EORTC
+# (Andratschke et al., Lancet Oncol 2022;23:e469-e478)
+# "cumulative": True si el consenso pide evaluar la dosis acumulada
+reirradiation_types = {
+    "Re-irradiation Type 1": {
+        "cumulative": True,
+        "definition": "Overlap of the new treatment volume with previously "
+                      "irradiated volumes, irrespective of toxicity concerns."
+    },
+    "Re-irradiation Type 2": {
+        "cumulative": True,
+        "definition": "No overlap of irradiated volumes, but concern of toxicity "
+                      "from the cumulative dose (e.g. a shared organ at risk)."
+    },
+    "Repeat organ irradiation": {
+        "cumulative": False,
+        "definition": "New course to an already irradiated organ, without overlap "
+                      "and without concern of toxicity from the cumulative dose."
+    },
+    "Repeat irradiation": {
+        "cumulative": False,
+        "definition": "New course to a different region, without overlap and "
+                      "without concern of toxicity from the cumulative dose."
+    },
 }
 
 
@@ -295,71 +314,41 @@ with st.sidebar:
                 "for such short intervals."
             )
 
-        overlap = st.selectbox(
-            "Overlap with previous high-dose region",
-            ["None", "Partial", "High"]
+        reirradiation_type = st.selectbox(
+            "Re-irradiation classification (ESTRO-EORTC)",
+            list(reirradiation_types.keys()),
+            help="Classification from the ESTRO-EORTC re-irradiation consensus "
+                 "(Andratschke et al., Lancet Oncol 2022)."
         )
-        if overlap != "None":
-            overlap_application = st.radio(
-                "How should the overlap penalty be applied?",
-                options=["cumulative", "rt1_only"],
-                format_func=lambda x:
-                "Apply to cumulative dose (RT1 + RT2) (default, conservative)"
-                if x == "cumulative"
-                else "Apply only to first treatment (RT1)"
-            )
+        requires_cumulative = reirradiation_types[reirradiation_type]["cumulative"]
+        st.caption(reirradiation_types[reirradiation_type]["definition"])
 
-        penalty = overlap_penalty[overlap]
-        penalty_percentage = int(penalty * 100)
-
-        if overlap == "None":
+        if requires_cumulative:
             st.info(
                 """
-                **No spatial overlap assumed**
-  
-                - No overlap-related biological penalty is applied.
+                **Cumulative dose assessment required**
+
                 - Cumulative dose is calculated as:
                   **RT1 (with or without recovery) + RT2**.
-  
-                This option assumes that the re-irradiated volume does **not**
-                significantly overlap with previously high-dose regions.
+                - No additional overlap penalty is applied.
+                """
+            )
+        else:
+            st.info(
+                """
+                **Cumulative dose assessment not required**
+
+                - The consensus does not require a cumulative dose evaluation
+                  for this category.
+                - The cumulative dose is shown for reference only and is not
+                  compared against tolerance limits.
                 """
             )
 
-        else:
-             if overlap_application == "cumulative":
-                 st.info(
-                    f"""
-                        **Conservative overlap model**
-
-                        - Selected overlap level: **{overlap}**
-                        - Applied biological penalty (BED-based): **+{penalty_percentage}%**
-                        - Penalty applied to: **Cumulative biological dose (RT1 + RT2)**
-
-                        This conservative approach assumes that spatial overlap between
-                        high-dose regions increases the overall biological risk of the
-                        combined treatments.
-                        """
-                 )
-             else:
-                st.info(
-                    f"""
-                        **RT1-based overlap model**
-
-                        - Selected overlap level: **{overlap}**
-                        - Applied biological penalty (BED-based): **+{penalty_percentage}%**
-                        - Penalty applied to: **Previous treatment only (RT1)**
-
-                        This approach assumes that the increased biological risk associated
-                        with overlap primarily reflects pre-existing tissue damage from
-                        the first irradiation course.
-                        """
-                )
-
         st.caption(
-        "Overlap adjustments are model-based assumptions and do not replace "
-        "volumetric dose evaluation or clinical judgment."
-         )
+            "The classification and cumulative estimates are model-based and do not "
+            "replace volumetric dose evaluation or clinical judgment."
+        )
 # ----------------------------------------------------------------------------------------------------------------
 # 4. Main Layout: Comparative View
 # -------------------------------------------------------------------------------------------------------------------
@@ -490,22 +479,7 @@ if mode == "Re-irradiation":
             of the user and is not derived from a built-in model.
             """
         )
-    # Validación de dosis para aplicar penalización
-    # Solo existe riesgo biológico por solapamiento si AMBAS dosis son > 0
-    has_overlap_risk = total_dose_a > 0 and total_dose_b > 0
-
-    if overlap != "None" and has_overlap_risk:
-            penalty_factor = 1 + overlap_penalty[overlap]
-
-            if overlap_application == "cumulative":
-                # Modelo conservador: penaliza la suma total
-                bed_cumulative = (effective_bed_a + bed_b) * penalty_factor
-            else:
-                # Modelo estándar: penaliza solo la dosis remanente de RT1
-                bed_cumulative = (effective_bed_a * penalty_factor) + bed_b
-    else:
-            # Si una dosis es 0 o el usuario eligió "None", no se aplica penalización
-            bed_cumulative = effective_bed_a + bed_b
+    bed_cumulative = effective_bed_a + bed_b
 
     eqd2_cumulative = bed_cumulative / (1 + (2 / ab))
 
@@ -515,7 +489,12 @@ if mode == "Re-irradiation":
     with col4:
         st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
 
-    if limit_ref is None:
+    if not requires_cumulative:
+        st.info(
+            f"**{reirradiation_type}:** cumulative dose shown for reference only. "
+            "No cumulative tolerance comparison is performed for this category."
+        )
+    elif limit_ref is None:
         if "Tumor" in selection:
             st.info(
                 "Target volume selected. No upper dose constraint applies, "
@@ -552,7 +531,7 @@ st.subheader("📊 Visual Biological Analysis")
 
 # 1. Preparación de datos según el modo
 if mode == "Re-irradiation":
-    # Usamos la dosis efectiva de RT1 (con recuperación y penalización)
+    # Usamos la dosis efectiva de RT1 (con recuperación)
     # y la dosis de RT2 para mostrar el acumulado.
 
     # Calculamos el EQD2 efectivo de RT1 para que el "stack" sea matemáticamente correcto
