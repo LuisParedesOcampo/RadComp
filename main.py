@@ -248,10 +248,14 @@ reirradiation_constraints = {
                              "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Temporal Lobe": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
                       "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Brachial Plexus": {"eqd2": 83.0, "metric": "D0.03cc", "ab": 3.0,
-                        "source": DABAGHMANESH_2024,
-                        "note": "Reported range 83–95 Gy; the lower bound is used. "
-                                + DABAGHMANESH_NOTE},
+    "Brachial Plexus": {
+        "eqd2": 95.0, "metric": "Dmax", "ab": 3.0,
+        "source": "Chen et al., IJROBP 2017 (cumulative Dmax > 95 Gy: 1-year "
+                  "plexopathy-free rate 67% vs 86%)",
+        "note": "No firm consensus yet. Other reported values: 83–95 Gy EQD2 "
+                "(Dabaghmanesh et al. 2024) and cumulative EQD2 Dmax < 103 Gy "
+                "with α/β = 3 Gy (Dibs et al., Radiother Oncol 2025).",
+    },
     "Carotid Artery": {"eqd2": 125.0, "metric": "D1cc", "ab": 3.0,
                        "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Mandible": {"eqd2": 120.0, "metric": "D0.03cc", "ab": 3.0,
