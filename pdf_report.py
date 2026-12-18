@@ -13,6 +13,8 @@ from datetime import datetime
 
 from fpdf import FPDF
 
+SLICER_EXTENSION_URL = "https://github.com/LuisParedesOcampo/SlicerRadReirradiation"
+
 # Las fuentes estándar de PDF solo admiten latin-1: se sustituyen los símbolos
 _REPLACEMENTS = {
     "α/β": "alpha/beta",
@@ -183,6 +185,15 @@ def build_reirradiation_pdf(data: dict) -> bytes:
                "RadComp is intended for educational and research purposes only and is "
                "not a medical device. All results must be independently verified by a "
                "certified Medical Physicist or Radiation Oncologist.")
+    pdf.ln(1)
+    _paragraph(pdf,
+               "For a 3D voxel-based volumetric analysis, the 3D Slicer extension "
+               "SlicerRadReirradiation is recommended:")
+    pdf.set_font("Helvetica", "U", 9)
+    pdf.set_text_color(0, 70, 160)
+    pdf.cell(0, 5, SLICER_EXTENSION_URL, link=SLICER_EXTENSION_URL,
+             new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
 
     # 8. References
     _section(pdf, "8. References")
