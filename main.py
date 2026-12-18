@@ -178,23 +178,49 @@ clinical_data = {
 reirradiation_types = {
     "Re-irradiation Type 1": {
         "cumulative": True,
-        "definition": "Overlap of the new treatment volume with previously "
-                      "irradiated volumes, irrespective of toxicity concerns."
+        "definition": "The new treatment volume overlaps, fully or partially, "
+                      "with a previously irradiated volume, whether or not "
+                      "toxicity is a concern.",
+        "when": "Part of the organ at risk (or target) received dose in RT1 "
+                "and will receive dose again in RT2. Example: in-field "
+                "re-irradiation of a spinal metastasis.",
+        "calculation": "Cumulative dose is evaluated: RT1 (after the recovery "
+                       "you entered) + RT2, compared with the tolerance limit.",
     },
     "Re-irradiation Type 2": {
         "cumulative": True,
-        "definition": "No overlap of irradiated volumes, but concern of toxicity "
-                      "from the cumulative dose (e.g. a shared organ at risk)."
+        "definition": "The irradiated volumes do not overlap, but there is "
+                      "concern about toxicity from the cumulative dose.",
+        "when": "RT1 and RT2 treat different volumes, but an organ at risk "
+                "between them received relevant dose from both courses. "
+                "Example: adjacent fields that both dose the spinal cord or "
+                "the brachial plexus.",
+        "calculation": "Cumulative dose is evaluated: RT1 (after the recovery "
+                       "you entered) + RT2, compared with the tolerance limit.",
     },
     "Repeat organ irradiation": {
         "cumulative": False,
-        "definition": "New course to an already irradiated organ, without overlap "
-                      "and without concern of toxicity from the cumulative dose."
+        "definition": "A new course is given to an organ that was already "
+                      "irradiated, without overlap of the irradiated volumes "
+                      "and without concern about cumulative toxicity.",
+        "when": "The same organ is treated again in a different, "
+                "non-overlapping region. Example: a new lung lesion in a "
+                "different lobe, far from the previous high-dose region.",
+        "calculation": "Cumulative dose is not required. It is shown for "
+                       "reference only and is not compared with the "
+                       "tolerance limit.",
     },
     "Repeat irradiation": {
         "cumulative": False,
-        "definition": "New course to a different region, without overlap and "
-                      "without concern of toxicity from the cumulative dose."
+        "definition": "A new course is given to a different region or organ, "
+                      "without overlap and without concern about cumulative "
+                      "toxicity.",
+        "when": "The new treatment is anatomically separate from the previous "
+                "one. Example: bone metastasis in the pelvis after previous "
+                "brain radiotherapy.",
+        "calculation": "Cumulative dose is not required. It is shown for "
+                       "reference only and is not compared with the "
+                       "tolerance limit.",
     },
 }
 
@@ -321,28 +347,28 @@ with st.sidebar:
                  "(Andratschke et al., Lancet Oncol 2022)."
         )
         requires_cumulative = reirradiation_types[reirradiation_type]["cumulative"]
-        st.caption(reirradiation_types[reirradiation_type]["definition"])
+        selected_type = reirradiation_types[reirradiation_type]
+        st.info(
+            f"""
+            **{reirradiation_type}**
 
-        if requires_cumulative:
-            st.info(
-                """
-                **Cumulative dose assessment required**
+            **What it means:** {selected_type["definition"]}
 
-                - Cumulative dose is calculated as:
-                  **RT1 (with or without recovery) + RT2**.
-                - No additional overlap penalty is applied.
-                """
-            )
-        else:
-            st.info(
-                """
-                **Cumulative dose assessment not required**
+            **Choose it when:** {selected_type["when"]}
 
-                - The consensus does not require a cumulative dose evaluation
-                  for this category.
-                - The cumulative dose is shown for reference only and is not
-                  compared against tolerance limits.
-                """
+            **How RadComp handles it:** {selected_type["calculation"]}
+            """
+        )
+
+        with st.expander("What do the four categories mean?"):
+            for type_name, type_info in reirradiation_types.items():
+                st.markdown(
+                    f"**{type_name}:** {type_info['definition']}  \n"
+                    f"*Example:* {type_info['when']}"
+                )
+            st.caption(
+                "Source: ESTRO-EORTC consensus on re-irradiation "
+                "(Andratschke et al., Lancet Oncol 2022;23:e469-e478)."
             )
 
         st.caption(
