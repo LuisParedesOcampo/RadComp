@@ -1,5 +1,9 @@
+import re
+
 import streamlit as st
 import plotly.graph_objects as go
+
+from pdf_report import build_reirradiation_pdf
 
 
 # 1. Page Configuration (Metadata for SEO)
@@ -435,20 +439,6 @@ with st.sidebar:
                 "This value is user-defined and must be clinically justified."
             ),
         )
-        interval_months = st.number_input(
-            "Time interval between RT1 and RT2 (months)",
-            min_value=0,
-            value=12,
-            step=1,
-            help="Reported for context only. It does not change the calculation.",
-        )
-        if recovery_percentage > 0 and interval_months < 6:
-            st.warning(
-                "⚠️ Recovery assumed with an interval shorter than 6 months. "
-                "Most re-irradiation guidelines assume little or no recovery "
-                "for such short intervals."
-            )
-
         reirradiation_type = st.selectbox(
             "Re-irradiation classification (ESTRO-EORTC)",
             list(reirradiation_types.keys()),
@@ -590,7 +580,6 @@ if mode == "Re-irradiation":
             f"""
             **Conservative assumption applied**
 
-            - Time interval between treatments: **{interval_months} months**
             - No biological recovery from previous irradiation is assumed.
             - 100% of the BED from RT1 is carried forward.
 
@@ -604,7 +593,6 @@ if mode == "Re-irradiation":
             **User-defined biological recovery**
 
             - Organ at risk: **{selection}**
-            - Time interval between treatments: **{interval_months} months**
             - Recovery of RT1 effect entered by the user: **{recovery_percentage}%**
             - Remaining biological effect from RT1: **{remaining_percentage}%**
 
@@ -624,18 +612,25 @@ if mode == "Re-irradiation":
     with col4:
         st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
 
+    report_constraint = None
+    eqd2_compare = None
+    ratio = None
+
     if not requires_cumulative:
+        verdict = "Not evaluated: cumulative assessment not required for this category."
         st.info(
             f"**{reirradiation_type}:** cumulative dose shown for reference only. "
             "No cumulative tolerance comparison is performed for this category."
         )
     elif reirr_constraint is None:
         if "Tumor" in selection:
+            verdict = "Not evaluated: target volume, no upper dose constraint."
             st.info(
                 "Target volume selected. No upper dose constraint applies, "
                 "as dose escalation may be clinically intended."
             )
         else:
+            verdict = "Not evaluated: no re-irradiation-specific cumulative constraint available."
             st.info(
                 f"No re-irradiation-specific cumulative constraint is available for "
                 f"**{selection}**. Cumulative dose comparison is not performed."
@@ -656,6 +651,7 @@ if mode == "Re-irradiation":
             eqd2_compare = eqd2_cumulative
 
         ratio = eqd2_compare / reirr_constraint["eqd2"]
+        report_constraint = reirr_constraint
 
         st.caption(
             f"⚠️ Comparison against the re-irradiation cumulative constraint for "
@@ -669,11 +665,14 @@ if mode == "Re-irradiation":
         )
 
         if ratio < 0.9:
-            st.success("Within re-irradiation cumulative constraint (model-based)")
+            verdict = "Within re-irradiation cumulative constraint (model-based)"
+            st.success(verdict)
         elif ratio < 1.0:
-            st.warning("Borderline cumulative dose – caution advised")
+            verdict = "Borderline cumulative dose – caution advised"
+            st.warning(verdict)
         else:
-            st.error("Above re-irradiation cumulative constraint – high risk")
+            verdict = "Above re-irradiation cumulative constraint – high risk"
+            st.error(verdict)
 
     st.caption(
         "⚠️ Cumulative dose estimates are model-based and do not replace "
@@ -746,6 +745,95 @@ fig.update_layout(
 )
 
 st.plotly_chart(fig, width="stretch")
+
+# -------------------------------------------------------------------------
+# Re-irradiation report (PDF)
+# -------------------------------------------------------------------------
+if mode == "Re-irradiation":
+    st.divider()
+    st.subheader("📄 Re-irradiation Report (ReCOG)")
+    st.caption(
+        "These fields are for documentation only and do not change the calculation. "
+        "The report follows the ESTRO-EORTC re-irradiation consensus "
+        "(Andratschke et al., Lancet Oncol 2022)."
+    )
+
+    rep_col1, rep_col2 = st.columns(2)
+    with rep_col1:
+        case_id = st.text_input(
+            "Case identifier (anonymized)",
+            help="Do not enter patient names or other personal identifiers.",
+        )
+        interval_months = st.number_input(
+            "Time interval between RT1 and RT2 (months)",
+            min_value=0,
+            value=12,
+            step=1,
+        )
+        dose_metric = st.text_input(
+            "Dose metric used for the organ at risk",
+            value=reirr_constraint["metric"] if reirr_constraint else "Dmax",
+            help="Metric of the OAR doses entered for each course (e.g. Dmax, D0.03cc).",
+        )
+    with rep_col2:
+        technique_a = st.text_input("RT1 technique (e.g. 3D-CRT, VMAT, SBRT)")
+        technique_b = st.text_input("RT2 technique (e.g. 3D-CRT, VMAT, SBRT)")
+        clinical_notes = st.text_area(
+            "Clinical notes (e.g. rationale for the recovery assumption)"
+        )
+
+    recovery_warning = ""
+    if recovery_percentage > 0 and interval_months < 6:
+        recovery_warning = (
+            "Recovery assumed with an interval shorter than 6 months. Most "
+            "re-irradiation guidelines assume little or no recovery for such "
+            "short intervals."
+        )
+        st.warning(f"⚠️ {recovery_warning}")
+
+    def _model_label(use_lql, dose_per_frac):
+        return f"LQL (dT = {2 * ab:.1f} Gy)" if use_lql and dose_per_frac > 2 * ab else "LQ"
+
+    report_data = {
+        "case_id": case_id,
+        "organ": selection,
+        "dose_metric": dose_metric,
+        "reirradiation_type": reirradiation_type,
+        "reirradiation_definition": reirradiation_types[reirradiation_type]["definition"],
+        "requires_cumulative": requires_cumulative,
+        "interval_months": interval_months,
+        "courses": [
+            {"name": "RT1", "technique": technique_a, "total_dose": total_dose_a,
+             "fractions": fractions_a, "dose_per_fraction": dose_per_frac_a,
+             "model": _model_label(use_lql_a, dose_per_frac_a),
+             "bed": bed_a, "eqd2": eqd2_a},
+            {"name": "RT2", "technique": technique_b, "total_dose": total_dose_b,
+             "fractions": fractions_b, "dose_per_fraction": dose_per_frac_b,
+             "model": _model_label(use_lql_b, dose_per_frac_b),
+             "bed": bed_b, "eqd2": eqd2_b},
+        ],
+        "ab": ab,
+        "ab_source": source_ref if ab_user == ab_default else "custom value entered by the user",
+        "recovery_percentage": recovery_percentage,
+        "effective_bed_a": effective_bed_a,
+        "recovery_warning": recovery_warning,
+        "bed_cumulative": bed_cumulative,
+        "eqd2_cumulative": eqd2_cumulative,
+        "constraint": report_constraint,
+        "eqd2_compare": eqd2_compare,
+        "ratio": ratio,
+        "verdict": verdict,
+        "notes": clinical_notes,
+    }
+
+    st.download_button(
+        "⬇️ Download PDF report",
+        data=build_reirradiation_pdf(report_data),
+        file_name="radcomp_reirradiation_"
+                  + (re.sub(r"[^A-Za-z0-9_-]+", "_", case_id).strip("_") or "report")
+                  + ".pdf",
+        mime="application/pdf",
+    )
 
 # Legal Disclaimer Section
 
