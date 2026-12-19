@@ -487,10 +487,37 @@ with st.sidebar:
         # evaluado en el momento del último curso planificado.
         n_courses_sidebar = st.session_state.get("n_courses", 2)
         last_label = f"RT{n_courses_sidebar}"
+        if n_courses_sidebar > 2:
+            example_note = (
+                f"With {n_courses_sidebar} courses, the recovery of RT1 is the recovery "
+                f"reached **at the time of {last_label}**, not at the time of RT2. "
+                "Recoveries are **not chained** between intervals: if you assumed "
+                f"50% for RT1 at RT2 and 60% at {last_label}, enter 60% (not 50% "
+                "followed by another 60%)."
+            )
+        else:
+            example_note = (
+                "If you add another course later, update this value to the "
+                "recovery reached at the time of the new planned course."
+            )
+        st.info(
+            f"""
+            **How recovery is applied**
+
+            - Each percentage refers **only to its own course** and reduces
+              only that course's BED.
+            - It is measured **at the time of the planned course
+              ({last_label})**, counting all the time elapsed since that course.
+            - The planned course ({last_label}) is always counted at 100%.
+
+            {example_note}
+            """
+        )
         recovery_percentages = []
         for i in range(1, n_courses_sidebar):
             recovery_percentages.append(st.number_input(
-                f"Estimated recovery of RT{i} effect for {selection} (%)",
+                f"Recovery of RT{i} effect at the time of {last_label} "
+                f"for {selection} (%)",
                 min_value=0,
                 max_value=100,
                 value=0,
@@ -498,11 +525,37 @@ with st.sidebar:
                 key=f"recovery_{i}",
                 help=(
                     f"Percentage of the RT{i} biological dose (BED) that you consider "
-                    f"has been recovered by this organ at risk before {last_label}. "
+                    f"has been recovered by this organ at risk at the time of "
+                    f"{last_label} (the planned course), counting all the time "
+                    f"elapsed since RT{i}. "
                     "0% = no recovery (full BED summation, most conservative). "
                     "This value is user-defined and must be clinically justified."
                 ),
             ))
+            # Tiempo desde este curso hasta el planificado (intervalos de la sección del informe)
+            months_since = sum(
+                st.session_state.get(f"interval_{k}", 12)
+                for k in range(i, n_courses_sidebar)
+            )
+            st.caption(
+                f"Time from RT{i} to {last_label}: **{months_since} months** "
+                "(edit the intervals in the report section)."
+            )
+        # Un curso más reciente ha tenido menos tiempo para recuperarse
+        inconsistent = [
+            (i + 1, j + 1)
+            for i in range(len(recovery_percentages))
+            for j in range(i + 1, len(recovery_percentages))
+            if recovery_percentages[j] > recovery_percentages[i]
+        ]
+        if inconsistent:
+            pairs = ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
+            st.warning(
+                f"⚠️ Recovery of a more recent course is higher than that of an "
+                f"older one ({pairs}). A more recent course has had less time to "
+                "recover, and previously re-irradiated tissue may have a reduced "
+                "recovery capacity. Please check that this is intended."
+            )
         reirradiation_type = st.selectbox(
             "Re-irradiation classification (ESTRO-EORTC)",
             list(reirradiation_types.keys()),
@@ -689,8 +742,11 @@ if mode == "Re-irradiation":
         )
     else:
         recovery_lines = "\n".join(
-            f"            - {c['name']}: recovery **{c['recovery_percentage']}%**, "
-            f"remaining effect **{100 - c['recovery_percentage']}%**"
+            f"            - {c['name']}: recovery **{c['recovery_percentage']}%** at the "
+            f"time of {planned_course['name']} "
+            f"({sum(st.session_state.get(f'interval_{k}', 12) for k in range(c['index'], len(courses)))} "
+            f"months after {c['name']}), remaining effect "
+            f"**{100 - c['recovery_percentage']}%**"
             for c in previous_courses
         )
         st.info(
@@ -700,11 +756,11 @@ if mode == "Re-irradiation":
             - Organ at risk: **{selection}**
 {recovery_lines}
 
-            The BED contribution from each previous irradiation course is
-            reduced by its user-defined percentage before being combined
-            with the planned treatment ({planned_course['name']}). The recovery
-            values are a clinical judgement of the user and are not derived
-            from a built-in model.
+            The BED of each previous course is reduced only by its own
+            percentage (recoveries are not chained between intervals) and then
+            added to the planned treatment ({planned_course['name']}, 100%). The
+            recovery values are a clinical judgement of the user and are not
+            derived from a built-in model.
             """
         )
     bed_cumulative = sum(c["effective_bed"] for c in courses)
@@ -716,12 +772,17 @@ if mode == "Re-irradiation":
         st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
     with col4:
         st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
-    st.caption(
-        "Sum of all " + str(len(courses)) + " courses: "
-        + " + ".join(
-            f"{c['name']} {c['effective_bed']:.2f}" for c in courses
-        )
-        + " Gy BED (previous courses after recovery)."
+    # Fórmula con los números reales para que se vea cómo se aplicó cada %
+    formula_terms = [
+        f"{c['name']} {c['bed']:.2f} × (1 − {c['recovery_percentage'] / 100:.2f})"
+        for c in previous_courses
+    ] + [f"{planned_course['name']} {planned_course['bed']:.2f}"]
+    st.markdown(
+        "**How the cumulative BED was calculated:** "
+        + " + ".join(formula_terms)
+        + f" = **{bed_cumulative:.2f} Gy**  \n"
+        + f"Cumulative EQD2 = {bed_cumulative:.2f} / (1 + 2/{ab:.2f}) = "
+        + f"**{eqd2_cumulative:.2f} Gy**"
     )
 
     report_constraint = None
@@ -906,6 +967,13 @@ if mode == "Re-irradiation":
             "short intervals."
         )
         st.warning(f"⚠️ {recovery_warning}")
+    if inconsistent:
+        order_warning = (
+            "Recovery of a more recent course is higher than that of an older one ("
+            + ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
+            + "), although a more recent course has had less time to recover."
+        )
+        recovery_warning = f"{recovery_warning} {order_warning}".strip()
 
     def _model_label(use_lql, dose_per_frac):
         return f"LQL (dT = {2 * ab:.1f} Gy)" if use_lql and dose_per_frac > 2 * ab else "LQ"
@@ -925,6 +993,7 @@ if mode == "Re-irradiation":
              "model": _model_label(c["use_lql"], c["dose_per_fraction"]),
              "bed": c["bed"], "eqd2": c["eqd2"],
              "recovery_percentage": c["recovery_percentage"],
+             "months_to_planned": c.get("months_to_planned"),
              "effective_bed": c["effective_bed"]}
             for c in courses
         ],

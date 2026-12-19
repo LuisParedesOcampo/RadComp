@@ -53,7 +53,7 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
 0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last** removes it. The last course is always the planned one.
 1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc), not the prescription dose.
-2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model.
+2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. The time from each course to the planned one is shown next to its field, and RadComp warns if a more recent course is given more recovery than an older one.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
 
 | Category | Meaning | Cumulative assessment |
