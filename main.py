@@ -433,7 +433,7 @@ with st.sidebar:
     st.header("⚙️ Calculation Settings")
     mode = st.radio(
         "Calculation Mode",
-        ["Standard Comparison", "Re-irradiation"],
+        ["Re-irradiation", "Standard Comparison"],
         index=0
     )
     selection = st.selectbox(
@@ -545,12 +545,30 @@ COURSE_DEFAULTS = {1: (45.0, 25), 2: (30.0, 10)}
 EXTRA_COURSE_DEFAULT = (20.0, 5)
 
 
-def _add_course():
-    st.session_state["n_courses"] = min(st.session_state.get("n_courses", 2) + 1, MAX_COURSES)
+def _add_course(counter_key: str):
+    # counter_key: "n_courses" (reirradiación) o "n_schedules" (comparación)
+    st.session_state[counter_key] = min(st.session_state.get(counter_key, 2) + 1, MAX_COURSES)
 
 
-def _remove_course():
-    st.session_state["n_courses"] = max(st.session_state.get("n_courses", 2) - 1, 2)
+def _remove_course(counter_key: str):
+    st.session_state[counter_key] = max(st.session_state.get(counter_key, 2) - 1, 2)
+
+
+def course_buttons(counter_key: str, add_label: str, info: str) -> int:
+    """Botones para añadir/quitar columnas; devuelve el número de columnas."""
+    count = st.session_state.get(counter_key, 2)
+    btn_add, btn_remove, btn_info = st.columns([1, 1, 3])
+    with btn_add:
+        st.button(add_label, on_click=_add_course, args=(counter_key,),
+                  disabled=count >= MAX_COURSES, width="stretch",
+                  key=f"add_{counter_key}")
+    with btn_remove:
+        st.button("➖ Remove last", on_click=_remove_course, args=(counter_key,),
+                  disabled=count <= 2, width="stretch",
+                  key=f"remove_{counter_key}")
+    with btn_info:
+        st.caption(info.format(count=count, max=MAX_COURSES))
+    return count
 
 
 def _course_key(index: int, field: str) -> str:
@@ -609,20 +627,12 @@ def render_course(index: int, title: str, short: str):
 # 4. Main Layout: Comparative View (one column per course)
 # -------------------------------------------------------------------------------------------------------------------
 if mode == "Re-irradiation":
-    n_courses = st.session_state.get("n_courses", 2)
-    btn_add, btn_remove, btn_info = st.columns([1, 1, 3])
-    with btn_add:
-        st.button("➕ Add re-irradiation course", on_click=_add_course,
-                  disabled=n_courses >= MAX_COURSES, width="stretch")
-    with btn_remove:
-        st.button("➖ Remove last course", on_click=_remove_course,
-                  disabled=n_courses <= 2, width="stretch")
-    with btn_info:
-        st.caption(
-            f"Analyzing **{n_courses} courses** (up to {MAX_COURSES}). The last "
-            "course is the planned one; all previous courses are summed with "
-            "their user-defined recovery."
-        )
+    n_courses = course_buttons(
+        "n_courses", "➕ Add re-irradiation course",
+        "Analyzing **{count} courses** (up to {max}). The last course is the "
+        "planned one; all previous courses are summed with their user-defined "
+        "recovery.",
+    )
     course_titles = []
     for i in range(1, n_courses + 1):
         if i == 1:
@@ -632,8 +642,15 @@ if mode == "Re-irradiation":
         else:
             course_titles.append((f"Previous Re-irradiation Course (RT{i})", f"RT{i}"))
 else:
-    n_courses = 2
-    course_titles = [("Schedule A (Reference)", "A"), ("Schedule B (New)", "B")]
+    n_courses = course_buttons(
+        "n_schedules", "➕ Add schedule",
+        "Comparing **{count} schedules** (up to {max}). Schedule A is the "
+        "reference; each schedule is evaluated independently (no summation).",
+    )
+    course_titles = [("Schedule A (Reference)", "A")] + [
+        (f"Schedule {letter} (Alternative)", letter)
+        for letter in "BCDEF"[:n_courses - 1]
+    ]
 
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
@@ -797,8 +814,9 @@ if mode == "Re-irradiation":
 else:
     # Modo estándar: comparativa lateral simple
     plot_series = [
-        ("Schedule A (Ref)", [courses[0]["bed"], courses[0]["eqd2"]]),
-        ("Schedule B (New)", [courses[1]["bed"], courses[1]["eqd2"]]),
+        (f"Schedule {c['name']}" + (" (Ref)" if c["index"] == 1 else ""),
+         [c["bed"], c["eqd2"]])
+        for c in courses
     ]
     current_barmode = 'group'
     y_axis_label = "Dose (Gy)"
