@@ -149,8 +149,9 @@ def build_reirradiation_pdf(data: dict) -> bytes:
                              "courses coincide."),
     ]
     for c in previous:
-        rows.append((f"Recovery of {c['name']} effect",
-                     f"{c['recovery_percentage']}% (user-defined clinical judgement); "
+        rows.append((f"Recovery of {c['name']} effect at the time of {planned['name']}",
+                     f"{c['recovery_percentage']}% after {c['months_to_planned']} months "
+                     "(user-defined clinical judgement); "
                      f"BED after recovery {c['effective_bed']:.2f} Gy"))
     _rows(pdf, rows)
     if data["recovery_warning"]:

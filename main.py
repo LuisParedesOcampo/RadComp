@@ -490,7 +490,8 @@ with st.sidebar:
         recovery_percentages = []
         for i in range(1, n_courses_sidebar):
             recovery_percentages.append(st.number_input(
-                f"Estimated recovery of RT{i} effect for {selection} (%)",
+                f"Recovery of RT{i} effect at the time of {last_label} "
+                f"for {selection} (%)",
                 min_value=0,
                 max_value=100,
                 value=0,
@@ -498,11 +499,37 @@ with st.sidebar:
                 key=f"recovery_{i}",
                 help=(
                     f"Percentage of the RT{i} biological dose (BED) that you consider "
-                    f"has been recovered by this organ at risk before {last_label}. "
+                    f"has been recovered by this organ at risk at the time of "
+                    f"{last_label} (the planned course), counting all the time "
+                    f"elapsed since RT{i}. "
                     "0% = no recovery (full BED summation, most conservative). "
                     "This value is user-defined and must be clinically justified."
                 ),
             ))
+            # Tiempo desde este curso hasta el planificado (intervalos de la sección del informe)
+            months_since = sum(
+                st.session_state.get(f"interval_{k}", 12)
+                for k in range(i, n_courses_sidebar)
+            )
+            st.caption(
+                f"Time from RT{i} to {last_label}: **{months_since} months** "
+                "(edit the intervals in the report section)."
+            )
+        # Un curso más reciente ha tenido menos tiempo para recuperarse
+        inconsistent = [
+            (i + 1, j + 1)
+            for i in range(len(recovery_percentages))
+            for j in range(i + 1, len(recovery_percentages))
+            if recovery_percentages[j] > recovery_percentages[i]
+        ]
+        if inconsistent:
+            pairs = ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
+            st.warning(
+                f"⚠️ Recovery of a more recent course is higher than that of an "
+                f"older one ({pairs}). A more recent course has had less time to "
+                "recover, and previously re-irradiated tissue may have a reduced "
+                "recovery capacity. Please check that this is intended."
+            )
         reirradiation_type = st.selectbox(
             "Re-irradiation classification (ESTRO-EORTC)",
             list(reirradiation_types.keys()),
@@ -906,6 +933,13 @@ if mode == "Re-irradiation":
             "short intervals."
         )
         st.warning(f"⚠️ {recovery_warning}")
+    if inconsistent:
+        order_warning = (
+            "Recovery of a more recent course is higher than that of an older one ("
+            + ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
+            + "), although a more recent course has had less time to recover."
+        )
+        recovery_warning = f"{recovery_warning} {order_warning}".strip()
 
     def _model_label(use_lql, dose_per_frac):
         return f"LQL (dT = {2 * ab:.1f} Gy)" if use_lql and dose_per_frac > 2 * ab else "LQ"
@@ -925,6 +959,7 @@ if mode == "Re-irradiation":
              "model": _model_label(c["use_lql"], c["dose_per_fraction"]),
              "bed": c["bed"], "eqd2": c["eqd2"],
              "recovery_percentage": c["recovery_percentage"],
+             "months_to_planned": c.get("months_to_planned"),
              "effective_bed": c["effective_bed"]}
             for c in courses
         ],
