@@ -532,15 +532,16 @@ with st.sidebar:
                     "This value is user-defined and must be clinically justified."
                 ),
             ))
-            # Tiempo desde este curso hasta el planificado (intervalos de la sección del informe)
-            months_since = sum(
-                st.session_state.get(f"interval_{k}", 12)
-                for k in range(i, n_courses_sidebar)
-            )
-            st.caption(
-                f"Time from RT{i} to {last_label}: **{months_since} months** "
-                "(edit the intervals in the report section)."
-            )
+            # Sin meses (podrían ser valores por defecto): solo el orden temporal
+            if n_courses_sidebar == 2:
+                time_note = f"Covers all the time elapsed from RT{i} to {last_label}."
+            elif i == 1:
+                time_note = (f"Oldest course: it has had the **longest time** to "
+                             f"recover before {last_label}.")
+            else:
+                time_note = (f"More recent than RT{i - 1}: it has had **less time** "
+                             f"to recover before {last_label}.")
+            st.caption(time_note)
         # Un curso más reciente ha tenido menos tiempo para recuperarse
         inconsistent = [
             (i + 1, j + 1)
@@ -743,9 +744,7 @@ if mode == "Re-irradiation":
     else:
         recovery_lines = "\n".join(
             f"            - {c['name']}: recovery **{c['recovery_percentage']}%** at the "
-            f"time of {planned_course['name']} "
-            f"({sum(st.session_state.get(f'interval_{k}', 12) for k in range(c['index'], len(courses)))} "
-            f"months after {c['name']}), remaining effect "
+            f"time of {planned_course['name']}, remaining effect "
             f"**{100 - c['recovery_percentage']}%**"
             for c in previous_courses
         )
