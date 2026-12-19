@@ -338,22 +338,24 @@ reirradiation_types = {
         "definition": "The new treatment volume overlaps, fully or partially, "
                       "with a previously irradiated volume, whether or not "
                       "toxicity is a concern.",
-        "when": "Part of the organ at risk (or target) received dose in RT1 "
-                "and will receive dose again in RT2. Example: in-field "
+        "when": "Part of the organ at risk (or target) received dose in a "
+                "previous course and will receive dose again in the new one. Example: in-field "
                 "re-irradiation of a spinal metastasis.",
-        "calculation": "Cumulative dose is evaluated: RT1 (after the recovery "
-                       "you entered) + RT2, compared with the tolerance limit.",
+        "calculation": "Cumulative dose is evaluated: all previous courses "
+                       "(after the recovery you entered) + the planned course, "
+                       "compared with the tolerance limit.",
     },
     "Re-irradiation Type 2": {
         "cumulative": True,
         "definition": "The irradiated volumes do not overlap, but there is "
                       "concern about toxicity from the cumulative dose.",
-        "when": "RT1 and RT2 treat different volumes, but an organ at risk "
-                "between them received relevant dose from both courses. "
+        "when": "The courses treat different volumes, but an organ at risk "
+                "between them received relevant dose from more than one course. "
                 "Example: adjacent fields that both dose the spinal cord or "
                 "the brachial plexus.",
-        "calculation": "Cumulative dose is evaluated: RT1 (after the recovery "
-                       "you entered) + RT2, compared with the tolerance limit.",
+        "calculation": "Cumulative dose is evaluated: all previous courses "
+                       "(after the recovery you entered) + the planned course, "
+                       "compared with the tolerance limit.",
     },
     "Repeat organ irradiation": {
         "cumulative": False,
@@ -481,19 +483,26 @@ with st.sidebar:
         st.divider()
         st.header("⏳ Re-irradiation Parameters")
 
-        recovery_percentage = st.number_input(
-            f"Estimated recovery of RT1 effect for {selection} (%)",
-            min_value=0,
-            max_value=100,
-            value=0,
-            step=5,
-            help=(
-                "Percentage of the RT1 biological dose (BED) that you consider "
-                "has been recovered by this organ at risk before RT2. "
-                "0% = no recovery (full BED summation, most conservative). "
-                "This value is user-defined and must be clinically justified."
-            ),
-        )
+        # Recuperación: un % por cada curso previo (RT1..RT(n-1)),
+        # evaluado en el momento del último curso planificado.
+        n_courses_sidebar = st.session_state.get("n_courses", 2)
+        last_label = f"RT{n_courses_sidebar}"
+        recovery_percentages = []
+        for i in range(1, n_courses_sidebar):
+            recovery_percentages.append(st.number_input(
+                f"Estimated recovery of RT{i} effect for {selection} (%)",
+                min_value=0,
+                max_value=100,
+                value=0,
+                step=5,
+                key=f"recovery_{i}",
+                help=(
+                    f"Percentage of the RT{i} biological dose (BED) that you consider "
+                    f"has been recovered by this organ at risk before {last_label}. "
+                    "0% = no recovery (full BED summation, most conservative). "
+                    "This value is user-defined and must be clinically justified."
+                ),
+            ))
         reirradiation_type = st.selectbox(
             "Re-irradiation classification (ESTRO-EORTC)",
             list(reirradiation_types.keys()),
@@ -529,46 +538,60 @@ with st.sidebar:
             "The classification and cumulative estimates are model-based and do not "
             "replace volumetric dose evaluation or clinical judgment."
         )
-# ----------------------------------------------------------------------------------------------------------------
-# 4. Main Layout: Comparative View
-# -------------------------------------------------------------------------------------------------------------------
-col1, col2 = st.columns(2)
-# ------------------- Schedule A / RT1 -------------------
-with (col1):
-    title_a = "Schedule A (Reference)"
-    if mode == "Re-irradiation":
-        title_a = "Previous Radiation Course (RT1)"
+MAX_COURSES = 6
+COURSE_COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#9467bd', '#8c564b', '#e377c2']
+# Valores por defecto: RT1 y RT2 como antes; cursos adicionales más cortos
+COURSE_DEFAULTS = {1: (45.0, 25), 2: (30.0, 10)}
+EXTRA_COURSE_DEFAULT = (20.0, 5)
 
-    st.subheader(title_a)
 
-    total_dose_a = st.number_input("Total Dose A (Gy)", min_value=0.0, value=45.0, key="dose_a")
-    fractions_a = st.number_input("Number of Fractions A", min_value=1, value=25, key="frac_a")
+def _add_course():
+    st.session_state["n_courses"] = min(st.session_state.get("n_courses", 2) + 1, MAX_COURSES)
+
+
+def _remove_course():
+    st.session_state["n_courses"] = max(st.session_state.get("n_courses", 2) - 1, 2)
+
+
+def _course_key(index: int, field: str) -> str:
+    # RT1/RT2 conservan las claves originales (dose_a, dose_b...) del modo estándar
+    suffix = {1: "a", 2: "b"}.get(index, str(index))
+    return f"{field}_{suffix}"
+
+
+def render_course(index: int, title: str, short: str):
+    """Columna de un curso: dosis, fracciones, LQL opcional y métricas BED/EQD2."""
+    st.subheader(title)
+    default_dose, default_frac = COURSE_DEFAULTS.get(index, EXTRA_COURSE_DEFAULT)
+    total_dose = st.number_input(f"Total Dose {short} (Gy)", min_value=0.0,
+                                 value=default_dose, key=_course_key(index, "dose"))
+    fractions = st.number_input(f"Number of Fractions {short}", min_value=1,
+                                value=default_frac, key=_course_key(index, "frac"))
 
     # --- LOGICA DUAL DE UMBRAL INTELIGENTE ---
-    d_check_a = total_dose_a / fractions_a if fractions_a > 0 else 0
+    d_check = total_dose / fractions if fractions > 0 else 0
     astrahan_threshold = 2 * ab  # Umbral dinámico dT
-    use_lql_a = False
+    use_lql = False
 
-    if d_check_a > astrahan_threshold:
+    if d_check > astrahan_threshold:
         st.caption(
             f"⚠️ High Dose/Fx: Exceeds LQ validity for **{selection}**. "
             f"Consider enabling the LQL correction for improved accuracy."
         )
-        use_lql_a = st.checkbox(
+        use_lql = st.checkbox(
             "Enable LQL Correction (Astrahan 2008)",
             value=False,
-            key="lql_a",
+            key=_course_key(index, "lql"),
             help=f"Standard LQ overestimates cell kill when dose per fraction > {astrahan_threshold:.1f} Gy for ***{selection}***."
-
         )
 
-    bed_a, eqd2_a, dose_per_frac_a = biology_calculation(total_dose_a, fractions_a,ab,use_lql_a)  # asi se pueden guardar los valores de una tupla
+    bed, eqd2, dose_per_frac = biology_calculation(total_dose, fractions, ab, use_lql)
 
-    st.metric("Dose per Fraction A", f"{dose_per_frac_a:.2f} Gy")
-    st.metric("BED A", f"{bed_a:.2f} Gy")
-    st.metric("EQD2 A", f"{eqd2_a:.2f} Gy")
+    st.metric(f"Dose per Fraction {short}", f"{dose_per_frac:.2f} Gy")
+    st.metric(f"BED {short}", f"{bed:.2f} Gy")
+    st.metric(f"EQD2 {short}", f"{eqd2:.2f} Gy")
     st.metric("Alpha/Beta Ratio", f"{ab:.2f}")
-    if use_lql_a:
+    if use_lql:
         st.caption("✅ LQL Model Active")
         st.warning(
             "⚠️ **Clinical Caution: Less Conservative Model**\n\n"
@@ -576,47 +599,47 @@ with (col1):
             "**Note:** Resulting biological doses (BED/EQD2) are **lower** than standard LQ values. "
             "Do not escalate physical dose solely based on this reduction without clinical justification."
         )
-# ------------------- Schedule B / RT2 -------------------
-with col2:
-    title_b = "Schedule B (New)"
-    if mode == "Re-irradiation":
-        title_b = "Planned Radiation Course (RT2)"
 
-    st.subheader(title_b)
-    total_dose_b = st.number_input("Total Dose B (Gy)", min_value=0.0, value=30.0, key="dose_b")
-    fractions_b = st.number_input("Number of Fractions B", min_value=1, value=10, key="frac_b")
+    return {"index": index, "name": short, "total_dose": total_dose,
+            "fractions": fractions, "use_lql": use_lql, "bed": bed, "eqd2": eqd2,
+            "dose_per_fraction": dose_per_frac}
 
-    # --- LOGICA DUAL DE UMBRAL INTELIGENTE ---
-    d_check_b = total_dose_b / fractions_b if fractions_b > 0 else 0
-    # astrahan_threshold ya calculado arriba
-    use_lql_b = False
 
-    if d_check_b > astrahan_threshold:
+# ----------------------------------------------------------------------------------------------------------------
+# 4. Main Layout: Comparative View (one column per course)
+# -------------------------------------------------------------------------------------------------------------------
+if mode == "Re-irradiation":
+    n_courses = st.session_state.get("n_courses", 2)
+    btn_add, btn_remove, btn_info = st.columns([1, 1, 3])
+    with btn_add:
+        st.button("➕ Add re-irradiation course", on_click=_add_course,
+                  disabled=n_courses >= MAX_COURSES, width="stretch")
+    with btn_remove:
+        st.button("➖ Remove last course", on_click=_remove_course,
+                  disabled=n_courses <= 2, width="stretch")
+    with btn_info:
         st.caption(
-            f"⚠️ High Dose/Fx: Exceeds LQ validity for **{selection}**. "
-            f"Consider enabling the LQL correction for improved accuracy."
+            f"Analyzing **{n_courses} courses** (up to {MAX_COURSES}). The last "
+            "course is the planned one; all previous courses are summed with "
+            "their user-defined recovery."
         )
-        use_lql_b = st.checkbox(
-            "Enable LQL Correction (Astrahan 2008)",
-            value=False,
-            key="lql_b",
-            help=f"Standard LQ overestimates cell kill when dose per fraction > {astrahan_threshold:.1f} Gy for ***{selection}***."
-        )
+    course_titles = []
+    for i in range(1, n_courses + 1):
+        if i == 1:
+            course_titles.append((f"Previous Radiation Course (RT{i})", f"RT{i}"))
+        elif i == n_courses:
+            course_titles.append((f"Planned Radiation Course (RT{i})", f"RT{i}"))
+        else:
+            course_titles.append((f"Previous Re-irradiation Course (RT{i})", f"RT{i}"))
+else:
+    n_courses = 2
+    course_titles = [("Schedule A (Reference)", "A"), ("Schedule B (New)", "B")]
 
-    bed_b, eqd2_b, dose_per_frac_b = biology_calculation(total_dose_b, fractions_b, ab,use_lql_b)
-
-    st.metric("Dose per Fraction B", f"{dose_per_frac_b:.2f} Gy")
-    st.metric("BED B", f"{bed_b:.2f} Gy")
-    st.metric("EQD2 B", f"{eqd2_b:.2f} Gy")
-    st.metric("Alpha/Beta Ratio", f"{ab:.2f}")
-    if use_lql_b:
-        st.caption("✅ LQL Model Active")
-        st.warning(
-            "⚠️ **Clinical Caution: Less Conservative Model**\n\n"
-            "You are using the **LQL Model (Astrahan 2008)**, which corrects the overestimation of the standard LQ model.\n"
-            "**Note:** Resulting biological doses (BED/EQD2) are **lower** than standard LQ values. "
-            "Do not escalate physical dose solely based on this reduction without clinical justification."
-        )
+courses = []
+for course_col, (index, (title, short)) in zip(st.columns(n_courses),
+                                                enumerate(course_titles, start=1)):
+    with course_col:
+        courses.append(render_course(index, title, short))
 
 # -------------------------------------------------------------------------
 # Re-irradiation Analysis
@@ -626,38 +649,48 @@ if mode == "Re-irradiation":
     st.divider()
     st.subheader("🔁 Cumulative Biological Dose Assessment")
 
-    rec = recovery_percentage / 100
-    effective_bed_a = bed_a * (1 - rec)
-    remaining_percentage = 100 - recovery_percentage
+    previous_courses = courses[:-1]
+    planned_course = courses[-1]
+    # BED efectivo de cada curso previo tras la recuperación indicada por el usuario
+    for course, rec_pct in zip(previous_courses, recovery_percentages):
+        course["recovery_percentage"] = rec_pct
+        course["effective_bed"] = course["bed"] * (1 - rec_pct / 100)
+    planned_course["recovery_percentage"] = None
+    planned_course["effective_bed"] = planned_course["bed"]
 
-    if recovery_percentage == 0:
+    if all(rec_pct == 0 for rec_pct in recovery_percentages):
         st.warning(
             f"""
             **Conservative assumption applied**
 
             - No biological recovery from previous irradiation is assumed.
-            - 100% of the BED from RT1 is carried forward.
+            - 100% of the BED from every previous course is carried forward.
 
             This conservative approach is commonly used for critical organs
             and risk-averse clinical decision-making.
             """
         )
     else:
+        recovery_lines = "\n".join(
+            f"            - {c['name']}: recovery **{c['recovery_percentage']}%**, "
+            f"remaining effect **{100 - c['recovery_percentage']}%**"
+            for c in previous_courses
+        )
         st.info(
             f"""
             **User-defined biological recovery**
 
             - Organ at risk: **{selection}**
-            - Recovery of RT1 effect entered by the user: **{recovery_percentage}%**
-            - Remaining biological effect from RT1: **{remaining_percentage}%**
+{recovery_lines}
 
-            The BED contribution from the previous irradiation course is
-            reduced by this user-defined percentage before being combined
-            with the new treatment. The recovery value is a clinical judgement
-            of the user and is not derived from a built-in model.
+            The BED contribution from each previous irradiation course is
+            reduced by its user-defined percentage before being combined
+            with the planned treatment ({planned_course['name']}). The recovery
+            values are a clinical judgement of the user and are not derived
+            from a built-in model.
             """
         )
-    bed_cumulative = effective_bed_a + bed_b
+    bed_cumulative = sum(c["effective_bed"] for c in courses)
 
     eqd2_cumulative = bed_cumulative / (1 + (2 / ab))
 
@@ -666,6 +699,13 @@ if mode == "Re-irradiation":
         st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
     with col4:
         st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
+    st.caption(
+        "Sum of all " + str(len(courses)) + " courses: "
+        + " + ".join(
+            f"{c['name']} {c['effective_bed']:.2f}" for c in courses
+        )
+        + " Gy BED (previous courses after recovery)."
+    )
 
     report_constraint = None
     eqd2_compare = None
@@ -694,9 +734,13 @@ if mode == "Re-irradiation":
         constraint_ab = reirr_constraint["ab"]
         if abs(constraint_ab - ab) > 1e-9:
             # El límite se derivó con otro α/β: se recalcula la suma con ese α/β
-            bed_a_c, _, _ = biology_calculation(total_dose_a, fractions_a, constraint_ab, use_lql_a)
-            bed_b_c, _, _ = biology_calculation(total_dose_b, fractions_b, constraint_ab, use_lql_b)
-            eqd2_compare = (bed_a_c * (1 - rec) + bed_b_c) / (1 + (2 / constraint_ab))
+            bed_compare = 0.0
+            for c in courses:
+                bed_c, _, _ = biology_calculation(c["total_dose"], c["fractions"],
+                                                  constraint_ab, c["use_lql"])
+                rec_c = (c["recovery_percentage"] or 0) / 100
+                bed_compare += bed_c * (1 - rec_c)
+            eqd2_compare = bed_compare / (1 + (2 / constraint_ab))
             st.caption(
                 f"The constraint was derived with α/β = {constraint_ab} Gy. For the "
                 f"comparison, cumulative EQD2 is recalculated with that value: "
@@ -741,53 +785,35 @@ st.subheader("📊 Visual Biological Analysis")
 
 # 1. Preparación de datos según el modo
 if mode == "Re-irradiation":
-    # Usamos la dosis efectiva de RT1 (con recuperación)
-    # y la dosis de RT2 para mostrar el acumulado.
-
-    # Calculamos el EQD2 efectivo de RT1 para que el "stack" sea matemáticamente correcto
-    effective_eqd2_a = effective_bed_a / (1 + (2 / ab))
-
-    label_a = "RT1 (Remaining Dose)"
-    label_b = "RT2 (New Dose)"
-
-    plot_values_a = [effective_bed_a, effective_eqd2_a]
-    plot_values_b = [bed_b, eqd2_b]
-
+    # Barras apiladas: cada curso previo con su dosis efectiva (tras recuperación)
+    # y el curso planificado encima, para mostrar el acumulado.
+    plot_series = []
+    for c in courses:
+        effective_eqd2 = c["effective_bed"] / (1 + (2 / ab))
+        label = f"{c['name']} (New Dose)" if c is planned_course else f"{c['name']} (Remaining Dose)"
+        plot_series.append((label, [c["effective_bed"], effective_eqd2]))
     current_barmode = 'stack'
     y_axis_label = "Accumulated Dose (Gy)"
 else:
     # Modo estándar: comparativa lateral simple
-    label_a = "Schedule A (Ref)"
-    label_b = "Schedule B (New)"
-
-    plot_values_a = [bed_a, eqd2_a]
-    plot_values_b = [bed_b, eqd2_b]
-
+    plot_series = [
+        ("Schedule A (Ref)", [courses[0]["bed"], courses[0]["eqd2"]]),
+        ("Schedule B (New)", [courses[1]["bed"], courses[1]["eqd2"]]),
+    ]
     current_barmode = 'group'
     y_axis_label = "Dose (Gy)"
 
 # 2. Creación del gráfico
 fig = go.Figure()
-
-# Añadir Parte A (Base en Re-irrad o Izquierda en Estándar)
-fig.add_trace(go.Bar(
-    x=['BED (Gy)', 'EQD2 (Gy)'],
-    y=plot_values_a,
-    name=label_a,
-    marker_color='#1f77b4',
-    text=[f"{v:.1f}" for v in plot_values_a],
-    textposition='auto',
-))
-
-# Añadir Parte B (Tope en Re-irrad o Derecha en Estándar)
-fig.add_trace(go.Bar(
-    x=['BED (Gy)', 'EQD2 (Gy)'],
-    y=plot_values_b,
-    name=label_b,
-    marker_color='#ff7f0e',
-    text=[f"{v:.1f}" for v in plot_values_b],
-    textposition='auto',
-))
+for i, (label, values) in enumerate(plot_series):
+    fig.add_trace(go.Bar(
+        x=['BED (Gy)', 'EQD2 (Gy)'],
+        y=values,
+        name=label,
+        marker_color=COURSE_COLORS[i % len(COURSE_COLORS)],
+        text=[f"{v:.1f}" for v in values],
+        textposition='auto',
+    ))
 
 # 3. Estilo del Layout
 fig.update_layout(
@@ -819,28 +845,45 @@ if mode == "Re-irradiation":
             "Case identifier (anonymized)",
             help="Do not enter patient names or other personal identifiers.",
         )
-        interval_months = st.number_input(
-            "Time interval between RT1 and RT2 (months)",
-            min_value=0,
-            value=12,
-            step=1,
-        )
+        # Un intervalo por cada par de cursos consecutivos
+        intervals = []
+        for prev_c, next_c in zip(courses[:-1], courses[1:]):
+            months = st.number_input(
+                f"Time interval between {prev_c['name']} and {next_c['name']} (months)",
+                min_value=0,
+                value=12,
+                step=1,
+                key=f"interval_{prev_c['index']}",
+            )
+            intervals.append({"label": f"{prev_c['name']} to {next_c['name']}",
+                              "months": months})
         dose_metric = st.text_input(
             "Dose metric used for the organ at risk",
             value=reirr_constraint["metric"] if reirr_constraint else "Dmax",
             help="Metric of the OAR doses entered for each course (e.g. Dmax, D0.03cc).",
         )
     with rep_col2:
-        technique_a = st.text_input("RT1 technique (e.g. 3D-CRT, VMAT, SBRT)")
-        technique_b = st.text_input("RT2 technique (e.g. 3D-CRT, VMAT, SBRT)")
+        for c in courses:
+            c["technique"] = st.text_input(
+                f"{c['name']} technique (e.g. 3D-CRT, VMAT, SBRT)",
+                key=f"technique_{c['index']}",
+            )
         clinical_notes = st.text_area(
             "Clinical notes (e.g. rationale for the recovery assumption)"
         )
 
+    # Aviso si se asume recuperación con poco tiempo entre ese curso y el planificado
+    short_interval_courses = []
+    for k, c in enumerate(previous_courses):
+        months_to_planned = sum(iv["months"] for iv in intervals[k:])
+        c["months_to_planned"] = months_to_planned
+        if c["recovery_percentage"] > 0 and months_to_planned < 6:
+            short_interval_courses.append(f"{c['name']} ({months_to_planned} months)")
     recovery_warning = ""
-    if recovery_percentage > 0 and interval_months < 6:
+    if short_interval_courses:
         recovery_warning = (
-            "Recovery assumed with an interval shorter than 6 months. Most "
+            f"Recovery assumed with an interval shorter than 6 months before "
+            f"{planned_course['name']} for: {', '.join(short_interval_courses)}. Most "
             "re-irradiation guidelines assume little or no recovery for such "
             "short intervals."
         )
@@ -856,21 +899,19 @@ if mode == "Re-irradiation":
         "reirradiation_type": reirradiation_type,
         "reirradiation_definition": reirradiation_types[reirradiation_type]["definition"],
         "requires_cumulative": requires_cumulative,
-        "interval_months": interval_months,
+        "intervals": intervals,
         "courses": [
-            {"name": "RT1", "technique": technique_a, "total_dose": total_dose_a,
-             "fractions": fractions_a, "dose_per_fraction": dose_per_frac_a,
-             "model": _model_label(use_lql_a, dose_per_frac_a),
-             "bed": bed_a, "eqd2": eqd2_a},
-            {"name": "RT2", "technique": technique_b, "total_dose": total_dose_b,
-             "fractions": fractions_b, "dose_per_fraction": dose_per_frac_b,
-             "model": _model_label(use_lql_b, dose_per_frac_b),
-             "bed": bed_b, "eqd2": eqd2_b},
+            {"name": c["name"], "technique": c["technique"],
+             "total_dose": c["total_dose"], "fractions": c["fractions"],
+             "dose_per_fraction": c["dose_per_fraction"],
+             "model": _model_label(c["use_lql"], c["dose_per_fraction"]),
+             "bed": c["bed"], "eqd2": c["eqd2"],
+             "recovery_percentage": c["recovery_percentage"],
+             "effective_bed": c["effective_bed"]}
+            for c in courses
         ],
         "ab": ab,
         "ab_source": source_ref if ab_user == ab_default else "custom value entered by the user",
-        "recovery_percentage": recovery_percentage,
-        "effective_bed_a": effective_bed_a,
         "recovery_warning": recovery_warning,
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,

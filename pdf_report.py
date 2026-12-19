@@ -112,7 +112,9 @@ def build_reirradiation_pdf(data: dict) -> bytes:
         ("Definition", data["reirradiation_definition"]),
         ("Cumulative assessment", "Required" if data["requires_cumulative"]
          else "Not required (shown for reference only)"),
-        ("Interval RT1 to RT2", f"{data['interval_months']} months"),
+    ] + [
+        (f"Interval {iv['label']}", f"{iv['months']} months")
+        for iv in data["intervals"]
     ])
 
     # 3. Courses
@@ -137,14 +139,20 @@ def build_reirradiation_pdf(data: dict) -> bytes:
 
     # 4. Assumptions
     _section(pdf, "4. Radiobiological assumptions")
-    _rows(pdf, [
+    courses = data["courses"]
+    previous, planned = courses[:-1], courses[-1]
+    previous_names = ", ".join(c["name"] for c in previous)
+    rows = [
         ("alpha/beta used", f"{data['ab']:.2f} Gy ({data['ab_source']})"),
-        ("Summation method", "Peak-to-peak: RT1 (after recovery) + RT2, assuming "
-                             "the maximum doses of both courses coincide."),
-        ("Recovery of RT1 effect", f"{data['recovery_percentage']}% "
-                                   "(user-defined clinical judgement)"),
-        ("RT1 BED after recovery", f"{data['effective_bed_a']:.2f} Gy"),
-    ])
+        ("Summation method", f"Peak-to-peak: {previous_names} (each after recovery) + "
+                             f"{planned['name']}, assuming the maximum doses of all "
+                             "courses coincide."),
+    ]
+    for c in previous:
+        rows.append((f"Recovery of {c['name']} effect",
+                     f"{c['recovery_percentage']}% (user-defined clinical judgement); "
+                     f"BED after recovery {c['effective_bed']:.2f} Gy"))
+    _rows(pdf, rows)
     if data["recovery_warning"]:
         _paragraph(pdf, data["recovery_warning"], style="I")
 

@@ -14,7 +14,8 @@
 - **Smart Clinical Alerts:** Dynamic detection of biological validity thresholds ($d_T = 2\cdot\alpha/\beta$) specific to the selected tissue (e.g., Spinal Cord vs. Tumor), preventing model misuse.
 - **Clinical Database:** Pre-configured $\alpha/\beta$ ratios and dose-volume constraints based on QUANTEC, HyTEC, and international peer-reviewed literature.
 - **Advanced Re-irradiation Module:**
-  - User-defined, organ-specific biological recovery (% of RT1 BED recovered before RT2).
+  - **Multiple re-irradiations:** add as many courses as needed (RT1, RT2, RT3… up to 6), each shown in its own column; the cumulative BED/EQD2 sums all of them.
+  - User-defined, organ-specific biological recovery for each previous course (% of its BED recovered before the planned course).
   - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), with an in-app explanation of each category.
   - Re-irradiation-specific cumulative EQD2 constraints for 17 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
   - Automatic recalculation of the cumulative EQD2 with the $\alpha/\beta$ used to derive each constraint.
@@ -49,8 +50,9 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
 ## 🔁 Re-irradiation Workflow
 
-1. **Doses to the organ at risk.** For each course (RT1 and RT2) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc), not the prescription dose.
-2. **Recovery.** Enter the percentage of the RT1 effect that you consider recovered by the organ before RT2 (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model.
+0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last course** removes it. The last course is always the planned one.
+1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc), not the prescription dose.
+2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
 
 | Category | Meaning | Cumulative assessment |
@@ -60,11 +62,11 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 | Repeat organ irradiation | Same organ, no overlap, no toxicity concern | Reference only |
 | Repeat irradiation | Different region, no overlap, no toxicity concern | Reference only |
 
-4. **Cumulative dose (peak-to-peak summation).** RadComp assumes that the maximum doses of both courses coincide:
+4. **Cumulative dose (peak-to-peak summation).** RadComp assumes that the maximum doses of all courses coincide:
 
-$$EQD2_{cum} = \frac{BED_{RT1}\,(1 - R) + BED_{RT2}}{1 + \frac{2}{\alpha/\beta}}$$
+$$EQD2_{cum} = \frac{\sum_{i=1}^{n-1} BED_{RT_i}\,(1 - R_i) + BED_{RT_n}}{1 + \frac{2}{\alpha/\beta}}$$
 
-where $R$ is the recovery fraction entered by the user. If the constraint was derived with a different $\alpha/\beta$, the cumulative EQD2 is recalculated with that value for the comparison.
+where $R_i$ is the recovery fraction entered by the user for course $i$ (with two courses this is $BED_{RT1}(1-R) + BED_{RT2}$). If the constraint was derived with a different $\alpha/\beta$, the cumulative EQD2 is recalculated with that value for the comparison.
 
 5. **Verdict.** Ratio to the constraint: < 0.9 within constraint, 0.9–1.0 borderline, ≥ 1.0 above constraint.
 
@@ -96,12 +98,12 @@ Heart, lung, liver, kidney and parotid glands have mean-dose or volume-based lim
 
 ### 📄 PDF Report (ReCOG)
 
-At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, interval between courses in months, dose metric, techniques and clinical notes) and generates a PDF with:
+At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, interval in months between each pair of consecutive courses, dose metric, technique of each course and clinical notes) and generates a PDF with:
 
 1. Case identification
-2. ESTRO-EORTC classification and interval between courses
+2. ESTRO-EORTC classification and intervals between courses
 3. Treatment courses (dose, fractions, dose per fraction, LQ/LQL model, BED, EQD2)
-4. Radiobiological assumptions ($\alpha/\beta$ and source, summation method, recovery)
+4. Radiobiological assumptions ($\alpha/\beta$ and source, summation method, recovery of each previous course)
 5. Cumulative dose, constraint and verdict
 6. Clinical notes
 7. Limitations
