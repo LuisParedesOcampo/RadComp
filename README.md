@@ -13,6 +13,7 @@
 - **Dual-Engine Modeling:** Seamless switching between Standard LQ and **Linear-Quadratic-Linear (LQL)** models based on dose per fraction.
 - **Smart Clinical Alerts:** Dynamic detection of biological validity thresholds ($d_T = 2\cdot\alpha/\beta$) specific to the selected tissue (e.g., Spinal Cord vs. Tumor), preventing model misuse.
 - **Clinical Database:** Pre-configured $\alpha/\beta$ ratios and dose-volume constraints based on QUANTEC, HyTEC, and international peer-reviewed literature.
+- **Two calculation modes:** **Re-irradiation** (default) and **Standard Comparison**, where up to 6 fractionation schedules (A = reference, B–F = alternatives) can be compared side by side with **➕ Add schedule**.
 - **Advanced Re-irradiation Module:**
   - **Multiple re-irradiations:** add as many courses as needed (RT1, RT2, RT3… up to 6), each shown in its own column; the cumulative BED/EQD2 sums all of them.
   - User-defined, organ-specific biological recovery for each previous course (% of its BED recovered before the planned course).
@@ -50,7 +51,7 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
 ## 🔁 Re-irradiation Workflow
 
-0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last course** removes it. The last course is always the planned one.
+0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last** removes it. The last course is always the planned one.
 1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc), not the prescription dose.
 2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
