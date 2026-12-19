@@ -1,0 +1,227 @@
+"""
+Automatic tests for the RadComp calculation core (radcalc.py) and the clinical data.
+
+Run with:  python -m pytest
+"""
+import pytest
+
+from clinical_data import clinical_data, reirradiation_constraints, reirradiation_types
+from radcalc import (
+    biology_calculation,
+    classify_ratio,
+    cumulative_bed,
+    cumulative_eqd2,
+    dose_budget,
+    effective_bed,
+    eqd2_from_bed,
+    max_physical_dose,
+    recovery_order_issues,
+)
+
+
+def course(total_dose, fractions, recovery=None, use_lql=False):
+    return {"total_dose": total_dose, "fractions": fractions,
+            "recovery_percentage": recovery, "use_lql": use_lql}
+
+
+# ---------------------------------------------------------------------------
+# LQ model
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("dose, fx, ab, bed, eqd2", [
+    (60.0, 30, 10.0, 72.0, 60.0),    # 2 Gy/fx: EQD2 = physical dose
+    (45.0, 25, 3.0, 72.0, 43.2),     # default RT1
+    (30.0, 10, 2.0, 75.0, 37.5),     # 3 Gy/fx, spinal cord
+    (20.0, 5, 10.0, 28.0, 23.333333),
+])
+def test_lq_bed_and_eqd2(dose, fx, ab, bed, eqd2):
+    b, e, d = biology_calculation(dose, fx, ab)
+    assert b == pytest.approx(bed)
+    assert e == pytest.approx(eqd2)
+    assert d == pytest.approx(dose / fx)
+
+
+def test_invalid_inputs_return_zero():
+    assert biology_calculation(30, 0, 3) == (0.0, 0.0, 0.0)
+    assert biology_calculation(30, 10, 0) == (0.0, 0.0, 0.0)
+
+
+# ---------------------------------------------------------------------------
+# LQL model (Astrahan 2008, dT = 2·α/β, tangent continuation)
+# ---------------------------------------------------------------------------
+def test_lql_equals_lq_below_threshold():
+    # d = 3 Gy < dT = 4 Gy (α/β = 2): LQL must not change anything
+    assert biology_calculation(30, 10, 2, use_lql=True) == biology_calculation(30, 10, 2)
+
+
+def test_lql_is_continuous_at_threshold():
+    ab = 3.0
+    dt = 2 * ab
+    lq, _, _ = biology_calculation(dt, 1, ab)
+    lql, _, _ = biology_calculation(dt + 1e-9, 1, ab, use_lql=True)
+    assert lql == pytest.approx(lq, rel=1e-6)
+
+
+def test_lql_slope_is_tangent_of_lq_at_threshold():
+    ab = 3.0
+    dt = 2 * ab
+    h = 1e-4
+    lql_slope = (biology_calculation(dt + 2 * h, 1, ab, True)[0]
+                 - biology_calculation(dt + h, 1, ab, True)[0]) / h
+    lq_slope_at_dt = 1 + 2 * dt / ab
+    assert lql_slope == pytest.approx(lq_slope_at_dt, rel=1e-4)
+
+
+def test_lql_is_lower_than_lq_above_threshold():
+    lq, _, _ = biology_calculation(24, 3, 3)
+    lql, _, _ = biology_calculation(24, 3, 3, use_lql=True)
+    assert lql < lq
+
+
+# ---------------------------------------------------------------------------
+# Validated clinical case (ESTRO/AAPM abstract)
+# Spinal cord, α/β = 2: 30 Gy/10 fx + 14 Gy/1 fx, no recovery
+# ---------------------------------------------------------------------------
+def test_abstract_case_lq():
+    courses = [course(30, 10, recovery=0), course(14, 1)]
+    assert cumulative_eqd2(courses, 2.0) == pytest.approx(93.5)
+
+
+def test_abstract_case_lql():
+    courses = [course(30, 10, recovery=0, use_lql=True), course(14, 1, use_lql=True)]
+    assert cumulative_eqd2(courses, 2.0) == pytest.approx(68.5)
+
+
+# ---------------------------------------------------------------------------
+# Cumulative dose with per-course recovery (not chained)
+# ---------------------------------------------------------------------------
+def test_recovery_reduces_only_its_own_course():
+    assert effective_bed(80.0, 25) == pytest.approx(60.0)
+    assert effective_bed(80.0, 0) == pytest.approx(80.0)
+    assert effective_bed(80.0, None) == pytest.approx(80.0)  # planned course = 100%
+
+
+def test_two_courses_formula():
+    # BED_RT1 (1 - R) + BED_RT2, α/β = 2
+    courses = [course(30, 10, recovery=25), course(20, 5)]
+    expected_bed = 75.0 * 0.75 + 60.0
+    assert cumulative_bed(courses, 2.0) == pytest.approx(expected_bed)
+    assert cumulative_eqd2(courses, 2.0) == pytest.approx(expected_bed / 2)
+
+
+def test_three_courses_are_not_chained():
+    # RT1 60% at RT3, RT2 30% at RT3: each recovery applies only to its course
+    courses = [course(30, 10, recovery=60), course(20, 5, recovery=30), course(16, 2)]
+    bed1, _, _ = biology_calculation(30, 10, 2.0)
+    bed2, _, _ = biology_calculation(20, 5, 2.0)
+    bed3, _, _ = biology_calculation(16, 2, 2.0)
+    expected = bed1 * 0.4 + bed2 * 0.7 + bed3
+    assert cumulative_bed(courses, 2.0) == pytest.approx(expected)
+
+
+def test_cumulative_is_sum_of_courses_without_recovery():
+    courses = [course(30, 10, 0), course(20, 5, 0), course(16, 2, 0), course(12, 3)]
+    assert cumulative_bed(courses, 3.0) == pytest.approx(
+        sum(biology_calculation(c["total_dose"], c["fractions"], 3.0)[0] for c in courses))
+
+
+def test_recovery_order_issues():
+    assert recovery_order_issues([50, 30]) == []
+    assert recovery_order_issues([50, 50]) == []
+    assert recovery_order_issues([30, 50]) == [(1, 2)]
+    assert recovery_order_issues([20, 30, 10]) == [(1, 2)]
+
+
+def test_eqd2_from_bed():
+    assert eqd2_from_bed(120.0, 2.0) == pytest.approx(60.0)
+
+
+# ---------------------------------------------------------------------------
+# Traffic light
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("ratio, expected", [
+    (0.5, "within"), (0.8999, "within"), (0.9, "borderline"),
+    (0.9999, "borderline"), (1.0, "above"), (1.5, "above"),
+])
+def test_classify_ratio(ratio, expected):
+    assert classify_ratio(ratio) == expected
+
+
+# ---------------------------------------------------------------------------
+# Inverse calculation and dose budget
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("ab", [2.0, 3.0, 10.0])
+@pytest.mark.parametrize("fx", [1, 3, 5, 10, 25])
+@pytest.mark.parametrize("bed_budget", [10.0, 40.0, 100.0])
+@pytest.mark.parametrize("use_lql", [False, True])
+def test_max_physical_dose_is_inverse_of_bed(ab, fx, bed_budget, use_lql):
+    dose = max_physical_dose(bed_budget, fx, ab, use_lql)
+    bed, _, _ = biology_calculation(dose, fx, ab, use_lql)
+    assert bed == pytest.approx(bed_budget, rel=1e-9)
+
+
+def test_max_physical_dose_no_budget():
+    assert max_physical_dose(0, 5, 3) == 0.0
+    assert max_physical_dose(-10, 5, 3) == 0.0
+
+
+def test_dose_budget_spinal_cord():
+    # Constraint 67.75 Gy EQD2 (α/β 2); RT1 45 Gy/25 fx without recovery
+    previous = [course(45, 25, recovery=0)]
+    result = dose_budget(previous, 67.75, 2.0, [1, 10])
+    assert result["previous_eqd2"] == pytest.approx(42.75)
+    assert result["budget_eqd2"] == pytest.approx(25.0)
+    for row in result["rows"]:
+        n = row["fractions"]
+        # Entering the maximum doses keeps the cumulative dose in the stated zone
+        green = cumulative_eqd2(previous + [course(row["max_green"], n)], 2.0) / 67.75
+        limit = cumulative_eqd2(previous + [course(row["max_limit"], n)], 2.0) / 67.75
+        assert classify_ratio(green) == "within"
+        assert classify_ratio(limit) in ("within", "borderline")
+        # ...and 0.01 Gy more crosses the boundary
+        assert cumulative_eqd2(previous + [course(row["max_limit"] + 0.01, n)], 2.0) > 67.75 - 1e-3
+
+
+def test_dose_budget_exhausted():
+    previous = [course(80, 25, recovery=0)]
+    result = dose_budget(previous, 67.75, 2.0, [1, 5])
+    assert result["budget_eqd2"] < 0
+    assert result["rows"] == []
+
+
+def test_dose_budget_uses_recovery():
+    no_rec = dose_budget([course(45, 25, 0)], 67.75, 2.0, [5])
+    rec = dose_budget([course(45, 25, 50)], 67.75, 2.0, [5])
+    assert rec["budget_eqd2"] > no_rec["budget_eqd2"]
+    assert rec["rows"][0]["max_limit"] > no_rec["rows"][0]["max_limit"]
+
+
+# ---------------------------------------------------------------------------
+# Clinical data sanity checks
+# ---------------------------------------------------------------------------
+def test_clinical_data_values():
+    for organ, data in clinical_data.items():
+        assert 0 < data["ab"] <= 20, organ
+        assert data["source"], organ
+
+
+def test_reirradiation_constraints_values():
+    for organ, c in reirradiation_constraints.items():
+        assert organ in clinical_data, f"{organ} missing from clinical_data"
+        assert c["eqd2"] > 0 and c["ab"] > 0, organ
+        for key in ("metric", "source", "note"):
+            assert key in c, (organ, key)
+
+
+def test_validated_constraint_values():
+    # Values validated by the user (Dec 2026)
+    assert reirradiation_constraints["Spinal Cord"]["eqd2"] == 67.75
+    assert reirradiation_constraints["Brachial Plexus"]["eqd2"] == 95.0
+    assert reirradiation_constraints["Rectum"]["eqd2"] == 110.0
+    assert reirradiation_constraints["Bladder"]["eqd2"] == 120.0
+    assert reirradiation_constraints["Brain (Healthy Tissue)"]["eqd2"] == 100.0
+
+
+def test_reirradiation_types():
+    assert len(reirradiation_types) == 4
+    cumulative = {name for name, t in reirradiation_types.items() if t["cumulative"]}
+    assert cumulative == {"Re-irradiation Type 1", "Re-irradiation Type 2"}

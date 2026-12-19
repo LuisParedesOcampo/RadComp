@@ -1,4 +1,3 @@
-import math
 import re
 
 import streamlit as st
@@ -37,414 +36,18 @@ if ga_id:
 st.title("⚕️ RadComp")
 st.info("A Radiotherapy clinical tool for BED , EQD2  and Reirradiation calculations based on QUANTEC and international standards")
 
-# 2. International Clinical Database (QUANTEC & Global References)
-# ===============================================================
-# Valores para variable limit type
-# ===================================================================
-# "Dmax"          → dosis máxima puntual
-# "Dmean"         → dosis media
-# "Vx"            → volumen que recibe ≥ x Gy
-# "Surrogate"     → aproximación BED/EQD2 de una métrica no BED
-# "None"          → no aplica (α/β only)
-# ====================================================================
-
-clinical_data = {
-
-    # =========================
-    # Generic (α/β only)
-    # =========================
-    "OARs (General)": {
-        "ab": 3.0,
-        "source": "Radiobiology convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Tumor (General)": {
-        "ab": 10.0,
-        "source": "Radiobiology convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-
-    # =========================
-    # Central Nervous System
-    # =========================
-    "Spinal Cord": {
-        "ab": 2.0,
-        "source": "QUANTEC 2010",
-        "limit": 52.0,
-        "limit_type": "Dmax"
-    },
-    "Brainstem": {
-        "ab": 2.1,
-        "source": "QUANTEC 2010",
-        "limit": 54.0,
-        "limit_type": "Dmax"
-    },
-    "Brain (Healthy Tissue)": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 60.0,
-        "limit_type": "Surrogate"
-    },
-
-    "Optic Nerve / Chiasm": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Temporal Lobe": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    # =========================
-    # Thorax
-    # =========================
-    "Heart": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 26,
-        "limit_type": "Dmean"
-    },
-    "Lung (Healthy Tissue)": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 20.0,
-        "limit_type": "V20"  # "note": "Surrogate EQD2 approximation"
-    },
-
-    "Bronchial Tree / Trachea": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Aorta": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Chest Wall / Skin": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    # =========================
-    # Abdomen / Pelvis
-    # =========================
-    "Liver": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 30.0,
-        "limit_type": "Dmean"
-    },
-    "Kidney": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 18.0,
-        "limit_type": "Dmean"
-    },
-    "Small Bowel": {
-        "ab": 3.0,
-        "source": " QUANTEC",
-        "limit": 54.0,
-        "limit_type": "Dmax"
-    },
-    "Sigmoid": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Colon": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Esophagus": {
-        "ab": 10.0,
-        "source": "Emami / QUANTEC",
-        "limit": 34.0,
-        "limit_type": "Dmean"
-    },
-    "Rectum": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010 ",
-        "limit": 79.0,
-        "limit_type": "Dmax"
-    },
-    "Bladder": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 79.0,
-        "limit_type": "Dmax"
-    },
-
-    # =========================
-    # Head and Neck
-    # =========================
-    "Parotid Glands": {
-        "ab": 3.0,
-        "source": "QUANTEC 2010",
-        "limit": 25.0,
-        "limit_type": "Dmean"
-    },
-
-    "Brachial Plexus": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Carotid Artery": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Mandible": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-    # =========================
-    # Tumors (α/β only)
-    # =========================
-    "Prostate (Tumor)": {
-        "ab": 1.5,
-        "source": "Fowler et al.",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Breast (Tumor)": {
-        "ab": 4.0,
-        "source": "START Trials",
-        "limit": None,
-        "limit_type": "None"
-    },
-    "Lung (NSCLC)": {
-        "ab": 10.0,
-        "source": "Radiobiology convention",
-        "limit": None,
-        "limit_type": "None"
-    },
-}
-
-# ===============================================================
-# Re-irradiation specific cumulative constraints (EQD2)
-# ===============================================================
-# Se usan SOLO en modo Re-irradiation. "ab" es el α/β con el que se
-# derivó el límite; la comparación se recalcula con ese α/β.
-DABAGHMANESH_2024 = (
-    "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 "
-    "(review of 30 thoracic and head and neck re-irradiation studies)"
+# Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
+from clinical_data import clinical_data, reirradiation_constraints, reirradiation_types
+from radcalc import (
+    biology_calculation,
+    classify_ratio,
+    cumulative_bed,
+    cumulative_eqd2,
+    dose_budget as compute_dose_budget,
+    effective_bed,
+    eqd2_from_bed,
+    recovery_order_issues,
 )
-DABAGHMANESH_NOTE = (
-    "Guideline values derived from mostly retrospective data, "
-    "not firm limits."
-)
-
-ABUSARIS_2012 = (
-    "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT "
-    "re-irradiation tolerance, also used by Smith et al. 2020)"
-)
-ABUSARIS_NOTE = (
-    "No validated consensus yet. In the original series up to 10 cc could "
-    "exceed this value."
-)
-
-reirradiation_constraints = {
-    "Spinal Cord": {
-        "eqd2": 67.75, "metric": "Dmax", "ab": 2.0,
-        "source": "Nieder et al., IJROBP 2006 (cumulative BED ≤ 135.5 Gy₂)",
-        "note": "For SBRT re-irradiation (Sahgal et al., IJROBP 2012): cumulative "
-                "thecal sac Pmax ≤ ~70 Gy EQD2, SBRT course ≤ 20–25 Gy EQD2 and "
-                "≤ 50% of the total, interval ≥ 5 months.",
-    },
-    "Brainstem": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
-                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Optic Nerve / Chiasm": {"eqd2": 75.0, "metric": "D0.03cc", "ab": 3.0,
-                             "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Temporal Lobe": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
-                      "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Brachial Plexus": {
-        "eqd2": 95.0, "metric": "Dmax", "ab": 3.0,
-        "source": "Chen et al., IJROBP 2017 (cumulative Dmax > 95 Gy: 1-year "
-                  "plexopathy-free rate 67% vs 86%)",
-        "note": "No firm consensus yet. Other reported values: 83–95 Gy EQD2 "
-                "(Dabaghmanesh et al. 2024) and cumulative EQD2 Dmax < 103 Gy "
-                "with α/β = 3 Gy (Dibs et al., Radiother Oncol 2025).",
-    },
-    "Carotid Artery": {"eqd2": 125.0, "metric": "D1cc", "ab": 3.0,
-                       "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Mandible": {"eqd2": 120.0, "metric": "D0.03cc", "ab": 3.0,
-                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Esophagus": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
-                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Bronchial Tree / Trachea": {"eqd2": 130.0, "metric": "D0.03cc", "ab": 3.0,
-                                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Aorta": {"eqd2": 120.0, "metric": "D1cc", "ab": 3.0,
-              "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Chest Wall / Skin": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
-                          "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-
-    # Pelvis / abdomen: Abusaris et al. 2012, también usado por Smith et al. 2020
-    "Rectum": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-               "source": ABUSARIS_2012,
-               "note": ABUSARIS_NOTE + " More conservative values reported: "
-                       "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
-    "Sigmoid": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-                "source": ABUSARIS_2012,
-                "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
-                        "More conservative values reported: 95 Gy (Li et al. 2023) "
-                        "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
-    "Colon": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-              "source": ABUSARIS_2012,
-              "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
-                      "More conservative values reported: 95 Gy (Li et al. 2023) "
-                      "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
-    "Small Bowel": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-                    "source": ABUSARIS_2012,
-                    "note": ABUSARIS_NOTE + " More conservative values reported: "
-                            "98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and "
-                            "78.8 Gy D0.1cc (Pagett et al. 2025)."},
-    "Bladder": {"eqd2": 120.0, "metric": "Dmax", "ab": 3.0,
-                "source": ABUSARIS_2012,
-                "note": ABUSARIS_NOTE + " More conservative values reported: "
-                        "110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."},
-
-    # Cerebro
-    "Brain (Healthy Tissue)": {
-        "eqd2": 100.0, "metric": "Dmax", "ab": 2.0,
-        "source": "Mayer & Sminia, IJROBP 2008 (radionecrosis at cumulative "
-                  "EQD2 > 100 Gy)",
-        "note": "No correlation was found between the interval between courses "
-                "and radionecrosis.",
-    },
-}
-
-# Clasificación de la reirradiación según el consenso ESTRO-EORTC
-# (Andratschke et al., Lancet Oncol 2022;23:e469-e478)
-# "cumulative": True si el consenso pide evaluar la dosis acumulada
-reirradiation_types = {
-    "Re-irradiation Type 1": {
-        "cumulative": True,
-        "definition": "The new treatment volume overlaps, fully or partially, "
-                      "with a previously irradiated volume, whether or not "
-                      "toxicity is a concern.",
-        "when": "Part of the organ at risk (or target) received dose in a "
-                "previous course and will receive dose again in the new one. Example: in-field "
-                "re-irradiation of a spinal metastasis.",
-        "calculation": "Cumulative dose is evaluated: all previous courses "
-                       "(after the recovery you entered) + the planned course, "
-                       "compared with the tolerance limit.",
-    },
-    "Re-irradiation Type 2": {
-        "cumulative": True,
-        "definition": "The irradiated volumes do not overlap, but there is "
-                      "concern about toxicity from the cumulative dose.",
-        "when": "The courses treat different volumes, but an organ at risk "
-                "between them received relevant dose from more than one course. "
-                "Example: adjacent fields that both dose the spinal cord or "
-                "the brachial plexus.",
-        "calculation": "Cumulative dose is evaluated: all previous courses "
-                       "(after the recovery you entered) + the planned course, "
-                       "compared with the tolerance limit.",
-    },
-    "Repeat organ irradiation": {
-        "cumulative": False,
-        "definition": "A new course is given to an organ that was already "
-                      "irradiated, without overlap of the irradiated volumes "
-                      "and without concern about cumulative toxicity.",
-        "when": "The same organ is treated again in a different, "
-                "non-overlapping region. Example: a new lung lesion in a "
-                "different lobe, far from the previous high-dose region.",
-        "calculation": "Cumulative dose is not required. It is shown for "
-                       "reference only and is not compared with the "
-                       "tolerance limit.",
-    },
-    "Repeat irradiation": {
-        "cumulative": False,
-        "definition": "A new course is given to a different region or organ, "
-                      "without overlap and without concern about cumulative "
-                      "toxicity.",
-        "when": "The new treatment is anatomically separate from the previous "
-                "one. Example: bone metastasis in the pelvis after previous "
-                "brain radiotherapy.",
-        "calculation": "Cumulative dose is not required. It is shown for "
-                       "reference only and is not compared with the "
-                       "tolerance limit.",
-    },
-}
-
-
-# -------------------------------------------------------------------------
-# Helper functions
-# -------------------------------------------------------------------------
-def biology_calculation(total_dose: float, fractions: int, ab: float, use_lql: bool = False):
-    """
-    Calcula BED y EQD2 con validación de seguridad.
-    Soporta corrección LQL (Astrahan 2008) para dosis altas si use_lql=True.
-    """
-    if fractions <= 0 or ab <= 0:
-        return 0.0, 0.0, 0.0
-
-    d = total_dose / fractions  # Dosis por fracción
-
-    # --- MODELO LQL (Linear-Quadratic-Linear) ---
-    # Astrahan (2008): El umbral de transición (dT) es 2 * (alpha/beta)
-    dt = 2 * ab
-
-    if use_lql and d > dt:
-        # Corrección para altas dosis (SBRT/SRS)
-        # Parte A: Contribución hasta el umbral (Curva LQ)
-        term_hq = dt * (1 + (dt / ab))
-
-        # Parte B: Contribución lineal más allá del umbral
-        term_lin = (d - dt) * (1 + ((2 * dt) / ab))
-
-        # BED por fracción sumando ambas partes
-        bed_per_frac = term_hq + term_lin
-        bed = bed_per_frac * fractions
-    else:
-        # --- MODELO LQ ESTÁNDAR (Clásico) ---
-        bed = total_dose * (1 + (d / ab))
-
-    # Cálculo de EQD2 (Normalizado a 2Gy por fracción)
-    # Se usa la fórmula estándar derivada del BED calculado
-    eqd2 = bed / (1 + (2 / ab))
-
-    return bed, eqd2, d
-
-
-def max_physical_dose(bed_budget: float, fractions: int, ab: float, use_lql: bool = False) -> float:
-    """
-    Dosis física total máxima en `fractions` fracciones cuya BED no supera `bed_budget`.
-    Inversa de biology_calculation (LQ; LQL si use_lql y d > dT = 2·α/β).
-    """
-    if bed_budget <= 0 or fractions <= 0 or ab <= 0:
-        return 0.0
-    n = fractions
-    # LQ: D + D²/(n·α/β) = BED  ->  raíz positiva de la cuadrática
-    total_lq = (n * ab / 2) * (-1 + (1 + 4 * bed_budget / (n * ab)) ** 0.5)
-    dt = 2 * ab
-    if use_lql and total_lq / n > dt:
-        # LQL: BED/fx = dT(1 + dT/α/β) + (d − dT)(1 + 2dT/α/β), lineal en d
-        bed_per_fx = bed_budget / n
-        base = dt * (1 + dt / ab)
-        slope = 1 + 2 * dt / ab
-        d = dt + (bed_per_fx - base) / slope
-        if d > dt:
-            return d * n
-    return total_lq
-
 
 # -------------------------------------------------------------------------
 # Sidebar
@@ -566,12 +169,7 @@ with st.sidebar:
                              f"to recover before {last_label}.")
             st.caption(time_note)
         # Un curso más reciente ha tenido menos tiempo para recuperarse
-        inconsistent = [
-            (i + 1, j + 1)
-            for i in range(len(recovery_percentages))
-            for j in range(i + 1, len(recovery_percentages))
-            if recovery_percentages[j] > recovery_percentages[i]
-        ]
+        inconsistent = recovery_order_issues(recovery_percentages)
         if inconsistent:
             pairs = ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
             st.warning(
@@ -748,7 +346,7 @@ if mode == "Re-irradiation":
     # BED efectivo de cada curso previo tras la recuperación indicada por el usuario
     for course, rec_pct in zip(previous_courses, recovery_percentages):
         course["recovery_percentage"] = rec_pct
-        course["effective_bed"] = course["bed"] * (1 - rec_pct / 100)
+        course["effective_bed"] = effective_bed(course["bed"], rec_pct)
     planned_course["recovery_percentage"] = None
     planned_course["effective_bed"] = planned_course["bed"]
 
@@ -785,9 +383,9 @@ if mode == "Re-irradiation":
             derived from a built-in model.
             """
         )
-    bed_cumulative = sum(c["effective_bed"] for c in courses)
+    bed_cumulative = cumulative_bed(courses, ab)
 
-    eqd2_cumulative = bed_cumulative / (1 + (2 / ab))
+    eqd2_cumulative = eqd2_from_bed(bed_cumulative, ab)
 
     col3, col4 = st.columns(2)
     with col3:
@@ -835,13 +433,7 @@ if mode == "Re-irradiation":
         constraint_ab = reirr_constraint["ab"]
         if abs(constraint_ab - ab) > 1e-9:
             # El límite se derivó con otro α/β: se recalcula la suma con ese α/β
-            bed_compare = 0.0
-            for c in courses:
-                bed_c, _, _ = biology_calculation(c["total_dose"], c["fractions"],
-                                                  constraint_ab, c["use_lql"])
-                rec_c = (c["recovery_percentage"] or 0) / 100
-                bed_compare += bed_c * (1 - rec_c)
-            eqd2_compare = bed_compare / (1 + (2 / constraint_ab))
+            eqd2_compare = cumulative_eqd2(courses, constraint_ab)
             st.caption(
                 f"The constraint was derived with α/β = {constraint_ab} Gy. For the "
                 f"comparison, cumulative EQD2 is recalculated with that value: "
@@ -864,10 +456,11 @@ if mode == "Re-irradiation":
             f"({reirr_constraint['metric']}), not the prescription dose."
         )
 
-        if ratio < 0.9:
+        ratio_class = classify_ratio(ratio)
+        if ratio_class == "within":
             verdict = "Within re-irradiation cumulative constraint (model-based)"
             st.success(verdict)
-        elif ratio < 1.0:
+        elif ratio_class == "borderline":
             verdict = "Borderline cumulative dose – caution advised"
             st.warning(verdict)
         else:
@@ -876,15 +469,11 @@ if mode == "Re-irradiation":
 
         # --- Margen restante y dosis máxima para el curso planificado ---
         # Se calcula con el α/β del límite, igual que la comparación.
-        previous_bed_c = 0.0
-        for c in previous_courses:
-            bed_c, _, _ = biology_calculation(c["total_dose"], c["fractions"],
-                                              constraint_ab, c["use_lql"])
-            previous_bed_c += bed_c * (1 - c["recovery_percentage"] / 100)
-        eqd2_factor = 1 + (2 / constraint_ab)
-        previous_eqd2_c = previous_bed_c / eqd2_factor
-        budget_eqd2 = reirr_constraint["eqd2"] - previous_eqd2_c
-        budget_green_eqd2 = 0.9 * reirr_constraint["eqd2"] - previous_eqd2_c
+        budget_fx = sorted({1, 3, 5, 10, 15, 25, planned_course["fractions"]})
+        budget = compute_dose_budget(previous_courses, reirr_constraint["eqd2"], constraint_ab,
+                                     budget_fx, planned_course["use_lql"])
+        previous_eqd2_c = budget["previous_eqd2"]
+        budget_eqd2 = budget["budget_eqd2"]
         planned_name = planned_course["name"]
         planned_lql = planned_course["use_lql"]
 
@@ -906,21 +495,17 @@ if mode == "Re-irradiation":
                           f"{budget_eqd2:.2f} Gy EQD2",
                           help="Constraint minus the EQD2 of the previous courses "
                                f"(after recovery), with α/β = {constraint_ab} Gy.")
-            budget_fx = sorted({1, 3, 5, 10, 15, 25, planned_course["fractions"]})
-            budget_rows = []
-            for n_fx in budget_fx:
-                max_green = max_physical_dose(max(budget_green_eqd2, 0) * eqd2_factor,
-                                              n_fx, constraint_ab, planned_lql)
-                max_limit = max_physical_dose(budget_eqd2 * eqd2_factor,
-                                              n_fx, constraint_ab, planned_lql)
-                # Redondeo hacia abajo: el valor mostrado queda siempre por debajo
-                budget_rows.append({
-                    "Fractions": n_fx,
-                    "Max total dose, green (< 0.9) (Gy)": math.floor(max_green * 100) / 100,
-                    "Max dose/fx, green (Gy)": math.floor(max_green / n_fx * 100) / 100,
-                    "Max total dose below constraint (< 1.0) (Gy)": math.floor(max_limit * 100) / 100,
-                    "Max dose/fx below constraint (Gy)": math.floor(max_limit / n_fx * 100) / 100,
-                })
+            # Valores redondeados hacia abajo en radcalc.dose_budget
+            budget_rows = [
+                {
+                    "Fractions": row["fractions"],
+                    "Max total dose, green (< 0.9) (Gy)": row["max_green"],
+                    "Max dose/fx, green (Gy)": row["max_green_per_fx"],
+                    "Max total dose below constraint (< 1.0) (Gy)": row["max_limit"],
+                    "Max dose/fx below constraint (Gy)": row["max_limit_per_fx"],
+                }
+                for row in budget["rows"]
+            ]
             current = next(row for row in budget_rows
                            if row["Fractions"] == planned_course["fractions"])
             st.info(
@@ -969,7 +554,7 @@ if mode == "Re-irradiation":
     # y el curso planificado encima, para mostrar el acumulado.
     plot_series = []
     for c in courses:
-        effective_eqd2 = c["effective_bed"] / (1 + (2 / ab))
+        effective_eqd2 = eqd2_from_bed(c["effective_bed"], ab)
         label = f"{c['name']} (New Dose)" if c is planned_course else f"{c['name']} (Remaining Dose)"
         plot_series.append((label, [c["effective_bed"], effective_eqd2]))
     current_barmode = 'stack'

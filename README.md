@@ -128,6 +128,24 @@ Reliability is our priority. RadComp's calculation engine has been validated usi
 
 *Note: These validations were run with an earlier version that used a 50% recovery factor at 12 months and an overlap penalty applied to RT1 (Previous Course). The overlap penalty has since been replaced by the ESTRO-EORTC classification, and recovery is now entered by the user.*
 
+## ✅ Automated Tests
+The calculations live in `radcalc.py` (no user interface code) and the clinical data in `clinical_data.py`, so they can be tested on their own. The test suite in `tests/` checks, among others:
+
+- LQ BED/EQD2 against hand-calculated values, and LQL continuity and tangent slope at $d_T$.
+- The validated abstract case (spinal cord 30 Gy/10 fx + 14 Gy/1 fx): 93.5 Gy (LQ) and 68.5 Gy (LQL).
+- Per-course recovery (not chained), cumulative sums with 2–4 courses and the traffic-light thresholds.
+- The dose budget: the inverse calculation reproduces the BED budget, and the maximum doses shown keep the cumulative dose in the stated zone.
+- The re-irradiation constraints validated for the app, the PDF report and the app itself (smoke tests with `streamlit.testing`).
+
+Run them locally with:
+
+```bash
+pip install -r requirements.txt pytest
+python -m pytest
+```
+
+They also run automatically on GitHub for every pull request.
+
 ## ⚖️ License
 This project is licensed under the **MIT License**. Feel free to use, modify, and collaborate. See the [LICENSE](LICENSE) file for details.
 
