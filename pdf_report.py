@@ -188,6 +188,28 @@ def build_reirradiation_pdf(data: dict) -> bytes:
     if constraint is not None and constraint.get("note"):
         _paragraph(pdf, f"Note: {constraint['note']}", style="I")
 
+    budget = data.get("dose_budget")
+    if budget is not None:
+        pdf.ln(1)
+        _paragraph(pdf, f"Dose budget for {budget['planned_name']}", style="B")
+        _rows(pdf, [
+            ("Previous courses (after recovery)", f"{budget['previous_eqd2']:.2f} Gy EQD2"),
+            ("Remaining budget", f"{max(budget['budget_eqd2'], 0):.2f} Gy EQD2"),
+        ])
+        if budget["rows"]:
+            pdf.ln(1)
+            pdf.set_font("Helvetica", "", 9)
+            with pdf.table(col_widths=(12, 22, 18, 22, 18), text_align="CENTER",
+                           line_height=5.5) as table:
+                header = table.row()
+                for h in ("Fx", "Max total dose, green <0.9 (Gy)", "Max dose/fx green (Gy)",
+                          "Max total dose below constraint <1.0 (Gy)", "Max dose/fx below constraint (Gy)"):
+                    header.cell(h)
+                for row_data in budget["rows"]:
+                    row = table.row()
+                    for value in row_data.values():
+                        row.cell(f"{value}" if isinstance(value, int) else f"{value:.2f}")
+
     # 6. Notes
     if data["notes"]:
         _section(pdf, "6. Clinical notes")
