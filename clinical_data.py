@@ -1,0 +1,353 @@
+"""
+Clinical reference data for RadComp: alpha/beta ratios and first-course limits,
+re-irradiation cumulative constraints and the ESTRO-EORTC classification.
+
+Kept separate from the UI so it can be tested and reviewed on its own.
+"""
+
+# 2. International Clinical Database (QUANTEC & Global References)
+# ===============================================================
+# Valores para variable limit type
+# ===================================================================
+# "Dmax"          → dosis máxima puntual
+# "Dmean"         → dosis media
+# "Vx"            → volumen que recibe ≥ x Gy
+# "Surrogate"     → aproximación BED/EQD2 de una métrica no BED
+# "None"          → no aplica (α/β only)
+# ====================================================================
+
+clinical_data = {
+
+    # =========================
+    # Generic (α/β only)
+    # =========================
+    "OARs (General)": {
+        "ab": 3.0,
+        "source": "Radiobiology convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Tumor (General)": {
+        "ab": 10.0,
+        "source": "Radiobiology convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+
+    # =========================
+    # Central Nervous System
+    # =========================
+    "Spinal Cord": {
+        "ab": 2.0,
+        "source": "QUANTEC 2010",
+        "limit": 52.0,
+        "limit_type": "Dmax"
+    },
+    "Brainstem": {
+        "ab": 2.1,
+        "source": "QUANTEC 2010",
+        "limit": 54.0,
+        "limit_type": "Dmax"
+    },
+    "Brain (Healthy Tissue)": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 60.0,
+        "limit_type": "Surrogate"
+    },
+
+    "Optic Nerve / Chiasm": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Temporal Lobe": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    # =========================
+    # Thorax
+    # =========================
+    "Heart": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 26,
+        "limit_type": "Dmean"
+    },
+    "Lung (Healthy Tissue)": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 20.0,
+        "limit_type": "V20"  # "note": "Surrogate EQD2 approximation"
+    },
+
+    "Bronchial Tree / Trachea": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Aorta": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Chest Wall / Skin": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    # =========================
+    # Abdomen / Pelvis
+    # =========================
+    "Liver": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 30.0,
+        "limit_type": "Dmean"
+    },
+    "Kidney": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 18.0,
+        "limit_type": "Dmean"
+    },
+    "Small Bowel": {
+        "ab": 3.0,
+        "source": " QUANTEC",
+        "limit": 54.0,
+        "limit_type": "Dmax"
+    },
+    "Sigmoid": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Colon": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Esophagus": {
+        "ab": 10.0,
+        "source": "Emami / QUANTEC",
+        "limit": 34.0,
+        "limit_type": "Dmean"
+    },
+    "Rectum": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010 ",
+        "limit": 79.0,
+        "limit_type": "Dmax"
+    },
+    "Bladder": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 79.0,
+        "limit_type": "Dmax"
+    },
+
+    # =========================
+    # Head and Neck
+    # =========================
+    "Parotid Glands": {
+        "ab": 3.0,
+        "source": "QUANTEC 2010",
+        "limit": 25.0,
+        "limit_type": "Dmean"
+    },
+
+    "Brachial Plexus": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Carotid Artery": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Mandible": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    # =========================
+    # Tumors (α/β only)
+    # =========================
+    "Prostate (Tumor)": {
+        "ab": 1.5,
+        "source": "Fowler et al.",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Breast (Tumor)": {
+        "ab": 4.0,
+        "source": "START Trials",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Lung (NSCLC)": {
+        "ab": 10.0,
+        "source": "Radiobiology convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+}
+
+# ===============================================================
+# Re-irradiation specific cumulative constraints (EQD2)
+# ===============================================================
+# Se usan SOLO en modo Re-irradiation. "ab" es el α/β con el que se
+# derivó el límite; la comparación se recalcula con ese α/β.
+DABAGHMANESH_2024 = (
+    "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 "
+    "(review of 30 thoracic and head and neck re-irradiation studies)"
+)
+DABAGHMANESH_NOTE = (
+    "Guideline values derived from mostly retrospective data, "
+    "not firm limits."
+)
+
+ABUSARIS_2012 = (
+    "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT "
+    "re-irradiation tolerance, also used by Smith et al. 2020)"
+)
+ABUSARIS_NOTE = (
+    "No validated consensus yet. In the original series up to 10 cc could "
+    "exceed this value."
+)
+
+reirradiation_constraints = {
+    "Spinal Cord": {
+        "eqd2": 67.75, "metric": "Dmax", "ab": 2.0,
+        "source": "Nieder et al., IJROBP 2006 (cumulative BED ≤ 135.5 Gy₂)",
+        "note": "For SBRT re-irradiation (Sahgal et al., IJROBP 2012): cumulative "
+                "thecal sac Pmax ≤ ~70 Gy EQD2, SBRT course ≤ 20–25 Gy EQD2 and "
+                "≤ 50% of the total, interval ≥ 5 months.",
+    },
+    "Brainstem": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
+                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Optic Nerve / Chiasm": {"eqd2": 75.0, "metric": "D0.03cc", "ab": 3.0,
+                             "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Temporal Lobe": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
+                      "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Brachial Plexus": {
+        "eqd2": 95.0, "metric": "Dmax", "ab": 3.0,
+        "source": "Chen et al., IJROBP 2017 (cumulative Dmax > 95 Gy: 1-year "
+                  "plexopathy-free rate 67% vs 86%)",
+        "note": "No firm consensus yet. Other reported values: 83–95 Gy EQD2 "
+                "(Dabaghmanesh et al. 2024) and cumulative EQD2 Dmax < 103 Gy "
+                "with α/β = 3 Gy (Dibs et al., Radiother Oncol 2025).",
+    },
+    "Carotid Artery": {"eqd2": 125.0, "metric": "D1cc", "ab": 3.0,
+                       "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Mandible": {"eqd2": 120.0, "metric": "D0.03cc", "ab": 3.0,
+                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Esophagus": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
+                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Bronchial Tree / Trachea": {"eqd2": 130.0, "metric": "D0.03cc", "ab": 3.0,
+                                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Aorta": {"eqd2": 120.0, "metric": "D1cc", "ab": 3.0,
+              "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Chest Wall / Skin": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
+                          "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+
+    # Pelvis / abdomen: Abusaris et al. 2012, también usado por Smith et al. 2020
+    "Rectum": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+               "source": ABUSARIS_2012,
+               "note": ABUSARIS_NOTE + " More conservative values reported: "
+                       "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
+    "Sigmoid": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+                "source": ABUSARIS_2012,
+                "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
+                        "More conservative values reported: 95 Gy (Li et al. 2023) "
+                        "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
+    "Colon": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+              "source": ABUSARIS_2012,
+              "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
+                      "More conservative values reported: 95 Gy (Li et al. 2023) "
+                      "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
+    "Small Bowel": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+                    "source": ABUSARIS_2012,
+                    "note": ABUSARIS_NOTE + " More conservative values reported: "
+                            "98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and "
+                            "78.8 Gy D0.1cc (Pagett et al. 2025)."},
+    "Bladder": {"eqd2": 120.0, "metric": "Dmax", "ab": 3.0,
+                "source": ABUSARIS_2012,
+                "note": ABUSARIS_NOTE + " More conservative values reported: "
+                        "110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."},
+
+    # Cerebro
+    "Brain (Healthy Tissue)": {
+        "eqd2": 100.0, "metric": "Dmax", "ab": 2.0,
+        "source": "Mayer & Sminia, IJROBP 2008 (radionecrosis at cumulative "
+                  "EQD2 > 100 Gy)",
+        "note": "No correlation was found between the interval between courses "
+                "and radionecrosis.",
+    },
+}
+
+# Clasificación de la reirradiación según el consenso ESTRO-EORTC
+# (Andratschke et al., Lancet Oncol 2022;23:e469-e478)
+# "cumulative": True si el consenso pide evaluar la dosis acumulada
+reirradiation_types = {
+    "Re-irradiation Type 1": {
+        "cumulative": True,
+        "definition": "The new treatment volume overlaps, fully or partially, "
+                      "with a previously irradiated volume, whether or not "
+                      "toxicity is a concern.",
+        "when": "Part of the organ at risk (or target) received dose in a "
+                "previous course and will receive dose again in the new one. Example: in-field "
+                "re-irradiation of a spinal metastasis.",
+        "calculation": "Cumulative dose is evaluated: all previous courses "
+                       "(after the recovery you entered) + the planned course, "
+                       "compared with the tolerance limit.",
+    },
+    "Re-irradiation Type 2": {
+        "cumulative": True,
+        "definition": "The irradiated volumes do not overlap, but there is "
+                      "concern about toxicity from the cumulative dose.",
+        "when": "The courses treat different volumes, but an organ at risk "
+                "between them received relevant dose from more than one course. "
+                "Example: adjacent fields that both dose the spinal cord or "
+                "the brachial plexus.",
+        "calculation": "Cumulative dose is evaluated: all previous courses "
+                       "(after the recovery you entered) + the planned course, "
+                       "compared with the tolerance limit.",
+    },
+    "Repeat organ irradiation": {
+        "cumulative": False,
+        "definition": "A new course is given to an organ that was already "
+                      "irradiated, without overlap of the irradiated volumes "
+                      "and without concern about cumulative toxicity.",
+        "when": "The same organ is treated again in a different, "
+                "non-overlapping region. Example: a new lung lesion in a "
+                "different lobe, far from the previous high-dose region.",
+        "calculation": "Cumulative dose is not required. It is shown for "
+                       "reference only and is not compared with the "
+                       "tolerance limit.",
+    },
+    "Repeat irradiation": {
+        "cumulative": False,
+        "definition": "A new course is given to a different region or organ, "
+                      "without overlap and without concern about cumulative "
+                      "toxicity.",
+        "when": "The new treatment is anatomically separate from the previous "
+                "one. Example: bone metastasis in the pelvis after previous "
+                "brain radiotherapy.",
+        "calculation": "Cumulative dose is not required. It is shown for "
+                       "reference only and is not compared with the "
+                       "tolerance limit.",
+    },
+}
