@@ -70,6 +70,7 @@ $$EQD2_{cum} = \frac{\sum_{i=1}^{n-1} BED_{RT_i}\,(1 - R_i) + BED_{RT_n}}{1 + \f
 where $R_i$ is the recovery fraction entered by the user for course $i$ (with two courses this is $BED_{RT1}(1-R) + BED_{RT2}$). If the constraint was derived with a different $\alpha/\beta$, the cumulative EQD2 is recalculated with that value for the comparison.
 
 5. **Verdict.** Ratio to the constraint: < 0.9 within constraint, 0.9–1.0 borderline, ≥ 1.0 above constraint.
+6. **Dose budget for the planned course.** When a constraint is evaluated, RadComp shows the EQD2 already used by the previous courses (after recovery), the remaining budget, and a table with the maximum physical dose (total and per fraction) for the planned course to stay green (< 0.9) and below the constraint (< 1.0), for 1, 3, 5, 10, 15 and 25 fractions and the fractionation entered. It is computed with the constraint's $\alpha/\beta$ by inverting the LQ model (LQL above $d_T$ if enabled for the planned course); values are rounded down. The chart shows the constraint and 0.9 × constraint as lines on the EQD2 bar.
 
 ### Re-irradiation cumulative constraints (EQD2)
 

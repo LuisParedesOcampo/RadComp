@@ -1,3 +1,4 @@
+import math
 import re
 
 import streamlit as st
@@ -423,6 +424,28 @@ def biology_calculation(total_dose: float, fractions: int, ab: float, use_lql: b
     return bed, eqd2, d
 
 
+def max_physical_dose(bed_budget: float, fractions: int, ab: float, use_lql: bool = False) -> float:
+    """
+    Dosis física total máxima en `fractions` fracciones cuya BED no supera `bed_budget`.
+    Inversa de biology_calculation (LQ; LQL si use_lql y d > dT = 2·α/β).
+    """
+    if bed_budget <= 0 or fractions <= 0 or ab <= 0:
+        return 0.0
+    n = fractions
+    # LQ: D + D²/(n·α/β) = BED  ->  raíz positiva de la cuadrática
+    total_lq = (n * ab / 2) * (-1 + (1 + 4 * bed_budget / (n * ab)) ** 0.5)
+    dt = 2 * ab
+    if use_lql and total_lq / n > dt:
+        # LQL: BED/fx = dT(1 + dT/α/β) + (d − dT)(1 + 2dT/α/β), lineal en d
+        bed_per_fx = bed_budget / n
+        base = dt * (1 + dt / ab)
+        slope = 1 + 2 * dt / ab
+        d = dt + (bed_per_fx - base) / slope
+        if d > dt:
+            return d * n
+    return total_lq
+
+
 # -------------------------------------------------------------------------
 # Sidebar
 # -------------------------------------------------------------------------
@@ -787,6 +810,7 @@ if mode == "Re-irradiation":
     report_constraint = None
     eqd2_compare = None
     ratio = None
+    dose_budget = None
 
     if not requires_cumulative:
         verdict = "Not evaluated: cumulative assessment not required for this category."
@@ -850,6 +874,85 @@ if mode == "Re-irradiation":
             verdict = "Above re-irradiation cumulative constraint – high risk"
             st.error(verdict)
 
+        # --- Margen restante y dosis máxima para el curso planificado ---
+        # Se calcula con el α/β del límite, igual que la comparación.
+        previous_bed_c = 0.0
+        for c in previous_courses:
+            bed_c, _, _ = biology_calculation(c["total_dose"], c["fractions"],
+                                              constraint_ab, c["use_lql"])
+            previous_bed_c += bed_c * (1 - c["recovery_percentage"] / 100)
+        eqd2_factor = 1 + (2 / constraint_ab)
+        previous_eqd2_c = previous_bed_c / eqd2_factor
+        budget_eqd2 = reirr_constraint["eqd2"] - previous_eqd2_c
+        budget_green_eqd2 = 0.9 * reirr_constraint["eqd2"] - previous_eqd2_c
+        planned_name = planned_course["name"]
+        planned_lql = planned_course["use_lql"]
+
+        st.markdown(f"#### 🎯 Dose budget for {planned_name}")
+        if budget_eqd2 <= 0:
+            st.error(
+                f"No dose budget left: the previous courses (after recovery) already "
+                f"reach {previous_eqd2_c:.2f} Gy EQD2, at or above the constraint "
+                f"({reirr_constraint['eqd2']} Gy EQD2)."
+            )
+            budget_rows = []
+        else:
+            b1, b2 = st.columns(2)
+            with b1:
+                st.metric("Previous courses (after recovery)",
+                          f"{previous_eqd2_c:.2f} Gy EQD2")
+            with b2:
+                st.metric(f"Remaining budget for {planned_name}",
+                          f"{budget_eqd2:.2f} Gy EQD2",
+                          help="Constraint minus the EQD2 of the previous courses "
+                               f"(after recovery), with α/β = {constraint_ab} Gy.")
+            budget_fx = sorted({1, 3, 5, 10, 15, 25, planned_course["fractions"]})
+            budget_rows = []
+            for n_fx in budget_fx:
+                max_green = max_physical_dose(max(budget_green_eqd2, 0) * eqd2_factor,
+                                              n_fx, constraint_ab, planned_lql)
+                max_limit = max_physical_dose(budget_eqd2 * eqd2_factor,
+                                              n_fx, constraint_ab, planned_lql)
+                # Redondeo hacia abajo: el valor mostrado queda siempre por debajo
+                budget_rows.append({
+                    "Fractions": n_fx,
+                    "Max total dose, green (< 0.9) (Gy)": math.floor(max_green * 100) / 100,
+                    "Max dose/fx, green (Gy)": math.floor(max_green / n_fx * 100) / 100,
+                    "Max total dose below constraint (< 1.0) (Gy)": math.floor(max_limit * 100) / 100,
+                    "Max dose/fx below constraint (Gy)": math.floor(max_limit / n_fx * 100) / 100,
+                })
+            current = next(row for row in budget_rows
+                           if row["Fractions"] == planned_course["fractions"])
+            st.info(
+                f"With **{planned_course['fractions']} fraction"
+                f"{'s' if planned_course['fractions'] != 1 else ''}**, {planned_name} "
+                f"({reirr_constraint['metric']} to {selection}) can receive up to "
+                f"**{current['Max total dose, green (< 0.9) (Gy)']:.2f} Gy** to stay "
+                f"green (< 0.9), and up to "
+                f"**{current['Max total dose below constraint (< 1.0) (Gy)']:.2f} Gy** to "
+                f"stay below the constraint. You entered {planned_course['total_dose']:.2f} Gy."
+            )
+            st.dataframe(
+                budget_rows, hide_index=True, width="stretch",
+                column_config={k: st.column_config.NumberColumn(format="%.2f")
+                               for k in budget_rows[0] if k != "Fractions"},
+            )
+            st.caption(
+                "Maximum physical dose to the organ at risk for the planned course, "
+                f"with the recovery you entered for the previous courses and α/β = "
+                f"{constraint_ab} Gy. "
+                + ("LQL is applied when the dose per fraction exceeds dT, as enabled "
+                   f"for {planned_name}." if planned_lql else
+                   "Standard LQ model (enable LQL in the planned course to apply it "
+                   "above dT).")
+            )
+        dose_budget = {
+            "previous_eqd2": previous_eqd2_c,
+            "budget_eqd2": budget_eqd2,
+            "rows": budget_rows,
+            "planned_name": planned_name,
+        }
+
     st.caption(
         "⚠️ Cumulative dose estimates are model-based and do not replace "
         "DVH analysis or voxel-level dose accumulation."
@@ -902,6 +1005,34 @@ fig.update_layout(
     margin=dict(l=20, r=20, t=60, b=20),
     height=450
 )
+
+# Línea del límite sobre la barra de EQD2 (solo reirradiación con límite evaluado)
+if mode == "Re-irradiation" and ratio is not None and ratio > 0:
+    # Si el límite usa otro α/β, la línea se escala para conservar la razón dosis/límite
+    line_y = eqd2_cumulative / ratio
+    same_ab = abs(report_constraint["ab"] - ab) < 1e-9
+    line_label = (f"Constraint {report_constraint['eqd2']} Gy EQD2" if same_ab else
+                  f"Constraint (ratio 1.0, α/β = {report_constraint['ab']} Gy)")
+    fig.add_shape(type="line", xref="x", yref="y", x0=0.55, x1=1.45,
+                  y0=line_y, y1=line_y, line=dict(color="#d62728", width=3, dash="dash"))
+    fig.add_shape(type="line", xref="x", yref="y", x0=0.55, x1=1.45,
+                  y0=0.9 * line_y, y1=0.9 * line_y,
+                  line=dict(color="#e6a700", width=2, dash="dot"))
+    fig.add_annotation(x=1.45, y=line_y, xref="x", yref="y", text=line_label,
+                       showarrow=False, xanchor="left", yanchor="bottom",
+                       font=dict(color="#d62728"))
+    fig.add_annotation(x=1.45, y=0.9 * line_y, xref="x", yref="y",
+                       text="0.9 × constraint", showarrow=False, xanchor="left",
+                       yanchor="top",
+                       font=dict(color="#e6a700"))
+    fig.update_yaxes(range=[0, max(line_y, eqd2_cumulative, bed_cumulative) * 1.1])
+    fig.update_layout(margin=dict(l=20, r=180, t=60, b=20))
+    if not same_ab:
+        st.caption(
+            f"The constraint line on the EQD2 bar is scaled to the α/β shown "
+            f"({ab:.2f} Gy) so that the bar-to-line proportion equals the ratio "
+            f"computed with α/β = {report_constraint['ab']} Gy ({ratio:.2f})."
+        )
 
 st.plotly_chart(fig, width="stretch")
 
@@ -1004,6 +1135,7 @@ if mode == "Re-irradiation":
         "constraint": report_constraint,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
+        "dose_budget": dose_budget,
         "verdict": verdict,
         "notes": clinical_notes,
     }
