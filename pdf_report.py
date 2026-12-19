@@ -147,6 +147,15 @@ def build_reirradiation_pdf(data: dict) -> bytes:
         ("Summation method", f"Peak-to-peak: {previous_names} (each after recovery) + "
                              f"{planned['name']}, assuming the maximum doses of all "
                              "courses coincide."),
+        ("How recovery is applied", "Each percentage refers only to its own course, "
+                                    f"is measured at the time of {planned['name']} and "
+                                    "reduces only that course's BED. Recoveries are not "
+                                    f"chained between intervals; {planned['name']} is "
+                                    "counted at 100%."),
+        ("Cumulative BED formula", " + ".join(
+            [f"{c['name']} {c['bed']:.2f} x (1 - {c['recovery_percentage'] / 100:.2f})"
+             for c in previous] + [f"{planned['name']} {planned['bed']:.2f}"]
+        ) + f" = {data['bed_cumulative']:.2f} Gy"),
     ]
     for c in previous:
         rows.append((f"Recovery of {c['name']} effect at the time of {planned['name']}",

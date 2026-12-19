@@ -487,6 +487,32 @@ with st.sidebar:
         # evaluado en el momento del último curso planificado.
         n_courses_sidebar = st.session_state.get("n_courses", 2)
         last_label = f"RT{n_courses_sidebar}"
+        if n_courses_sidebar > 2:
+            example_note = (
+                f"With {n_courses_sidebar} courses, the recovery of RT1 is the recovery "
+                f"reached **at the time of {last_label}**, not at the time of RT2. "
+                "Recoveries are **not chained** between intervals: if you assumed "
+                f"50% for RT1 at RT2 and 60% at {last_label}, enter 60% (not 50% "
+                "followed by another 60%)."
+            )
+        else:
+            example_note = (
+                "If you add another course later, update this value to the "
+                "recovery reached at the time of the new planned course."
+            )
+        st.info(
+            f"""
+            **How recovery is applied**
+
+            - Each percentage refers **only to its own course** and reduces
+              only that course's BED.
+            - It is measured **at the time of the planned course
+              ({last_label})**, counting all the time elapsed since that course.
+            - The planned course ({last_label}) is always counted at 100%.
+
+            {example_note}
+            """
+        )
         recovery_percentages = []
         for i in range(1, n_courses_sidebar):
             recovery_percentages.append(st.number_input(
@@ -716,8 +742,11 @@ if mode == "Re-irradiation":
         )
     else:
         recovery_lines = "\n".join(
-            f"            - {c['name']}: recovery **{c['recovery_percentage']}%**, "
-            f"remaining effect **{100 - c['recovery_percentage']}%**"
+            f"            - {c['name']}: recovery **{c['recovery_percentage']}%** at the "
+            f"time of {planned_course['name']} "
+            f"({sum(st.session_state.get(f'interval_{k}', 12) for k in range(c['index'], len(courses)))} "
+            f"months after {c['name']}), remaining effect "
+            f"**{100 - c['recovery_percentage']}%**"
             for c in previous_courses
         )
         st.info(
@@ -727,11 +756,11 @@ if mode == "Re-irradiation":
             - Organ at risk: **{selection}**
 {recovery_lines}
 
-            The BED contribution from each previous irradiation course is
-            reduced by its user-defined percentage before being combined
-            with the planned treatment ({planned_course['name']}). The recovery
-            values are a clinical judgement of the user and are not derived
-            from a built-in model.
+            The BED of each previous course is reduced only by its own
+            percentage (recoveries are not chained between intervals) and then
+            added to the planned treatment ({planned_course['name']}, 100%). The
+            recovery values are a clinical judgement of the user and are not
+            derived from a built-in model.
             """
         )
     bed_cumulative = sum(c["effective_bed"] for c in courses)
@@ -743,12 +772,17 @@ if mode == "Re-irradiation":
         st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
     with col4:
         st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
-    st.caption(
-        "Sum of all " + str(len(courses)) + " courses: "
-        + " + ".join(
-            f"{c['name']} {c['effective_bed']:.2f}" for c in courses
-        )
-        + " Gy BED (previous courses after recovery)."
+    # Fórmula con los números reales para que se vea cómo se aplicó cada %
+    formula_terms = [
+        f"{c['name']} {c['bed']:.2f} × (1 − {c['recovery_percentage'] / 100:.2f})"
+        for c in previous_courses
+    ] + [f"{planned_course['name']} {planned_course['bed']:.2f}"]
+    st.markdown(
+        "**How the cumulative BED was calculated:** "
+        + " + ".join(formula_terms)
+        + f" = **{bed_cumulative:.2f} Gy**  \n"
+        + f"Cumulative EQD2 = {bed_cumulative:.2f} / (1 + 2/{ab:.2f}) = "
+        + f"**{eqd2_cumulative:.2f} Gy**"
     )
 
     report_constraint = None
