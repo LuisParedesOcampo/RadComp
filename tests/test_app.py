@@ -176,3 +176,41 @@ def test_save_button_present_in_both_modes():
     at.sidebar.radio[0].set_value("Standard Comparison").run()
     assert not at.exception
     assert _save_button(at) is not None
+
+
+def _limit_metric(at):
+    return next((m for m in at.metric if m.label.startswith("Re-irradiation limit")), None)
+
+
+def test_limit_shown_next_to_cumulative_eqd2():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    at.number_input(key="dose_a").set_value(30.0).run()
+    at.number_input(key="frac_a").set_value(10).run()
+    at.number_input(key="dose_b").set_value(14.0).run()
+    at.number_input(key="frac_b").set_value(1).run()
+    metric = _limit_metric(at)
+    assert metric.label == "Re-irradiation limit (Dmax)"
+    assert metric.value == "67.75 Gy EQD2"
+    # 93.50 / 67.75 = 1.38 -> rojo
+    assert metric.delta == "Ratio 1.38 · 25.75 Gy above the limit"
+    from streamlit.proto.Metric_pb2 import Metric as MetricProto
+    assert metric.proto.color == MetricProto.MetricColor.RED
+
+
+def test_limit_not_shown_without_constraint():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Tumor (General)").run()
+    assert _limit_metric(at) is None
+    at.sidebar.selectbox[0].set_value("OARs (General)").run()
+    assert _limit_metric(at) is None
+
+
+def test_limit_not_shown_when_category_does_not_require_it():
+    from clinical_data import reirradiation_types
+    no_cumulative = next(k for k, v in reirradiation_types.items() if not v["cumulative"])
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    at.sidebar.selectbox(key="reirradiation_type").set_value(no_cumulative).run()
+    assert not at.exception
+    assert _limit_metric(at) is None

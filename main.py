@@ -510,11 +510,53 @@ if mode == "Re-irradiation":
 
     eqd2_cumulative = eqd2_from_bed(bed_cumulative, ab)
 
-    col3, col4 = st.columns(2)
-    with col3:
-        st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
-    with col4:
-        st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
+    report_constraint = None
+    eqd2_compare = None
+    ratio = None
+    dose_budget = None
+
+    # Comparación con el límite de reirradiación (si se evalúa para esta categoría)
+    constraint_active = requires_cumulative and reirr_constraint is not None
+    if constraint_active:
+        constraint_ab = reirr_constraint["ab"]
+        if abs(constraint_ab - ab) > 1e-9:
+            # El límite se derivó con otro α/β: se recalcula la suma con ese α/β
+            eqd2_compare = cumulative_eqd2(courses, constraint_ab)
+        else:
+            eqd2_compare = eqd2_cumulative
+        ratio = eqd2_compare / reirr_constraint["eqd2"]
+        ratio_class = classify_ratio(ratio)
+
+    if constraint_active:
+        # Límite junto al EQD2 acumulado, con el color del semáforo
+        col3, col4, col5 = st.columns(3)
+        with col3:
+            st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy", border=True)
+        with col4:
+            st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy", border=True)
+        with col5:
+            margin = eqd2_compare - reirr_constraint["eqd2"]
+            position = "below" if margin < 0 else ("above" if margin > 0 else "at")
+            st.metric(
+                f"Re-irradiation limit ({reirr_constraint['metric']})",
+                f"{reirr_constraint['eqd2']:g} Gy EQD2",
+                delta=f"Ratio {ratio:.2f} · {abs(margin):.2f} Gy {position} the limit",
+                delta_color={"within": "green", "borderline": "orange",
+                             "above": "red"}[ratio_class],
+                delta_arrow="off",
+                border=True,
+                help=(f"Cumulative EQD2 constraint for {selection} "
+                      f"(α/β = {constraint_ab} Gy). Source: {reirr_constraint['source']}. "
+                      + (f"Compared with the cumulative EQD2 recalculated with "
+                         f"α/β = {constraint_ab} Gy: {eqd2_compare:.2f} Gy."
+                         if abs(constraint_ab - ab) > 1e-9 else "")),
+            )
+    else:
+        col3, col4 = st.columns(2)
+        with col3:
+            st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
+        with col4:
+            st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
     # Fórmula con los números reales para que se vea cómo se aplicó cada %
     formula_terms = [
         f"{c['name']} {c['bed']:.2f} × (1 − {c['recovery_percentage'] / 100:.2f})"
@@ -527,11 +569,6 @@ if mode == "Re-irradiation":
         + f"Cumulative EQD2 = {bed_cumulative:.2f} / (1 + 2/{ab:.2f}) = "
         + f"**{eqd2_cumulative:.2f} Gy**"
     )
-
-    report_constraint = None
-    eqd2_compare = None
-    ratio = None
-    dose_budget = None
 
     if not requires_cumulative:
         verdict = "Not evaluated: cumulative assessment not required for this category."
@@ -553,19 +590,12 @@ if mode == "Re-irradiation":
                 f"**{selection}**. Cumulative dose comparison is not performed."
             )
     else:
-        constraint_ab = reirr_constraint["ab"]
         if abs(constraint_ab - ab) > 1e-9:
-            # El límite se derivó con otro α/β: se recalcula la suma con ese α/β
-            eqd2_compare = cumulative_eqd2(courses, constraint_ab)
             st.caption(
                 f"The constraint was derived with α/β = {constraint_ab} Gy. For the "
                 f"comparison, cumulative EQD2 is recalculated with that value: "
                 f"**{eqd2_compare:.2f} Gy**."
             )
-        else:
-            eqd2_compare = eqd2_cumulative
-
-        ratio = eqd2_compare / reirr_constraint["eqd2"]
         report_constraint = reirr_constraint
 
         st.caption(
@@ -581,7 +611,6 @@ if mode == "Re-irradiation":
             f"({reirr_constraint['metric']}), not the prescription dose."
         )
 
-        ratio_class = classify_ratio(ratio)
         if ratio_class == "within":
             verdict = "Within re-irradiation cumulative constraint (model-based)"
             st.success(verdict)
