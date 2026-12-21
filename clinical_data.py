@@ -352,3 +352,51 @@ reirradiation_types = {
                        "tolerance limit.",
     },
 }
+
+# ---------------------------------------------------------------------------
+# Valores de recuperación publicados (solo referencia; nunca se rellenan solos)
+# ---------------------------------------------------------------------------
+# Solo se incluyen órganos con valores cuantitativos publicados. Para el resto no
+# hay consenso (Willmann et al. 2023) y RadComp no sugiere ningún porcentaje.
+# "points": (meses desde el curso previo hasta el curso planificado, % recuperado).
+# El valor aplicable es el del punto más alto cuyo intervalo ya se ha cumplido.
+RECOVERY_NO_CONSENSUS = (
+    "No published consensus on recovery for this organ. In an international "
+    "ESTRO-EORTC survey, centres were split between assuming no recovery and "
+    "assuming partial recovery, with no agreed values (Willmann et al., "
+    "Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option."
+)
+RECOVERY_CONSTRAINT_CAUTION = (
+    "Most published cumulative constraints, including those used in RadComp, were "
+    "derived by adding the doses of the courses without a recovery discount, so "
+    "part of the recovery is already built into the constraint. Entering recovery "
+    "on top of it is less conservative."
+)
+
+recovery_references = {
+    "Spinal Cord": {
+        "references": [
+            {
+                "label": "Rule of thumb (25% at 6 months, 50% at 12 months)",
+                "source": "Simple method cited by Doi et al., Strahlenther Onkol "
+                          "2021;197:463-473 (from Nieder et al., Strahlenther Onkol "
+                          "2018;194:365-374)",
+                "evidence": "Clinical rule of thumb",
+                "points": [(6, 25), (12, 50)],
+            },
+            {
+                "label": "Ang et al. 2001 (rhesus monkeys, cervical cord, 44 Gy first course)",
+                "source": "Ang KK et al., Int J Radiat Oncol Biol Phys "
+                          "2001;50:1013-1020",
+                "evidence": "Animal data",
+                "points": [(12, 76), (24, 85), (36, 100)],
+            },
+        ],
+        "note": "Ang et al. reported 76%, 85% and 101% at 1, 2 and 3 years (shown "
+                "here capped at 100%). No recovery is assumed before 6 months. "
+                "The REPAIR thoracic re-irradiation trial caps spinal cord "
+                "recovery at 20% at 6 months (Murrell et al., BMC Cancer 2026). "
+                "The RadComp spinal cord constraint (Nieder et al. 2006) is a sum "
+                "of BED without recovery for intervals of at least 6 months.",
+    },
+}
