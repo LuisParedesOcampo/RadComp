@@ -243,7 +243,7 @@ def build_reirradiation_pdf(data: dict) -> bytes:
             "Lancet Oncol 2022;23:e469-e478."]
     if constraint is not None:
         refs.append(constraint["source"])
-    if any(c["model"].startswith("LQL") for c in data["courses"]):
+    if any("LQL" in c["model"] for c in data["courses"]):
         refs.append("Astrahan M. Some implications of linear-quadratic-linear radiation "
                     "dose-response with regard to hypofractionation. Med Phys 2008;35:4161-72.")
     for i, ref in enumerate(refs, start=1):

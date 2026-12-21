@@ -80,8 +80,9 @@ clinical_data = {
     "Lung (Healthy Tissue)": {
         "ab": 3.0,
         "source": "QUANTEC 2010",
-        "limit": 20.0,
-        "limit_type": "V20"  # "note": "Surrogate EQD2 approximation"
+        "limit": 30.0,
+        "limit_type": "V20",
+        "limit_unit": "%",  # V20 ≤ 30–35% del volumen pulmonar (neumonitis ≤ 20%)
     },
 
     "Bronchial Tree / Trachea": {
@@ -136,7 +137,7 @@ clinical_data = {
         "limit_type": "None"
     },
     "Esophagus": {
-        "ab": 10.0,
+        "ab": 3.0,  # efectos tardíos (el Dmean < 34 Gy de QUANTEC es para toxicidad tardía)
         "source": "Emami / QUANTEC",
         "limit": 34.0,
         "limit_type": "Dmean"

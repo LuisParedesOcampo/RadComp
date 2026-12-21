@@ -17,20 +17,32 @@ st.set_page_config(
 )
 
 # INYECCIÓN DE GOOGLE ANALYTICS
-ga_id = st.secrets.get("GOOGLE_ANALYTICS_ID", None)
+# st.markdown no ejecuta <script>; st.html con unsafe_allow_javascript sí (Streamlit >= 1.52).
+# El script se inyecta en el <head> de la página una sola vez por pestaña.
+try:
+    ga_id = st.secrets.get("GOOGLE_ANALYTICS_ID", None)
+except FileNotFoundError:
+    ga_id = None  # sin secrets.toml (ejecución local)
 
-if ga_id:
-    st.markdown(
+if ga_id and re.fullmatch(r"G-[A-Z0-9]+", str(ga_id)):
+    st.html(
         f"""
-        <script async src="https://www.googletagmanager.com/gtag/js?id={ga_id}"></script>
         <script>
+        (function () {{
+            if (window.__radcompGA) return;
+            window.__radcompGA = true;
+            var s = document.createElement("script");
+            s.async = true;
+            s.src = "https://www.googletagmanager.com/gtag/js?id={ga_id}";
+            document.head.appendChild(s);
             window.dataLayer = window.dataLayer || [];
-            function gtag(){{dataLayer.push(arguments);}}
-            gtag('js', new Date());
-            gtag('config', '{ga_id}');
+            window.gtag = function () {{ window.dataLayer.push(arguments); }};
+            window.gtag("js", new Date());
+            window.gtag("config", "{ga_id}");
+        }})();
         </script>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_javascript=True,
     )
 
 st.title("⚕️ RadComp")
@@ -72,6 +84,7 @@ with st.sidebar:
     source_ref = clinical_data[selection]["source"]
     limit_ref = clinical_data[selection]["limit"]
     limit_type_ref = clinical_data[selection]["limit_type"]
+    limit_unit_ref = clinical_data[selection].get("limit_unit", "Gy")
 
     # Alpha/Beta Ratio Input with manual override detection
     ab_user = st.number_input(
@@ -102,7 +115,13 @@ with st.sidebar:
         else:
             st.caption("No re-irradiation-specific cumulative constraint available.")
     else:
-        st.caption(f"Suggested Dose Limit: {limit_ref} Gy {limit_type_ref} ")
+        if limit_ref is None:
+            st.caption("No suggested dose limit in the database for this selection.")
+        elif limit_unit_ref == "%":
+            # Métrica de volumen (p. ej. V20 ≤ 30%)
+            st.caption(f"Suggested Limit: {limit_type_ref} ≤ {limit_ref:g}% of the organ volume")
+        else:
+            st.caption(f"Suggested Dose Limit: {limit_ref:g} Gy {limit_type_ref}")
     ab = ab_user
 
     if mode == "Re-irradiation":
@@ -213,6 +232,12 @@ with st.sidebar:
             "The classification and cumulative estimates are model-based and do not "
             "replace volumetric dose evaluation or clinical judgment."
         )
+# En reirradiación con límite, la suma se recalcula con el α/β del límite; la casilla LQL
+# debe ofrecerse cuando d supera dT para cualquiera de los dos α/β (el más bajo).
+lql_ab = ab
+if mode == "Re-irradiation" and reirr_constraint is not None:
+    lql_ab = min(ab, reirr_constraint["ab"])
+
 MAX_COURSES = 6
 COURSE_COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#9467bd', '#8c564b', '#e377c2']
 # Valores por defecto: RT1 y RT2 como antes; cursos adicionales más cortos
@@ -263,14 +288,23 @@ def render_course(index: int, title: str, short: str):
 
     # --- LOGICA DUAL DE UMBRAL INTELIGENTE ---
     d_check = total_dose / fractions if fractions > 0 else 0
-    astrahan_threshold = 2 * ab  # Umbral dinámico dT
+    astrahan_threshold = 2 * lql_ab  # Umbral dinámico dT
     use_lql = False
 
     if d_check > astrahan_threshold:
-        st.caption(
-            f"⚠️ High Dose/Fx: Exceeds LQ validity for **{selection}**. "
-            f"Consider enabling the LQL correction for improved accuracy."
-        )
+        if d_check > 2 * ab:
+            st.caption(
+                f"⚠️ High Dose/Fx: Exceeds LQ validity for **{selection}**. "
+                f"Consider enabling the LQL correction for improved accuracy."
+            )
+        else:
+            st.caption(
+                f"⚠️ High Dose/Fx: Exceeds LQ validity (dT = {astrahan_threshold:.1f} Gy) "
+                f"for the α/β of the re-irradiation constraint "
+                f"({reirr_constraint['ab']} Gy). LQL, if enabled, applies to the "
+                f"cumulative comparison and dose budget; the BED/EQD2 of this course "
+                f"with α/β = {ab:.2f} Gy stays LQ."
+            )
         use_lql = st.checkbox(
             "Enable LQL Correction (Astrahan 2008)",
             value=False,
@@ -642,11 +676,13 @@ if mode == "Re-irradiation":
         # Un intervalo por cada par de cursos consecutivos
         intervals = []
         for prev_c, next_c in zip(courses[:-1], courses[1:]):
+            # Sin valor por defecto: un 12 por defecto ocultaba el aviso de < 6 meses
             months = st.number_input(
                 f"Time interval between {prev_c['name']} and {next_c['name']} (months)",
                 min_value=0,
-                value=12,
+                value=None,
                 step=1,
+                placeholder="Required",
                 key=f"interval_{prev_c['index']}",
             )
             intervals.append({"label": f"{prev_c['name']} to {next_c['name']}",
@@ -667,8 +703,12 @@ if mode == "Re-irradiation":
         )
 
     # Aviso si se asume recuperación con poco tiempo entre ese curso y el planificado
+    intervals_complete = all(iv["months"] is not None for iv in intervals)
     short_interval_courses = []
     for k, c in enumerate(previous_courses):
+        if not intervals_complete:
+            c["months_to_planned"] = None
+            continue
         months_to_planned = sum(iv["months"] for iv in intervals[k:])
         c["months_to_planned"] = months_to_planned
         if c["recovery_percentage"] > 0 and months_to_planned < 6:
@@ -691,7 +731,11 @@ if mode == "Re-irradiation":
         recovery_warning = f"{recovery_warning} {order_warning}".strip()
 
     def _model_label(use_lql, dose_per_frac):
-        return f"LQL (dT = {2 * ab:.1f} Gy)" if use_lql and dose_per_frac > 2 * ab else "LQ"
+        if use_lql and dose_per_frac > 2 * ab:
+            return f"LQL (dT = {2 * ab:.1f} Gy)"
+        if use_lql and dose_per_frac > 2 * lql_ab:
+            return f"LQ (LQL for constraint, dT = {2 * lql_ab:.1f} Gy)"
+        return "LQ"
 
     report_data = {
         "case_id": case_id,
@@ -725,9 +769,16 @@ if mode == "Re-irradiation":
         "notes": clinical_notes,
     }
 
+    if not intervals_complete:
+        st.warning(
+            "⚠️ Enter all time intervals between courses (in months) to generate the "
+            "PDF report. They are also used to warn about recovery assumed with short "
+            "intervals."
+        )
     st.download_button(
         "⬇️ Download PDF report",
-        data=build_reirradiation_pdf(report_data),
+        data=build_reirradiation_pdf(report_data) if intervals_complete else b"",
+        disabled=not intervals_complete,
         file_name="radcomp_reirradiation_"
                   + (re.sub(r"[^A-Za-z0-9_-]+", "_", case_id).strip("_") or "report")
                   + ".pdf",

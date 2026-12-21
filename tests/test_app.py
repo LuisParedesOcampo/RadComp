@@ -55,3 +55,60 @@ def test_standard_comparison(extra):
         at.button(key="add_n_schedules").click().run()
     assert not at.exception
     assert len([h for h in at.subheader if h.value.startswith("Schedule")]) == 2 + extra
+
+
+def _fill_intervals(at):
+    for ni in at.number_input:
+        if ni.key and ni.key.startswith("interval_"):
+            ni.set_value(12)
+    return at.run()
+
+
+def test_pdf_requires_intervals():
+    at = _run()
+    assert at.get("download_button")[0].proto.disabled
+    at = _fill_intervals(at)
+    assert not at.exception
+    assert not at.get("download_button")[0].proto.disabled
+
+
+def test_short_interval_warning_with_recovery():
+    at = _run()
+    at.sidebar.number_input(key="recovery_1").set_value(30).run()
+    at.number_input(key="interval_1").set_value(3).run()
+    assert not at.exception
+    assert any("shorter than 6 months" in w.value for w in at.warning)
+
+
+def test_lql_offered_for_constraint_ab():
+    # Cerebro: α/β 3 en la tabla general, 2 en el límite de reirradiación.
+    # 5 Gy/fx no supera dT = 6 Gy (α/β 3) pero sí dT = 4 Gy (α/β 2).
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Brain (Healthy Tissue)").run()
+    at.number_input(key="dose_b").set_value(25.0).run()
+    at.number_input(key="frac_b").set_value(5).run()
+    assert not at.exception
+    before = _metric(at, "Cumulative EQD2")
+    at.checkbox(key="lql_b").check().run()
+    assert not at.exception
+    # La EQD2 del curso con α/β 3 no cambia (sigue LQ)
+    assert _metric(at, "Cumulative EQD2") == before
+    assert any("re-irradiation constraint" in c.value for c in at.caption)
+
+
+def test_lql_not_offered_below_both_thresholds():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Brain (Healthy Tissue)").run()
+    at.number_input(key="dose_b").set_value(30.0).run()
+    at.number_input(key="frac_b").set_value(10).run()
+    assert not [c for c in at.checkbox if c.key == "lql_b"]
+
+
+def test_volume_limit_caption_in_comparison():
+    at = _run()
+    at.sidebar.radio[0].set_value("Standard Comparison").run()
+    at.sidebar.selectbox[0].set_value("Lung (Healthy Tissue)").run()
+    captions = [c.value for c in at.sidebar.caption]
+    assert any("V20 ≤ 30% of the organ volume" in c for c in captions)
+    at.sidebar.selectbox[0].set_value("OARs (General)").run()
+    assert not any("None" in c.value for c in at.sidebar.caption)
