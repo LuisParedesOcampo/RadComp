@@ -2,12 +2,21 @@
 
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+[![Tests](https://github.com/LuisParedesOcampo/RadComp/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisParedesOcampo/RadComp/actions/workflows/tests.yml)
 <!--![Medical Physics](https://img.shields.io/badge/Medical_Physics-Clinical_Tool-01579b?style=for-the-badge)-->
  
 
 **RadComp** is a Radiotherapy clinical decision support tool designed to streamline the conversion of physical doses into biologically equivalent doses ($BED$ and $EQD2$) and to perform risk analysis in complex re-irradiation scenarios, including **SBRT/SRS**.
 
 🚀 **Live App Access:** [https://radcomp.streamlit.app/]
+
+## 🆕 What's New (December 2026)
+- **Multiple re-irradiations:** up to 6 courses (RT1…RT6), one column per course, with a recovery percentage for each previous course.
+- **Clear recovery notices:** an in-app box explains how recovery is applied (each % refers to its own course, measured at the time of the planned course, not chained), shows the cumulative formula with the actual numbers and warns if a more recent course is given more recovery than an older one.
+- **Dose budget for the planned course:** maximum physical dose (total and per fraction) to stay green (< 0.9) or below the constraint (< 1.0), for several fractionations.
+- **Constraint lines on the chart:** the constraint and 0.9 × constraint are drawn on the cumulative EQD2 bar.
+- **Standard Comparison with up to 6 schedules**, and Re-irradiation as the default mode.
+- **Calculation core separated from the UI** (`radcalc.py`, `clinical_data.py`) with an automated test suite that runs on GitHub for every pull request.
 
 ## ✨ Key Features
 - **Dual-Engine Modeling:** Seamless switching between Standard LQ and **Linear-Quadratic-Linear (LQL)** models based on dose per fraction.
@@ -20,7 +29,8 @@
   - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), with an in-app explanation of each category.
   - Re-irradiation-specific cumulative EQD2 constraints for 17 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
   - Automatic recalculation of the cumulative EQD2 with the $\alpha/\beta$ used to derive each constraint.
-  - Cumulative dose assessment with dynamic stacked charts and a traffic-light verdict.
+  - Cumulative dose assessment with dynamic stacked charts, constraint lines and a traffic-light verdict.
+  - **Dose budget** for the planned course: remaining EQD2 and the maximum physical dose that keeps the cumulative dose within the constraint.
   - Downloadable **PDF report** structured according to the ESTRO-EORTC / ReCOG reporting framework.
 
 ## 🧮 Radiobiological Models
@@ -105,13 +115,13 @@ At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section
 1. Case identification
 2. ESTRO-EORTC classification and intervals between courses
 3. Treatment courses (dose, fractions, dose per fraction, LQ/LQL model, BED, EQD2)
-4. Radiobiological assumptions ($\alpha/\beta$ and source, summation method, recovery of each previous course)
-5. Cumulative dose, constraint and verdict
+4. Radiobiological assumptions ($\alpha/\beta$ and source, summation method, how recovery is applied, cumulative BED formula with the actual numbers, recovery of each previous course and the months from that course to the planned one)
+5. Cumulative dose, constraint and verdict, plus the dose budget table for the planned course
 6. Clinical notes
 7. Limitations
 8. References
 
-All values in the PDF come from the same variables shown in the app.
+All values in the PDF come from the same variables shown in the app. The intervals in months are for documentation only and do not enter the calculation.
 
 ### 3D voxel-based analysis
 
@@ -146,6 +156,17 @@ python -m pytest
 
 They also run automatically on GitHub for every pull request.
 
+## 📁 Project Structure
+
+| File | Content |
+| :--- | :--- |
+| `main.py` | Streamlit user interface |
+| `radcalc.py` | Radiobiological calculations (LQ/LQL, BED/EQD2, recovery, cumulative dose, verdict, dose budget), no UI code |
+| `clinical_data.py` | $\alpha/\beta$ ratios, first-course and re-irradiation constraints with their sources |
+| `pdf_report.py` | ReCOG-style PDF report (fpdf2) |
+| `tests/` | Automated tests (pytest) |
+| `.github/workflows/tests.yml` | Runs the tests on GitHub for every pull request and push to `main` |
+
 ## ⚖️ License
 This project is licensed under the **MIT License**. Feel free to use, modify, and collaborate. See the [LICENSE](LICENSE) file for details.
 
@@ -154,6 +175,7 @@ This project is licensed under the **MIT License**. Feel free to use, modify, an
 - **Streamlit** (UI Framework)
 - **Plotly** (Interactive Visualizations)
 - **fpdf2** (PDF report)
+- **pytest** + **GitHub Actions** (automated tests)
 
 ## 🚀 Installation & Local Run
 To run this project locally, clone the repository and install the dependencies:
