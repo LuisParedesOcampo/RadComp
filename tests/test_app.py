@@ -191,7 +191,7 @@ def test_limit_shown_next_to_cumulative_eqd2():
     at.number_input(key="frac_b").set_value(1).run()
     metric = _limit_metric(at)
     assert metric.label == "Re-irradiation limit (Dmax)"
-    assert metric.value == "67.75 Gy EQD2"
+    assert metric.value == ":red[67.75 Gy EQD2]"
     # 93.50 / 67.75 = 1.38 -> rojo
     assert metric.delta == "Ratio 1.38 · 25.75 Gy above the limit"
     from streamlit.proto.Metric_pb2 import Metric as MetricProto

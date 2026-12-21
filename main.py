@@ -536,13 +536,15 @@ if mode == "Re-irradiation":
             st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy", border=True)
         with col5:
             margin = eqd2_compare - reirr_constraint["eqd2"]
+            light_color = {"within": "green", "borderline": "orange",
+                           "above": "red"}[ratio_class]
             position = "below" if margin < 0 else ("above" if margin > 0 else "at")
             st.metric(
                 f"Re-irradiation limit ({reirr_constraint['metric']})",
-                f"{reirr_constraint['eqd2']:g} Gy EQD2",
+                # Cifra del límite con el color del semáforo (Markdown de Streamlit)
+                f":{light_color}[{reirr_constraint['eqd2']:g} Gy EQD2]",
                 delta=f"Ratio {ratio:.2f} · {abs(margin):.2f} Gy {position} the limit",
-                delta_color={"within": "green", "borderline": "orange",
-                             "above": "red"}[ratio_class],
+                delta_color=light_color,
                 delta_arrow="off",
                 border=True,
                 help=(f"Cumulative EQD2 constraint for {selection} "
