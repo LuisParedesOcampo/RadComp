@@ -123,6 +123,10 @@ At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section
 
 All values in the PDF come from the same variables shown in the app. The intervals in months do not enter the calculation; they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
 
+### 💾 Save and load a case (JSON)
+
+In the sidebar, **Save / load case (JSON)** downloads the current case (mode, organ, $\alpha/\beta$, courses, LQL, recovery, ESTRO-EORTC classification and report fields) as a JSON file, and loads it back later. The file holds the inputs only; results are recalculated when the case is loaded. Nothing is stored on the server. Use an anonymized case identifier.
+
 ### 3D voxel-based analysis
 
 RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, the 3D Slicer extension **[SlicerRadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)** is recommended.
@@ -164,6 +168,7 @@ They also run automatically on GitHub for every pull request.
 | `radcalc.py` | Radiobiological calculations (LQ/LQL, BED/EQD2, recovery, cumulative dose, verdict, dose budget), no UI code |
 | `clinical_data.py` | $\alpha/\beta$ ratios, first-course and re-irradiation constraints with their sources |
 | `pdf_report.py` | ReCOG-style PDF report (fpdf2) |
+| `case_io.py` | Save / load of a case as JSON, with validation |
 | `tests/` | Automated tests (pytest) |
 | `.github/workflows/tests.yml` | Runs the tests on GitHub for every pull request and push to `main` |
 
