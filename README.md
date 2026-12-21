@@ -121,7 +121,7 @@ At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section
 7. Limitations
 8. References
 
-All values in the PDF come from the same variables shown in the app. The intervals in months are for documentation only and do not enter the calculation.
+All values in the PDF come from the same variables shown in the app. The intervals in months do not enter the calculation; they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
 
 ### 3D voxel-based analysis
 
