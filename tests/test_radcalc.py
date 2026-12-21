@@ -225,3 +225,35 @@ def test_reirradiation_types():
     assert len(reirradiation_types) == 4
     cumulative = {name for name, t in reirradiation_types.items() if t["cumulative"]}
     assert cumulative == {"Re-irradiation Type 1", "Re-irradiation Type 2"}
+
+
+# --- Valores de recuperación publicados ---
+from radcalc import months_to_planned, published_recovery  # noqa: E402
+from clinical_data import recovery_references  # noqa: E402
+
+
+def test_months_to_planned():
+    assert months_to_planned([12, 6]) == [18, 6]
+    assert months_to_planned([None, 6]) == [None, 6]
+    assert months_to_planned([12]) == [12]
+
+
+@pytest.mark.parametrize("months, expected", [
+    (None, None), (3, None), (6, 25), (11, 25), (12, 50), (40, 50),
+])
+def test_published_recovery_rule_of_thumb(months, expected):
+    assert published_recovery([(6, 25), (12, 50)], months) == expected
+
+
+@pytest.mark.parametrize("months, expected", [(11, None), (12, 76), (30, 85), (36, 100)])
+def test_published_recovery_ang(months, expected):
+    ang = recovery_references["Spinal Cord"]["references"][1]["points"]
+    assert published_recovery(ang, months) == expected
+
+
+def test_recovery_references_valid():
+    for organ, data in recovery_references.items():
+        for ref in data["references"]:
+            assert ref["source"] and ref["points"]
+            for months, pct in ref["points"]:
+                assert months > 0 and 0 <= pct <= 100

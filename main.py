@@ -49,7 +49,14 @@ st.title("⚕️ RadComp")
 st.info("A Radiotherapy clinical tool for BED , EQD2  and Reirradiation calculations based on QUANTEC and international standards")
 
 # Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
-from clinical_data import clinical_data, reirradiation_constraints, reirradiation_types
+from clinical_data import (
+    RECOVERY_CONSTRAINT_CAUTION,
+    RECOVERY_NO_CONSENSUS,
+    clinical_data,
+    recovery_references,
+    reirradiation_constraints,
+    reirradiation_types,
+)
 from radcalc import (
     biology_calculation,
     classify_ratio,
@@ -58,6 +65,8 @@ from radcalc import (
     dose_budget as compute_dose_budget,
     effective_bed,
     eqd2_from_bed,
+    months_to_planned as compute_months_to_planned,
+    published_recovery,
     recovery_order_issues,
 )
 
@@ -158,6 +167,11 @@ with st.sidebar:
             {example_note}
             """
         )
+        # Meses hasta el curso planificado, de los intervalos del informe (si ya existen)
+        sidebar_months = compute_months_to_planned(
+            [st.session_state.get(f"interval_{i}") for i in range(1, n_courses_sidebar)]
+        )
+        organ_recovery = recovery_references.get(selection)
         recovery_percentages = []
         for i in range(1, n_courses_sidebar):
             recovery_percentages.append(st.number_input(
@@ -187,6 +201,42 @@ with st.sidebar:
                 time_note = (f"More recent than RT{i - 1}: it has had **less time** "
                              f"to recover before {last_label}.")
             st.caption(time_note)
+            # Valores publicados para el intervalo de este curso (solo referencia)
+            if organ_recovery is not None:
+                months_i = sidebar_months[i - 1]
+                if months_i is None:
+                    st.caption(
+                        "📖 Enter the time intervals in the report section to see "
+                        "published recovery values for this interval."
+                    )
+                else:
+                    published = [
+                        f"{ref['label'].split(' (')[0]}: "
+                        + (f"**{pct}%**" if pct is not None else "no value")
+                        for ref in organ_recovery["references"]
+                        for pct in [published_recovery(ref["points"], months_i)]
+                    ]
+                    st.caption(
+                        f"📖 Published values for {months_i} months (reference only): "
+                        + "; ".join(published) + "."
+                    )
+        with st.expander(f"📖 Published recovery values for {selection}"):
+            if organ_recovery is None:
+                st.markdown(RECOVERY_NO_CONSENSUS)
+            else:
+                for ref in organ_recovery["references"]:
+                    points = ", ".join(f"{pct}% at {m} months" for m, pct in ref["points"])
+                    st.markdown(
+                        f"**{ref['label']}** ({ref['evidence']})  \n"
+                        f"{points}  \n*{ref['source']}*"
+                    )
+                st.caption(organ_recovery["note"])
+                st.caption(
+                    "These values are not applied automatically. They are not a "
+                    "consensus and must be adapted to the patient (dose of the "
+                    "previous course, volume, chemotherapy)."
+                )
+            st.caption(RECOVERY_CONSTRAINT_CAUTION)
         # Un curso más reciente ha tenido menos tiempo para recuperarse
         inconsistent = recovery_order_issues(recovery_percentages)
         if inconsistent:
@@ -485,6 +535,8 @@ if mode == "Re-irradiation":
             f"EQD2 (α/β = {constraint_ab} Gy). Source: {reirr_constraint['source']}."
         )
         st.caption(reirr_constraint["note"])
+        if any(rec_pct > 0 for rec_pct in recovery_percentages):
+            st.caption(f"⚠️ {RECOVERY_CONSTRAINT_CAUTION}")
         st.caption(
             f"Enter, for each course, the dose to the organ at risk for this metric "
             f"({reirr_constraint['metric']}), not the prescription dose."

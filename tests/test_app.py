@@ -112,3 +112,30 @@ def test_volume_limit_caption_in_comparison():
     assert any("V20 ≤ 30% of the organ volume" in c for c in captions)
     at.sidebar.selectbox[0].set_value("OARs (General)").run()
     assert not any("None" in c.value for c in at.sidebar.caption)
+
+
+def test_published_recovery_shown_for_spinal_cord():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    assert any("Enter the time intervals" in c.value for c in at.sidebar.caption)
+    at.number_input(key="interval_1").set_value(14).run()
+    assert not at.exception
+    assert any("Published values for 14 months" in c.value and "**50%**" in c.value
+               and "**76%**" in c.value for c in at.sidebar.caption)
+    # No se rellena automáticamente
+    assert at.sidebar.number_input(key="recovery_1").value == 0
+
+
+def test_no_suggestion_without_consensus():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Rectum").run()
+    assert not any("Published values for" in c.value for c in at.sidebar.caption)
+    assert any("No published consensus" in m.value for m in at.sidebar.markdown)
+
+
+def test_constraint_caution_with_recovery():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    assert not any("without a recovery discount" in c.value for c in at.main.caption)
+    at.sidebar.number_input(key="recovery_1").set_value(25).run()
+    assert any("without a recovery discount" in c.value for c in at.main.caption)

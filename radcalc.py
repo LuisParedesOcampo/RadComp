@@ -156,3 +156,30 @@ def dose_budget(previous_courses, constraint_eqd2: float, constraint_ab: float,
                 "max_limit_per_fx": floor2(max_limit / n_fx),
             })
     return {"previous_eqd2": previous_eqd2, "budget_eqd2": budget_eqd2, "rows": rows}
+
+
+def months_to_planned(interval_months):
+    """
+    Meses desde cada curso previo hasta el curso planificado.
+    `interval_months`: intervalos entre cursos consecutivos (None si falta alguno).
+    Devuelve una lista (un valor por curso previo, None si falta un intervalo).
+    """
+    result = []
+    for k in range(len(interval_months)):
+        tail = interval_months[k:]
+        result.append(None if any(m is None for m in tail) else sum(tail))
+    return result
+
+
+def published_recovery(points, months):
+    """
+    % publicado para un intervalo: el del punto más alto ya alcanzado
+    (sin interpolar ni extrapolar). None si el intervalo es menor que el primer punto.
+    """
+    if months is None:
+        return None
+    value = None
+    for point_months, pct in sorted(points):
+        if months >= point_months:
+            value = pct
+    return value
