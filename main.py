@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 import streamlit as st
 import plotly.graph_objects as go
@@ -57,6 +58,14 @@ from clinical_data import (
     reirradiation_constraints,
     reirradiation_types,
 )
+from case_io import (
+    CaseError,
+    ab_key,
+    build_case,
+    course_key as _course_key,
+    dose_metric_key,
+    parse_case,
+)
 from radcalc import (
     biology_calculation,
     classify_ratio,
@@ -78,14 +87,44 @@ from radcalc import (
 # ===============================================================================
 with st.sidebar:
     st.header("⚙️ Calculation Settings")
+
+    # --- Guardar / cargar caso (JSON) ---
+    # La carga va antes de crear los widgets para poder fijar sus valores.
+    case_box = st.expander("💾 Save / load case (JSON)")
+    with case_box:
+        uploaded_case = st.file_uploader(
+            "Load a saved case", type=["json"], key="case_upload",
+            help="A JSON file saved with RadComp. All inputs are restored and "
+                 "the results are recalculated.",
+        )
+        if uploaded_case is None:
+            st.session_state.pop("_case_message", None)
+        elif st.session_state.get("_loaded_case_file") != uploaded_case.file_id:
+            st.session_state["_loaded_case_file"] = uploaded_case.file_id
+            try:
+                loaded_state = parse_case(uploaded_case.getvalue(), clinical_data,
+                                          reirradiation_types)
+            except CaseError as exc:
+                st.session_state["_case_message"] = ("error", f"Case not loaded: {exc}")
+            else:
+                for state_key, state_value in loaded_state.items():
+                    st.session_state[state_key] = state_value
+                st.session_state["_case_message"] = (
+                    "success", f"Case loaded from {uploaded_case.name}.")
+        case_message = st.session_state.get("_case_message")
+        if case_message:
+            (st.error if case_message[0] == "error" else st.success)(case_message[1])
+
     mode = st.radio(
         "Calculation Mode",
         ["Re-irradiation", "Standard Comparison"],
-        index=0
+        index=0,
+        key="mode",
     )
     selection = st.selectbox(
         "Select Organ or Tissue Reference",
-        list(clinical_data.keys())
+        list(clinical_data.keys()),
+        key="organ",
     )
 
     # Default values from the database
@@ -96,12 +135,14 @@ with st.sidebar:
     limit_unit_ref = clinical_data[selection].get("limit_unit", "Gy")
 
     # Alpha/Beta Ratio Input with manual override detection
+    # Una clave por órgano: al cambiar de órgano vuelve el valor de referencia
+    st.session_state.setdefault(ab_key(selection), ab_default)
     ab_user = st.number_input(
         f"Alpha/Beta Ratio for {selection}",
         min_value=0.5,
         max_value=20.0,
-        value=ab_default,
         step=0.1,
+        key=ab_key(selection),
         help="You can modify this value for custom calculations based on clinical criteria."
     )
 
@@ -174,12 +215,12 @@ with st.sidebar:
         organ_recovery = recovery_references.get(selection)
         recovery_percentages = []
         for i in range(1, n_courses_sidebar):
+            st.session_state.setdefault(f"recovery_{i}", 0)
             recovery_percentages.append(st.number_input(
                 f"Recovery of RT{i} effect at the time of {last_label} "
                 f"for {selection} (%)",
                 min_value=0,
                 max_value=100,
-                value=0,
                 step=5,
                 key=f"recovery_{i}",
                 help=(
@@ -250,6 +291,7 @@ with st.sidebar:
         reirradiation_type = st.selectbox(
             "Re-irradiation classification (ESTRO-EORTC)",
             list(reirradiation_types.keys()),
+            key="reirradiation_type",
             help="Classification from the ESTRO-EORTC re-irradiation consensus "
                  "(Andratschke et al., Lancet Oncol 2022)."
         )
@@ -321,20 +363,17 @@ def course_buttons(counter_key: str, add_label: str, info: str) -> int:
     return count
 
 
-def _course_key(index: int, field: str) -> str:
-    # RT1/RT2 conservan las claves originales (dose_a, dose_b...) del modo estándar
-    suffix = {1: "a", 2: "b"}.get(index, str(index))
-    return f"{field}_{suffix}"
-
-
 def render_course(index: int, title: str, short: str):
     """Columna de un curso: dosis, fracciones, LQL opcional y métricas BED/EQD2."""
     st.subheader(title)
     default_dose, default_frac = COURSE_DEFAULTS.get(index, EXTRA_COURSE_DEFAULT)
+    # Valores por defecto en session_state (sin `value=`) para poder cargar casos
+    st.session_state.setdefault(_course_key(index, "dose"), default_dose)
+    st.session_state.setdefault(_course_key(index, "frac"), default_frac)
     total_dose = st.number_input(f"Total Dose {short} (Gy)", min_value=0.0,
-                                 value=default_dose, key=_course_key(index, "dose"))
+                                 key=_course_key(index, "dose"))
     fractions = st.number_input(f"Number of Fractions {short}", min_value=1,
-                                value=default_frac, key=_course_key(index, "frac"))
+                                key=_course_key(index, "frac"))
 
     # --- LOGICA DUAL DE UMBRAL INTELIGENTE ---
     d_check = total_dose / fractions if fractions > 0 else 0
@@ -355,9 +394,9 @@ def render_course(index: int, title: str, short: str):
                 f"cumulative comparison and dose budget; the BED/EQD2 of this course "
                 f"with α/β = {ab:.2f} Gy stays LQ."
             )
+        st.session_state.setdefault(_course_key(index, "lql"), False)
         use_lql = st.checkbox(
             "Enable LQL Correction (Astrahan 2008)",
-            value=False,
             key=_course_key(index, "lql"),
             help=f"Standard LQ overestimates cell kill when dose per fraction > {astrahan_threshold:.1f} Gy for ***{selection}***."
         )
@@ -723,6 +762,7 @@ if mode == "Re-irradiation":
     with rep_col1:
         case_id = st.text_input(
             "Case identifier (anonymized)",
+            key="case_id",
             help="Do not enter patient names or other personal identifiers.",
         )
         # Un intervalo por cada par de cursos consecutivos
@@ -739,9 +779,12 @@ if mode == "Re-irradiation":
             )
             intervals.append({"label": f"{prev_c['name']} to {next_c['name']}",
                               "months": months})
+        st.session_state.setdefault(
+            dose_metric_key(selection),
+            reirr_constraint["metric"] if reirr_constraint else "Dmax")
         dose_metric = st.text_input(
             "Dose metric used for the organ at risk",
-            value=reirr_constraint["metric"] if reirr_constraint else "Dmax",
+            key=dose_metric_key(selection),
             help="Metric of the OAR doses entered for each course (e.g. Dmax, D0.03cc).",
         )
     with rep_col2:
@@ -751,7 +794,8 @@ if mode == "Re-irradiation":
                 key=f"technique_{c['index']}",
             )
         clinical_notes = st.text_area(
-            "Clinical notes (e.g. rationale for the recovery assumption)"
+            "Clinical notes (e.g. rationale for the recovery assumption)",
+            key="clinical_notes",
         )
 
     # Aviso si se asume recuperación con poco tiempo entre ese curso y el planificado
@@ -835,6 +879,25 @@ if mode == "Re-irradiation":
                   + (re.sub(r"[^A-Za-z0-9_-]+", "_", case_id).strip("_") or "report")
                   + ".pdf",
         mime="application/pdf",
+    )
+
+# -------------------------------------------------------------------------
+# Guardar caso (JSON): se escribe en el desplegable de la barra lateral
+# -------------------------------------------------------------------------
+with case_box:
+    _case_name = re.sub(r"[^A-Za-z0-9_-]+", "_",
+                        st.session_state.get("case_id", "") or "").strip("_")
+    st.download_button(
+        "⬇️ Save current case (JSON)",
+        data=build_case(st.session_state, mode, selection, n_courses),
+        file_name=f"radcomp_case_{_case_name or datetime.now().strftime('%Y%m%d_%H%M')}.json",
+        mime="application/json",
+        key="save_case",
+    )
+    st.caption(
+        "The file is saved on your computer; RadComp does not store cases. "
+        "It contains the inputs only (results are recalculated when loaded). "
+        "Use an anonymized case identifier."
     )
 
 # Legal Disclaimer Section

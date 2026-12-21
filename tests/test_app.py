@@ -13,6 +13,11 @@ def _run():
     return at.run()
 
 
+def _pdf_button(at):
+    return next((b for b in at.get("download_button")
+                 if "PDF" in b.proto.label), None)
+
+
 def _metric(at, label):
     return next(m.value for m in at.metric if m.label == label)
 
@@ -44,7 +49,7 @@ def test_three_courses_and_pdf():
     assert not at.exception
     titles = [h.value for h in at.subheader if "Course" in h.value]
     assert titles[-1] == "Planned Radiation Course (RT3)"
-    assert len(at.get("download_button")) == 1
+    assert _pdf_button(at) is not None
 
 
 @pytest.mark.parametrize("extra", [0, 2])
@@ -66,10 +71,10 @@ def _fill_intervals(at):
 
 def test_pdf_requires_intervals():
     at = _run()
-    assert at.get("download_button")[0].proto.disabled
+    assert _pdf_button(at).proto.disabled
     at = _fill_intervals(at)
     assert not at.exception
-    assert not at.get("download_button")[0].proto.disabled
+    assert not _pdf_button(at).proto.disabled
 
 
 def test_short_interval_warning_with_recovery():
@@ -139,3 +144,35 @@ def test_constraint_caution_with_recovery():
     assert not any("without a recovery discount" in c.value for c in at.main.caption)
     at.sidebar.number_input(key="recovery_1").set_value(25).run()
     assert any("without a recovery discount" in c.value for c in at.main.caption)
+
+
+def _save_button(at):
+    return next(b for b in at.get("download_button") if "JSON" in b.proto.label)
+
+
+def test_load_case_restores_inputs():
+    # AppTest no simula file_uploader: se cargan los valores como lo hace la app
+    from case_io import parse_case
+    from clinical_data import clinical_data, reirradiation_types
+    state = {"ab_Spinal Cord": 2.0, "dose_a": 30.0, "frac_a": 10,
+             "dose_b": 14.0, "frac_b": 1, "lql_b": True, "recovery_1": 0,
+             "reirradiation_type": list(reirradiation_types)[0], "interval_1": 12}
+    from case_io import build_case
+    loaded = parse_case(build_case(state, "Re-irradiation", "Spinal Cord", 2),
+                        clinical_data, reirradiation_types)
+    at = _run()
+    for key, value in loaded.items():
+        at.session_state[key] = value
+    at.run()
+    assert not at.exception
+    assert at.sidebar.selectbox(key="organ").value == "Spinal Cord"
+    assert _metric(at, "Cumulative EQD2") == "68.50 Gy"
+    assert not _pdf_button(at).proto.disabled
+
+
+def test_save_button_present_in_both_modes():
+    at = _run()
+    assert _save_button(at) is not None
+    at.sidebar.radio[0].set_value("Standard Comparison").run()
+    assert not at.exception
+    assert _save_button(at) is not None
