@@ -154,6 +154,12 @@ clinical_data = {
         "limit": 79.0,
         "limit_type": "Dmax"
     },
+    "Sacral Plexus": {
+        "ab": 2.0,
+        "source": "Slevin et al. 2021 (neural tissue)",
+        "limit": None,
+        "limit_type": "None"
+    },
 
     # =========================
     # Head and Neck
@@ -288,6 +294,17 @@ reirradiation_constraints = {
                 "source": ABUSARIS_2012,
                 "note": ABUSARIS_NOTE + " More conservative values reported: "
                         "110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."},
+    # Consenso Delphi internacional específico de reirradiación pélvica con SABR
+    "Sacral Plexus": {
+        "eqd2": 67.0, "metric": "D0.1cc", "ab": 2.0,
+        "source": "Slevin et al., Radiother Oncol 2021 (international Delphi "
+                  "consensus for pelvic SABR re-irradiation)",
+        "note": "Expert consensus (79% agreement) for the cauda equina / sacral "
+                "plexus, assuming no recovery; not derived from plexopathy "
+                "data. Higher values reported when recovery is allowed: "
+                "74.4 Gy (Smith et al. 2020) and up to 85 Gy after ≥ 12 months "
+                "(proposed in the same Delphi, no consensus reached).",
+    },
 
     # Cerebro
     "Brain (Healthy Tissue)": {
