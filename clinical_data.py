@@ -294,20 +294,20 @@ reirradiation_constraints = {
                 "source": ABUSARIS_2012,
                 "note": ABUSARIS_NOTE + " More conservative values reported: "
                         "110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."},
-    # Consenso Delphi internacional específico de reirradiación pélvica con SABR.
-    # 85 Gy = máximo con ≥ 12 meses (la recuperación ya está incluida); 67 Gy = óptimo.
+    # Valor elegido por Luis (dic 2026) entre 67, 74.4 y 85 Gy. La cifra de Smith et al.
+    # se toma de las tablas de Slevin et al. 2021 y 2025 (α/β = 2, D0.1cc).
     "Sacral Plexus": {
-        "eqd2": 85.0, "metric": "D0.1cc", "ab": 2.0,
-        "source": "Slevin et al., Radiother Oncol 2021 (Delphi, pelvic SABR "
-                  "re-irradiation: maximum if ≥ 12 months between courses); "
-                  "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
-        "note": "Only for intervals of ≥ 12 months: with shorter intervals use "
-                "67 Gy, the optimal value (79% agreement). 85 Gy did not reach "
-                "consensus in the Delphi and already allows for some recovery, "
-                "so enter 0% recovery. Expert opinion, not a "
-                "plexopathy threshold: grade 3 neuropathy has been reported at "
-                "78–90 Gy cumulative EQD2 to the cauda equina (α/β = 3 Gy) after "
-                "carbon ion re-irradiation.",
+        "eqd2": 74.4, "metric": "D0.1cc", "ab": 2.0,
+        "source": "Smith et al., Adv Radiat Oncol 2020 (pelvic SBRT re-irradiation, "
+                  "30 patients), as tabulated by Slevin et al., Clin Oncol 2025",
+        "note": "No firm consensus. Smith et al. assumed recovery of up to one "
+                "third for sacral nerve roots (median interval 42 months), so "
+                "be cautious with short intervals or when entering additional "
+                "recovery. Other values (Delphi, Slevin et al. 2021): 67 Gy "
+                "optimal without recovery (79% agreement) and up to 85 Gy after "
+                "≥ 12 months (no consensus). Not a plexopathy threshold: grade 3 "
+                "neuropathy has been reported at 78–90 Gy cumulative EQD2 to the "
+                "cauda equina (α/β = 3 Gy) after carbon ion re-irradiation.",
     },
 
     # Cerebro
