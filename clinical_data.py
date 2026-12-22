@@ -301,8 +301,8 @@ reirradiation_constraints = {
                   "consensus for pelvic SABR re-irradiation)",
         "note": "Expert consensus (79% agreement) for the cauda equina / sacral "
                 "plexus, assuming no recovery; not derived from plexopathy "
-                "data. Higher values reported when recovery is allowed: "
-                "74.4 Gy (Smith et al. 2020) and up to 85 Gy after ≥ 12 months "
+                "data. Higher values reported: 74.4 Gy (Smith et al. "
+                "2020) and, allowing recovery, up to 85 Gy after ≥ 12 months "
                 "(proposed in the same Delphi, no consensus reached).",
     },
 
