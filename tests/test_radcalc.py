@@ -222,10 +222,12 @@ def test_validated_constraint_values():
 
 
 def test_sacral_plexus_constraint():
-    # Slevin et al. 2021 (Delphi): cumulative D0.1cc ≤ 67 Gy EQD2, α/β = 2 Gy
+    # Slevin et al. 2021 (Delphi): maximum D0.1cc 85 Gy EQD2 (≥ 12 months), α/β = 2 Gy
     c = reirradiation_constraints["Sacral Plexus"]
-    assert (c["eqd2"], c["metric"], c["ab"]) == (67.0, "D0.1cc", 2.0)
+    assert (c["eqd2"], c["metric"], c["ab"]) == (85.0, "D0.1cc", 2.0)
     assert clinical_data["Sacral Plexus"]["ab"] == 2.0
+    # The 12-month condition must stay visible to the user
+    assert "≥ 12 months" in c["note"] and "67 Gy" in c["note"]
 
 
 def test_reirradiation_types():
