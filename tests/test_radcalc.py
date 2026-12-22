@@ -221,6 +221,13 @@ def test_validated_constraint_values():
     assert reirradiation_constraints["Brain (Healthy Tissue)"]["eqd2"] == 100.0
 
 
+def test_sacral_plexus_constraint():
+    # Value chosen by the user (Dec 2026): Smith et al. 2020, D0.1cc 74.4 Gy EQD2, α/β = 2 Gy
+    c = reirradiation_constraints["Sacral Plexus"]
+    assert (c["eqd2"], c["metric"], c["ab"]) == (74.4, "D0.1cc", 2.0)
+    assert clinical_data["Sacral Plexus"]["ab"] == 2.0
+
+
 def test_reirradiation_types():
     assert len(reirradiation_types) == 4
     cumulative = {name for name, t in reirradiation_types.items() if t["cumulative"]}

@@ -105,6 +105,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Colon | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
 | Small Bowel | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
 | Bladder | 120 Gy | Dmax | 3 | Abusaris et al. 2012 |
+| Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
 Heart, lung, liver, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
 
@@ -201,6 +202,9 @@ streamlit run main.py
 - Chen AM, et al. Tolerance of the brachial plexus to high-dose reirradiation. *Int J Radiat Oncol Biol Phys* 2017;98(1):83–90.
 - Dabaghmanesh S, et al. EQD2 constraints for organs at risk in re-irradiation planning for thoracic and head and neck cancers. *Int J Radiat Oncol Biol Phys* 2024 (ASTRO abstract).
 - Abusaris H, Hoogeman M, Nuyttens JJ. Re-irradiation: outcome, cumulative dose and toxicity in patients retreated with stereotactic radiotherapy in the abdominal or pelvic region. *Technol Cancer Res Treat* 2012;11(6):591–597.
+- Slevin F, et al. An international Delphi consensus for pelvic stereotactic ablative radiotherapy re-irradiation. *Radiother Oncol* 2021. doi:10.1016/j.radonc.2021.09.010
+- Smith T, et al. Stereotactic body radiation therapy reirradiation for locally recurrent rectal cancer: outcomes and toxicity. *Adv Radiat Oncol* 2020;5(6):1311–1319.
+- Slevin F, et al. Dose accumulation for pelvic stereotactic ablative radiotherapy reirradiation. *Clin Oncol* 2025;43:103861.
 
 ## ⚠️ Disclaimer
 
