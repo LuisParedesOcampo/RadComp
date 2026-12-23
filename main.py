@@ -331,7 +331,10 @@ if mode == "Re-irradiation" and reirr_constraint is not None:
     lql_ab = min(ab, reirr_constraint["ab"])
 
 MAX_COURSES = 6
-COURSE_COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#9467bd', '#8c564b', '#e377c2']
+# One identity color per course/schedule, shared by its column and its chart bars.
+# Only blue, cyan, violet and magenta hues: green, amber and red are reserved for the
+# traffic light. The order keeps neighbors distinguishable with color vision deficiency.
+COURSE_COLORS = ['#4b78ff', '#a50f87', '#4ba5d2', '#693cc3', '#b478f0', '#0069a5']
 # Valores por defecto: RT1 y RT2 como antes; cursos adicionales más cortos
 COURSE_DEFAULTS = {1: (45.0, 25), 2: (30.0, 10)}
 EXTRA_COURSE_DEFAULT = (20.0, 5)
@@ -361,6 +364,19 @@ def course_buttons(counter_key: str, add_label: str, info: str) -> int:
     with btn_info:
         st.caption(info.format(count=count, max=MAX_COURSES))
     return count
+
+
+def course_card_styles(count: int) -> str:
+    """CSS that gives each course card its color (top bar, border and light tint)."""
+    rules = []
+    for index in range(1, count + 1):
+        color = COURSE_COLORS[index - 1]
+        # Hex alpha suffixes keep the tint readable in both light and dark themes
+        rules.append(
+            f".st-key-course_card_{index} {{ border: 1px solid {color}66; "
+            f"border-top: 8px solid {color}; background-color: {color}14; }}"
+        )
+    return "<style>" + " ".join(rules) + "</style>"
 
 
 def render_course(index: int, title: str, short: str):
@@ -450,10 +466,12 @@ else:
         for letter in "BCDEF"[:n_courses - 1]
     ]
 
+st.html(course_card_styles(n_courses))
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
                                                 enumerate(course_titles, start=1)):
-    with course_col:
+    with course_col, st.container(border=True, height="stretch",
+                                  key=f"course_card_{index}"):
         courses.append(render_course(index, title, short))
 
 # -------------------------------------------------------------------------
@@ -732,7 +750,9 @@ for i, (label, values) in enumerate(plot_series):
         x=['BED (Gy)', 'EQD2 (Gy)'],
         y=values,
         name=label,
-        marker_color=COURSE_COLORS[i % len(COURSE_COLORS)],
+        marker_color=COURSE_COLORS[i],
+        # Thin gap so that stacked segments stay visually separate
+        marker_line=dict(color="white", width=2),
         text=[f"{v:.1f}" for v in values],
         textposition='auto',
     ))
@@ -754,6 +774,10 @@ if mode == "Re-irradiation" and ratio is not None and ratio > 0:
     same_ab = abs(report_constraint["ab"] - ab) < 1e-9
     line_label = (f"Constraint {report_constraint['eqd2']} Gy EQD2" if same_ab else
                   f"Constraint (ratio 1.0, α/β = {report_constraint['ab']} Gy)")
+    # White halo so that the red and amber lines stand out over any course color
+    for halo_y, halo_width in ((line_y, 5), (0.9 * line_y, 4)):
+        fig.add_shape(type="line", xref="x", yref="y", x0=0.55, x1=1.45,
+                      y0=halo_y, y1=halo_y, line=dict(color="white", width=halo_width))
     fig.add_shape(type="line", xref="x", yref="y", x0=0.55, x1=1.45,
                   y0=line_y, y1=line_y, line=dict(color="#d62728", width=3, dash="dash"))
     fig.add_shape(type="line", xref="x", yref="y", x0=0.55, x1=1.45,
