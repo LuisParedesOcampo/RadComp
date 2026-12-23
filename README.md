@@ -12,6 +12,7 @@
 
 ## 🆕 What's New (December 2026)
 - **Multiple re-irradiations:** up to 6 courses (RT1…RT6), one column per course, with a recovery percentage for each previous course.
+- **Color-coded columns:** each course or schedule has its own color, shared by its column and its chart bars. Green, amber and red are reserved for the re-irradiation traffic light.
 - **Clear recovery notices:** an in-app box explains how recovery is applied (each % refers to its own course, measured at the time of the planned course, not chained), shows the cumulative formula with the actual numbers and warns if a more recent course is given more recovery than an older one.
 - **Dose budget for the planned course:** maximum physical dose (total and per fraction) to stay green (< 0.9) or below the constraint (< 1.0), for several fractionations.
 - **Constraint lines on the chart:** the constraint and 0.9 × constraint are drawn on the cumulative EQD2 bar.

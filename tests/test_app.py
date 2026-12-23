@@ -214,3 +214,33 @@ def test_limit_not_shown_when_category_does_not_require_it():
     at.sidebar.selectbox(key="reirradiation_type").set_value(no_cumulative).run()
     assert not at.exception
     assert _limit_metric(at) is None
+
+
+def test_course_colors_are_unique_and_avoid_traffic_light_hues():
+    import ast
+    import colorsys
+
+    with open(APP, encoding="utf-8") as source:
+        tree = ast.parse(source.read())
+    constants = {node.targets[0].id: ast.literal_eval(node.value)
+                 for node in tree.body
+                 if isinstance(node, ast.Assign)
+                 and getattr(node.targets[0], "id", None) in ("COURSE_COLORS", "MAX_COURSES")}
+    colors = constants["COURSE_COLORS"]
+    assert len(set(colors)) == len(colors) == constants["MAX_COURSES"]
+    for color in colors:
+        rgb = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        hue = colorsys.rgb_to_hsv(*rgb)[0] * 360
+        assert 190 <= hue <= 320, f"{color} is too close to green, amber or red"
+
+
+@pytest.mark.parametrize("mode, add_key", [
+    ("Re-irradiation", "add_n_courses"), ("Standard Comparison", "add_n_schedules")])
+def test_six_colored_columns(mode, add_key):
+    at = _run()
+    at.sidebar.radio[0].set_value(mode).run()
+    for _ in range(4):
+        at.button(key=add_key).click().run()
+    assert not at.exception
+    styles = next(h.proto.body for h in at.get("html") if "course_card_1" in h.proto.body)
+    assert "course_card_6" in styles
