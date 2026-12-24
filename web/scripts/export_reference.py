@@ -272,7 +272,7 @@ def run_app(case):
         "orderWarning": any("Recovery of a more recent course" in w for w in warnings),
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
-        "published": [c.value.replace("📖 ", "") for c in at.sidebar.caption
+        "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],
         "report": record_report(reports[0]) if reports else None,
     }
