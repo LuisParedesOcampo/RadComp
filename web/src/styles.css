@@ -50,6 +50,12 @@ aside { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 16px; }
 
 .setup { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.4fr); gap: 8px 20px !important; }
 .setup details { grid-column: 1 / -1; }
+.modes { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; margin: 0 0 8px; padding: 0; border: 0; }
+.modes legend { padding: 0 0 4px; font-size: 15px; font-weight: 550; }
+.modes label { display: flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #8b909c; border-radius: 6px; font-size: 16px; cursor: pointer; }
+.modes label:has(:checked) { border-color: var(--ink); background: var(--ink); color: #fff; }
+.modes label:has(:focus-visible) { outline: 3px solid #4b78ff; outline-offset: 2px; }
+.modes input { position: absolute; opacity: 0; }
 .field { display: grid; gap: 4px; align-content: start; }
 label { font-size: 15px; font-weight: 550; }
 select, textarea, .input {
@@ -145,3 +151,5 @@ footer p { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 10px; }
   header nav { margin-left: 0; }
   th, td { padding: 7px 5px; }
 }
+.verdict table { background: none; }
+.verdict th, .verdict td { padding-inline: 4px; }

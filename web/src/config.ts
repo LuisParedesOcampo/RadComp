@@ -1,7 +1,6 @@
 /** Page to receive donations (e.g. Ko-fi). While it is empty, no button is shown. */
 export const DONATION_URL = "";
 
-export const STREAMLIT_URL = "https://radcomp.streamlit.app/";
 export const REPOSITORY_URL = "https://github.com/LuisParedesOcampo/RadComp";
 
 /**

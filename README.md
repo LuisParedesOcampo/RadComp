@@ -10,7 +10,7 @@
 
 🚀 **Live App Access:** [https://radcomp.streamlit.app/]
 
-🌐 **Web version (prototype, re-irradiation only):** https://radcomp.reirradiation.workers.dev/
+🌐 **Web version (prototype):** https://radcomp.reirradiation.workers.dev/
 
 ## 🆕 What's New (December 2026)
 - **Multiple re-irradiations:** up to 6 courses (RT1…RT6), one column per course, with a recovery percentage for each previous course.
@@ -137,7 +137,7 @@ RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, th
 
 ## 🌐 Web Version (prototype)
 
-`web/` holds a prototype of Re-irradiation mode as a static web app (TypeScript, Preact, Vite). It runs entirely in the browser, so it needs no server and never goes to sleep. It opens and saves the same JSON case files as the Streamlit app. It also creates the PDF report. Standard Comparison is not included yet. The Streamlit app remains the reference version. See [web/README.md](web/README.md).
+`web/` holds a static web version of RadComp (TypeScript, Preact, Vite). It runs entirely in the browser, so it needs no server and never goes to sleep. It opens and saves the same JSON case files as the Streamlit app. It has both modes and creates the PDF report. The Streamlit app remains the reference version. See [web/README.md](web/README.md).
 
 ## 🧪 Clinical Validation
 Reliability is our priority. RadComp's calculation engine has been validated using test vectors compared against reference clinical cases:

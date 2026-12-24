@@ -4,9 +4,9 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, lqlOffered, publishedForInterval, type CaseInput } from "../src/analysis";
-import { buildCase, CaseError, defaultMetric, parseCase } from "../src/case-io";
-import { constraints } from "../src/clinical";
+import { analyze, compareSchedules, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
+import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
+import { constraints, organs } from "../src/clinical";
 import { fixed } from "../src/format";
 import { buildReport, type Block } from "../src/report";
 import { toCourse } from "./helpers";
@@ -88,20 +88,45 @@ describe("against the Streamlit app", () => {
   });
 });
 
+describe("Standard Comparison against the Streamlit app", () => {
+  it.each<[number, string, any]>(reference.comparisons.map((c: any, i: number) => [i, c.input.organ, c]))("case %i, %s", (_i, organ, expected) => {
+    const { ab, schedules } = expected.input;
+    const results = compareSchedules(schedules.map(toCourse), ab);
+    const shown = new Map(expected.metrics.map(([label, value]: string[]) => [label, value]));
+    for (const r of results) {
+      expect(gy(r.dosePerFraction)).toBe(shown.get(`Dose per Fraction ${r.name}`));
+      expect(gy(r.bed)).toBe(shown.get(`BED ${r.name}`));
+      expect(gy(r.eqd2)).toBe(shown.get(`EQD2 ${r.name}`));
+    }
+    expect(results.length).toBe([...shown.keys()].filter((k: any) => k.startsWith("EQD2 ")).length);
+    expect(results.flatMap((r, i) => (r.dosePerFraction > 2 * ab ? [i + 1] : []))).toEqual(expected.lqlOffered);
+    expect(suggestedLimit(organs[organ])).toBe(expected.limit);
+  });
+});
+
 describe("case files", () => {
   const saved = reference.savedCase;
+  const blank: CaseForm = {
+    mode: "Re-irradiation", schedules: [], organ: "", ab: "", type: "", courses: [], recovery: [], intervals: [],
+    caseId: "", metric: "", notes: "",
+  };
 
   it("opens a file saved by the Streamlit app and saves the same content", () => {
-    const form = parseCase(JSON.stringify(saved));
+    const form = { ...blank, ...parseCase(JSON.stringify(saved)) };
     expect(form.courses[1]).toMatchObject({ dose: "14", fractions: "1", lql: true });
     const again = JSON.parse(buildCase(form));
     expect({ ...again, saved_at: 0 }).toEqual({ ...saved, saved_at: 0, report: { ...saved.report, dose_metric: "Dmax" } });
   });
 
+  it("does the same with a Standard Comparison file", () => {
+    const form = { ...blank, ...parseCase(JSON.stringify(reference.savedComparison)) };
+    expect({ ...JSON.parse(buildCase(form)), saved_at: 0 }).toEqual({ ...reference.savedComparison, saved_at: 0 });
+  });
+
   it("reports every problem of an invalid file", () => {
     expect(() => parseCase("{")).toThrow(CaseError);
     expect(() => parseCase("{}")).toThrow("not a RadComp case");
-    expect(() => parseCase(JSON.stringify({ ...saved, mode: "Standard Comparison" }))).toThrow("only opens re-irradiation");
+    expect(() => parseCase(JSON.stringify({ ...saved, mode: "Other" }))).toThrow("Unknown calculation mode");
     expect(() => parseCase(JSON.stringify({ ...saved, organ: "toString" }))).toThrow("Unknown organ");
     expect(() => parseCase(JSON.stringify({ ...saved, alpha_beta: 0, recovery_percentages: [120] })))
       .toThrow(/Alpha\/beta must be ≥ 0.5.*Recovery of RT1 must be ≤ 100/);

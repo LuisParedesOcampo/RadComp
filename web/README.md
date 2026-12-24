@@ -1,8 +1,8 @@
 # RadComp web (prototype)
 
-Re-irradiation mode of RadComp as a static web app: TypeScript, Preact and Vite. All calculations run in the browser. For educational and research use only; not a medical device.
+RadComp as a static web app, with Re-irradiation and Standard Comparison modes: TypeScript, Preact and Vite. All calculations run in the browser. For educational and research use only; not a medical device.
 
-Not included yet: Standard Comparison. Case files (JSON) are interchangeable with the Streamlit app.
+Case files (JSON) are interchangeable with the Streamlit app.
 
 ## Run
 
@@ -20,7 +20,7 @@ npm run build    # production files in web/dist
 
 - `src/data/clinical-data.json`: organs, constraints and texts, taken from `clinical_data.py`. Do not edit it by hand.
 - `tests/fixtures/radcalc.json`: results of `radcalc.py` (600 BED/EQD2 and 600 maximum-dose calculations, 400 multi-course cases).
-- `tests/fixtures/app.json`: values displayed by the Streamlit app for 160 cases covering every organ, compared as displayed, and every text of its PDF report.
+- `tests/fixtures/app.json`: values displayed by the Streamlit app for 160 re-irradiation and 56 comparison cases covering every organ, compared as displayed, and every text of its PDF report.
 
 After changing `radcalc.py`, `clinical_data.py` or `main.py`, run this from the repository root and commit the result. GitHub Actions fails if the files are out of date.
 

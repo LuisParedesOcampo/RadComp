@@ -1,5 +1,5 @@
 /** Everything the re-irradiation screen shows for a case. Port of the logic in main.py. */
-import { constraints, recoveryReferences, reirradiationTypes, type Constraint } from "./clinical";
+import { constraints, recoveryReferences, reirradiationTypes, type Constraint, type Organ } from "./clinical";
 import {
   biologyCalculation, classifyRatio, cumulativeBed, cumulativeEqd2, doseBudget, effectiveBed,
   eqd2FromBed, monthsToPlanned, publishedRecovery, recoveryOrderIssues,
@@ -108,4 +108,26 @@ export function analyze(input: CaseInput): Analysis {
     shortIntervals: !complete ? [] : previous.flatMap((c, i) =>
       (c.recovery ?? 0) > 0 && months[i]! < 6 ? [{ name: c.name, months: months[i]! }] : []),
   };
+}
+
+export interface Schedule { totalDose: number; fractions: number; useLql: boolean }
+
+export interface ScheduleResult extends Biology, Schedule { name: string }
+
+export const scheduleName = (index: number) => "ABCDEF"[index];
+
+/** Standard Comparison: each schedule on its own, without summation. */
+export function compareSchedules(schedules: Schedule[], ab: number): ScheduleResult[] {
+  return schedules.map((s, i) => {
+    const useLql = s.useLql && s.totalDose / s.fractions > 2 * ab;
+    return { ...s, ...biologyCalculation(s.totalDose, s.fractions, ab, useLql), useLql, name: scheduleName(i) };
+  });
+}
+
+/** First-course limit of the database, as shown in Standard Comparison. */
+export function suggestedLimit({ limit, limit_type, limit_unit }: Organ): string {
+  if (limit === null) return "No suggested dose limit in the database for this selection.";
+  return limit_unit === "%"
+    ? `Suggested Limit: ${limit_type} ≤ ${limit}% of the organ volume`
+    : `Suggested Dose Limit: ${limit} Gy ${limit_type}`;
 }

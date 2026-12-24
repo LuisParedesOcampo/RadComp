@@ -1,7 +1,14 @@
 /** Clinical data generated from clinical_data.py by scripts/export_reference.py. */
 import data from "./data/clinical-data.json";
 
-export interface Organ { ab: number; source: string }
+export interface Organ {
+  ab: number;
+  source: string;
+  /** Limit for a first course, shown only in Standard Comparison. */
+  limit: number | null;
+  limit_type: string;
+  limit_unit?: string;
+}
 export interface Constraint { eqd2: number; metric: string; ab: number; source: string; note: string }
 export interface ReirradiationType { cumulative: boolean; definition: string; when: string; calculation: string }
 export interface RecoveryReference { label: string; source: string; evidence: string; points: number[][] }
