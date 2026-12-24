@@ -10,6 +10,7 @@ import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison"
 import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
 import { COURSE_COLORS, DONATION_URL, REPOSITORY_URL } from "./config";
 import { fixed, parseNumber } from "./format";
+import { limitPaper } from "./references";
 import { buildReport } from "./report";
 
 const firstOrgan = Object.keys(organs)[0];
@@ -109,9 +110,50 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
   );
 }
 
+/** The citation of an organ's limit, linked to the paper. Falls back to the plain text. */
+function LimitSource({ organ, short }: { organ: string; short?: boolean }) {
+  const paper = limitPaper(organ);
+  if (!paper) return <>{constraints[organ]!.source}</>;
+  return (
+    <>
+      <a href={paper.url} title={paper.title} target="_blank" rel="noopener">{paper.name}</a>
+      {!short && paper.detail}
+    </>
+  );
+}
+
+function LimitTable() {
+  return (
+    <details>
+      <summary>Limits and references for all organs</summary>
+      <div class="scroll">
+        <table class="limits">
+          <thead><tr><th scope="col">Organ</th><th scope="col">Cumulative limit</th><th scope="col">Reference</th></tr></thead>
+          <tbody>
+            {Object.entries(constraints).map(([name, c]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{c!.metric} ≤ {c!.eqd2} Gy EQD2 (α/β = {c!.ab} Gy)</td>
+                <td><LimitSource organ={name} short /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">RadComp has no re-irradiation-specific cumulative limit for the organs that are not listed.</p>
+    </details>
+  );
+}
+
 function fileName(caseId: string, fallback: string): string {
   return caseId.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || fallback;
 }
+
+/**
+ * The PDF code is a separate file. main.tsx loads it right after the page, because each
+ * new version of the site removes the files of the previous one and tabs stay open for hours.
+ */
+export const loadPdf = () => import("./pdf");
 
 function download(content: Blob, name: string) {
   const url = URL.createObjectURL(content);
@@ -189,11 +231,11 @@ export function App() {
       techniques: form.courses.map((c) => c.technique), notes: form.notes,
     });
     try {
-      const { renderReport } = await import("./pdf");
+      const { renderReport } = await loadPdf();
       download(renderReport(blocks).output("blob"), `radcomp_reirradiation_${fileName(form.caseId, "report")}.pdf`);
     } catch (error) {
       console.error(error);
-      setMessage({ error: true, text: "The PDF could not be created. Check your connection, reload the page and try again." });
+      setMessage({ error: true, text: "The PDF could not be created. Save the case, reload the page, load the case and try again." });
       scrollTo({ top: 0 });
     }
   };
@@ -374,7 +416,10 @@ export function App() {
           </details>
         </section>
 
-        <aside aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></aside>
+        <aside>
+          <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
+          {constraint && <p class="hint source"><b>Source of the limit:</b> <LimitSource organ={form.organ} />.</p>}
+        </aside>
 
         {analysis && (
           <section aria-label="Cumulative dose">
@@ -387,19 +432,26 @@ export function App() {
               <br />
               EQD2 = {fixed(analysis.bed)} / (1 + 2/{fixed(ab.value!)}) = <b>{fixed(analysis.eqd2)} Gy</b>
             </p>
-            {analysis.comparison && (
-              <details>
-                <summary>Source of the limit</summary>
-                <p>{analysis.comparison.constraint.source}.</p>
-                <p>{analysis.comparison.constraint.note}</p>
-              </details>
-            )}
             <p class="hint">
               Peak-to-peak sum: the maximum doses of all courses are assumed to coincide. It does not replace DVH
               analysis or voxel-level dose accumulation.
             </p>
           </section>
         )}
+
+        <section aria-label="Reference of the limit">
+          <h2>Re-irradiation limit and reference</h2>
+          {constraint ? (
+            <>
+              <p>
+                <b>{form.organ}:</b> {constraint.metric} ≤ {constraint.eqd2} Gy EQD2 (α/β = {constraint.ab} Gy).{" "}
+                <LimitSource organ={form.organ} />.
+              </p>
+              <p>{constraint.note}</p>
+            </>
+          ) : <p>No re-irradiation-specific cumulative limit is available for {form.organ}.</p>}
+          <LimitTable />
+        </section>
 
         {budget && (
           <section aria-label="Dose budget">
