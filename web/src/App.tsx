@@ -375,7 +375,7 @@ export function App() {
                         ? `Dose per fraction exceeds dT = ${fixed(dt, 1)} Gy for the α/β of the limit (${constraint!.ab} Gy). LQL applies to the comparison and dose budget only.`
                         : thresholdReason(dt)} />
                   )}
-                  <Results result={result} />
+                  <Results result={result} ab={ab.value} />
                 </article>
               );
             })}
