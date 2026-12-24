@@ -10,6 +10,8 @@
 
 🚀 **Live App Access:** [https://radcomp.streamlit.app/]
 
+🌐 **Web version (prototype, re-irradiation only):** https://radcomp.reirradiation.workers.dev/
+
 ## 🆕 What's New (December 2026)
 - **Multiple re-irradiations:** up to 6 courses (RT1…RT6), one column per course, with a recovery percentage for each previous course.
 - **Color-coded columns:** each course or schedule has its own color, shared by its column and its chart bars. Green, amber and red are reserved for the re-irradiation traffic light.
