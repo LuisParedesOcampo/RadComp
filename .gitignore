@@ -1,3 +1,5 @@
 __pycache__/
 .pytest_cache/
 .streamlit/secrets.toml
+web/node_modules/
+web/dist/

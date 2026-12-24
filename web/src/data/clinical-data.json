@@ -1,0 +1,370 @@
+{
+  "organs": {
+    "OARs (General)": {
+      "ab": 3.0,
+      "source": "Radiobiology convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Tumor (General)": {
+      "ab": 10.0,
+      "source": "Radiobiology convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Spinal Cord": {
+      "ab": 2.0,
+      "source": "QUANTEC 2010",
+      "limit": 52.0,
+      "limit_type": "Dmax"
+    },
+    "Brainstem": {
+      "ab": 2.1,
+      "source": "QUANTEC 2010",
+      "limit": 54.0,
+      "limit_type": "Dmax"
+    },
+    "Brain (Healthy Tissue)": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 60.0,
+      "limit_type": "Surrogate"
+    },
+    "Optic Nerve / Chiasm": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Temporal Lobe": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Heart": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 26,
+      "limit_type": "Dmean"
+    },
+    "Lung (Healthy Tissue)": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 30.0,
+      "limit_type": "V20",
+      "limit_unit": "%"
+    },
+    "Bronchial Tree / Trachea": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Aorta": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Chest Wall / Skin": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Liver": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 30.0,
+      "limit_type": "Dmean"
+    },
+    "Kidney": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 18.0,
+      "limit_type": "Dmean"
+    },
+    "Small Bowel": {
+      "ab": 3.0,
+      "source": " QUANTEC",
+      "limit": 54.0,
+      "limit_type": "Dmax"
+    },
+    "Sigmoid": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Colon": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Esophagus": {
+      "ab": 3.0,
+      "source": "Emami / QUANTEC",
+      "limit": 34.0,
+      "limit_type": "Dmean"
+    },
+    "Rectum": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010 ",
+      "limit": 79.0,
+      "limit_type": "Dmax"
+    },
+    "Bladder": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 79.0,
+      "limit_type": "Dmax"
+    },
+    "Sacral Plexus": {
+      "ab": 2.0,
+      "source": "Slevin et al. 2021 (neural tissue)",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Parotid Glands": {
+      "ab": 3.0,
+      "source": "QUANTEC 2010",
+      "limit": 25.0,
+      "limit_type": "Dmean"
+    },
+    "Brachial Plexus": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Carotid Artery": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Mandible": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Prostate (Tumor)": {
+      "ab": 1.5,
+      "source": "Fowler et al.",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Breast (Tumor)": {
+      "ab": 4.0,
+      "source": "START Trials",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Lung (NSCLC)": {
+      "ab": 10.0,
+      "source": "Radiobiology convention",
+      "limit": null,
+      "limit_type": "None"
+    }
+  },
+  "constraints": {
+    "Spinal Cord": {
+      "eqd2": 67.75,
+      "metric": "Dmax",
+      "ab": 2.0,
+      "source": "Nieder et al., IJROBP 2006 (cumulative BED ≤ 135.5 Gy₂)",
+      "note": "For SBRT re-irradiation (Sahgal et al., IJROBP 2012): cumulative thecal sac Pmax ≤ ~70 Gy EQD2, SBRT course ≤ 20–25 Gy EQD2 and ≤ 50% of the total, interval ≥ 5 months."
+    },
+    "Brainstem": {
+      "eqd2": 100.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Optic Nerve / Chiasm": {
+      "eqd2": 75.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Temporal Lobe": {
+      "eqd2": 105.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Brachial Plexus": {
+      "eqd2": 95.0,
+      "metric": "Dmax",
+      "ab": 3.0,
+      "source": "Chen et al., IJROBP 2017 (cumulative Dmax > 95 Gy: 1-year plexopathy-free rate 67% vs 86%)",
+      "note": "No firm consensus yet. Other reported values: 83–95 Gy EQD2 (Dabaghmanesh et al. 2024) and cumulative EQD2 Dmax < 103 Gy with α/β = 3 Gy (Dibs et al., Radiother Oncol 2025)."
+    },
+    "Carotid Artery": {
+      "eqd2": 125.0,
+      "metric": "D1cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Mandible": {
+      "eqd2": 120.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Esophagus": {
+      "eqd2": 100.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Bronchial Tree / Trachea": {
+      "eqd2": 130.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Aorta": {
+      "eqd2": 120.0,
+      "metric": "D1cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Chest Wall / Skin": {
+      "eqd2": 105.0,
+      "metric": "D0.03cc",
+      "ab": 3.0,
+      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
+      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+    },
+    "Rectum": {
+      "eqd2": 110.0,
+      "metric": "Dmax",
+      "ab": 3.0,
+      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
+      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. More conservative values reported: 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
+    },
+    "Sigmoid": {
+      "eqd2": 110.0,
+      "metric": "Dmax",
+      "ab": 3.0,
+      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
+      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. Value given for bowel (colon/rectum/sigmoid). More conservative values reported: 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
+    },
+    "Colon": {
+      "eqd2": 110.0,
+      "metric": "Dmax",
+      "ab": 3.0,
+      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
+      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. Value given for bowel (colon/rectum/sigmoid). More conservative values reported: 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
+    },
+    "Small Bowel": {
+      "eqd2": 110.0,
+      "metric": "Dmax",
+      "ab": 3.0,
+      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
+      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. More conservative values reported: 98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025)."
+    },
+    "Bladder": {
+      "eqd2": 120.0,
+      "metric": "Dmax",
+      "ab": 3.0,
+      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
+      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. More conservative values reported: 110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."
+    },
+    "Sacral Plexus": {
+      "eqd2": 74.4,
+      "metric": "D0.1cc",
+      "ab": 2.0,
+      "source": "Smith et al., Adv Radiat Oncol 2020 (pelvic SBRT re-irradiation, 30 patients), as tabulated by Slevin et al., Clin Oncol 2025",
+      "note": "No firm consensus. Smith et al. assumed recovery of up to one third for sacral nerve roots (median interval 42 months), so be cautious with short intervals or when entering additional recovery. Other values (Delphi, Slevin et al. 2021): 67 Gy optimal without recovery (79% agreement) and up to 85 Gy after ≥ 12 months (no consensus). Not a plexopathy threshold: grade 3 neuropathy has been reported at 78–90 Gy cumulative EQD2 to the cauda equina (α/β = 3 Gy) after carbon ion re-irradiation."
+    },
+    "Brain (Healthy Tissue)": {
+      "eqd2": 100.0,
+      "metric": "Dmax",
+      "ab": 2.0,
+      "source": "Mayer & Sminia, IJROBP 2008 (radionecrosis at cumulative EQD2 > 100 Gy)",
+      "note": "No correlation was found between the interval between courses and radionecrosis."
+    }
+  },
+  "types": {
+    "Re-irradiation Type 1": {
+      "cumulative": true,
+      "definition": "The new treatment volume overlaps, fully or partially, with a previously irradiated volume, whether or not toxicity is a concern.",
+      "when": "Part of the organ at risk (or target) received dose in a previous course and will receive dose again in the new one. Example: in-field re-irradiation of a spinal metastasis.",
+      "calculation": "Cumulative dose is evaluated: all previous courses (after the recovery you entered) + the planned course, compared with the tolerance limit."
+    },
+    "Re-irradiation Type 2": {
+      "cumulative": true,
+      "definition": "The irradiated volumes do not overlap, but there is concern about toxicity from the cumulative dose.",
+      "when": "The courses treat different volumes, but an organ at risk between them received relevant dose from more than one course. Example: adjacent fields that both dose the spinal cord or the brachial plexus.",
+      "calculation": "Cumulative dose is evaluated: all previous courses (after the recovery you entered) + the planned course, compared with the tolerance limit."
+    },
+    "Repeat organ irradiation": {
+      "cumulative": false,
+      "definition": "A new course is given to an organ that was already irradiated, without overlap of the irradiated volumes and without concern about cumulative toxicity.",
+      "when": "The same organ is treated again in a different, non-overlapping region. Example: a new lung lesion in a different lobe, far from the previous high-dose region.",
+      "calculation": "Cumulative dose is not required. It is shown for reference only and is not compared with the tolerance limit."
+    },
+    "Repeat irradiation": {
+      "cumulative": false,
+      "definition": "A new course is given to a different region or organ, without overlap and without concern about cumulative toxicity.",
+      "when": "The new treatment is anatomically separate from the previous one. Example: bone metastasis in the pelvis after previous brain radiotherapy.",
+      "calculation": "Cumulative dose is not required. It is shown for reference only and is not compared with the tolerance limit."
+    }
+  },
+  "recoveryReferences": {
+    "Spinal Cord": {
+      "references": [
+        {
+          "label": "Rule of thumb (25% at 6 months, 50% at 12 months)",
+          "source": "Simple method cited by Doi et al., Strahlenther Onkol 2021;197:463-473 (from Nieder et al., Strahlenther Onkol 2018;194:365-374)",
+          "evidence": "Clinical rule of thumb",
+          "points": [
+            [
+              6,
+              25
+            ],
+            [
+              12,
+              50
+            ]
+          ]
+        },
+        {
+          "label": "Ang et al. 2001 (rhesus monkeys, cervical cord, 44 Gy first course)",
+          "source": "Ang KK et al., Int J Radiat Oncol Biol Phys 2001;50:1013-1020",
+          "evidence": "Animal data",
+          "points": [
+            [
+              12,
+              76
+            ],
+            [
+              24,
+              85
+            ],
+            [
+              36,
+              100
+            ]
+          ]
+        }
+      ],
+      "note": "Ang et al. reported 76%, 85% and 101% at 1, 2 and 3 years (shown here capped at 100%). No recovery is assumed before 6 months. The REPAIR thoracic re-irradiation trial caps spinal cord recovery at 20% at 6 months (Murrell et al., BMC Cancer 2026). The RadComp spinal cord constraint (Nieder et al. 2006) is a sum of BED without recovery for intervals of at least 6 months."
+    }
+  },
+  "recoveryNoConsensus": "No published consensus on recovery for this organ. In an international ESTRO-EORTC survey, centres were split between assuming no recovery and assuming partial recovery, with no agreed values (Willmann et al., Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option.",
+  "recoveryConstraintCaution": "Most published cumulative constraints, including those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. Entering recovery on top of it is less conservative."
+}
