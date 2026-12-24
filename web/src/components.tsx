@@ -52,9 +52,9 @@ export function Results({ result, ab }: { result?: { dosePerFraction: number; be
   return (
     <dl>
       <div><dt>Dose per fraction</dt><dd>{show(result?.dosePerFraction)}</dd></div>
-      <div><dt>α/β ratio</dt><dd>{show(ab)}</dd></div>
       <div><dt>BED</dt><dd>{show(result?.bed)}</dd></div>
       <div class="main"><dt>EQD2</dt><dd>{show(result?.eqd2)}</dd></div>
+      <div><dt>α/β ratio</dt><dd>{show(ab)}</dd></div>
     </dl>
   );
 }
