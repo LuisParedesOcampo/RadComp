@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from functools import partial
 
 import streamlit as st
 import plotly.graph_objects as go
@@ -48,6 +49,12 @@ if ga_id and re.fullmatch(r"G-[A-Z0-9]+", str(ga_id)):
 
 st.title("⚕️ RadComp")
 st.info("A Radiotherapy clinical tool for BED , EQD2  and Reirradiation calculations based on QUANTEC and international standards")
+st.info(
+    "🌐 **RadComp now has a web version:** "
+    "[radcomp.reirradiation.workers.dev](https://radcomp.reirradiation.workers.dev/). "
+    "Same calculations, on a computer or a phone, with no wait for the app to wake up. "
+    "Cases saved here (JSON) can be opened there."
+)
 
 # Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
 from clinical_data import (
@@ -178,116 +185,6 @@ with st.sidebar:
         st.divider()
         st.header("⏳ Re-irradiation Parameters")
 
-        # Recuperación: un % por cada curso previo (RT1..RT(n-1)),
-        # evaluado en el momento del último curso planificado.
-        n_courses_sidebar = st.session_state.get("n_courses", 2)
-        last_label = f"RT{n_courses_sidebar}"
-        if n_courses_sidebar > 2:
-            example_note = (
-                f"With {n_courses_sidebar} courses, the recovery of RT1 is the recovery "
-                f"reached **at the time of {last_label}**, not at the time of RT2. "
-                "Recoveries are **not chained** between intervals: if you assumed "
-                f"50% for RT1 at RT2 and 60% at {last_label}, enter 60% (not 50% "
-                "followed by another 60%)."
-            )
-        else:
-            example_note = (
-                "If you add another course later, update this value to the "
-                "recovery reached at the time of the new planned course."
-            )
-        st.info(
-            f"""
-            **How recovery is applied**
-
-            - Each percentage refers **only to its own course** and reduces
-              only that course's BED.
-            - It is measured **at the time of the planned course
-              ({last_label})**, counting all the time elapsed since that course.
-            - The planned course ({last_label}) is always counted at 100%.
-
-            {example_note}
-            """
-        )
-        # Meses hasta el curso planificado, de los intervalos del informe (si ya existen)
-        sidebar_months = compute_months_to_planned(
-            [st.session_state.get(f"interval_{i}") for i in range(1, n_courses_sidebar)]
-        )
-        organ_recovery = recovery_references.get(selection)
-        recovery_percentages = []
-        for i in range(1, n_courses_sidebar):
-            st.session_state.setdefault(f"recovery_{i}", 0)
-            recovery_percentages.append(st.number_input(
-                f"Recovery of RT{i} effect at the time of {last_label} "
-                f"for {selection} (%)",
-                min_value=0,
-                max_value=100,
-                step=5,
-                key=f"recovery_{i}",
-                help=(
-                    f"Percentage of the RT{i} biological dose (BED) that you consider "
-                    f"has been recovered by this organ at risk at the time of "
-                    f"{last_label} (the planned course), counting all the time "
-                    f"elapsed since RT{i}. "
-                    "0% = no recovery (full BED summation, most conservative). "
-                    "This value is user-defined and must be clinically justified."
-                ),
-            ))
-            # Sin meses (podrían ser valores por defecto): solo el orden temporal
-            if n_courses_sidebar == 2:
-                time_note = f"Covers all the time elapsed from RT{i} to {last_label}."
-            elif i == 1:
-                time_note = (f"Oldest course: it has had the **longest time** to "
-                             f"recover before {last_label}.")
-            else:
-                time_note = (f"More recent than RT{i - 1}: it has had **less time** "
-                             f"to recover before {last_label}.")
-            st.caption(time_note)
-            # Valores publicados para el intervalo de este curso (solo referencia)
-            if organ_recovery is not None:
-                months_i = sidebar_months[i - 1]
-                if months_i is None:
-                    st.caption(
-                        "📖 Enter the time intervals in the report section to see "
-                        "published recovery values for this interval."
-                    )
-                else:
-                    published = [
-                        f"{ref['label'].split(' (')[0]}: "
-                        + (f"**{pct}%**" if pct is not None else "no value")
-                        for ref in organ_recovery["references"]
-                        for pct in [published_recovery(ref["points"], months_i)]
-                    ]
-                    st.caption(
-                        f"📖 Published values for {months_i} months (reference only): "
-                        + "; ".join(published) + "."
-                    )
-        with st.expander(f"📖 Published recovery values for {selection}"):
-            if organ_recovery is None:
-                st.markdown(RECOVERY_NO_CONSENSUS)
-            else:
-                for ref in organ_recovery["references"]:
-                    points = ", ".join(f"{pct}% at {m} months" for m, pct in ref["points"])
-                    st.markdown(
-                        f"**{ref['label']}** ({ref['evidence']})  \n"
-                        f"{points}  \n*{ref['source']}*"
-                    )
-                st.caption(organ_recovery["note"])
-                st.caption(
-                    "These values are not applied automatically. They are not a "
-                    "consensus and must be adapted to the patient (dose of the "
-                    "previous course, volume, chemotherapy)."
-                )
-            st.caption(RECOVERY_CONSTRAINT_CAUTION)
-        # Un curso más reciente ha tenido menos tiempo para recuperarse
-        inconsistent = recovery_order_issues(recovery_percentages)
-        if inconsistent:
-            pairs = ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
-            st.warning(
-                f"⚠️ Recovery of a more recent course is higher than that of an "
-                f"older one ({pairs}). A more recent course has had less time to "
-                "recover, and previously re-irradiated tissue may have a reduced "
-                "recovery capacity. Please check that this is intended."
-            )
         reirradiation_type = st.selectbox(
             "Re-irradiation classification (ESTRO-EORTC)",
             list(reirradiation_types.keys()),
@@ -376,11 +273,121 @@ def course_card_styles(count: int) -> str:
             f".st-key-course_card_{index} {{ border: 1px solid {color}66; "
             f"border-top: 8px solid {color}; background-color: {color}14; }}"
         )
+        # The metrics sit at the bottom so that they line up between columns
+        rules.append(f"div:has(> .st-key-course_results_{index}) {{ margin-top: auto; }}")
     return "<style>" + " ".join(rules) + "</style>"
 
 
-def render_course(index: int, title: str, short: str):
-    """Columna de un curso: dosis, fracciones, LQL opcional y métricas BED/EQD2."""
+def recovery_field(index: int, count: int, months: int | None) -> int:
+    """% de recuperación de un curso previo, evaluado en el momento del curso planificado."""
+    last_label = f"RT{count}"
+    st.session_state.setdefault(f"recovery_{index}", 0)
+    percentage = st.number_input(
+        f"Recovery of RT{index} by the time of {last_label} (%)",
+        min_value=0,
+        max_value=100,
+        step=5,
+        key=f"recovery_{index}",
+        help=(
+            f"Percentage of the RT{index} biological dose (BED) that you consider "
+            f"has been recovered by {selection} at the time of "
+            f"{last_label} (the planned course), counting all the time "
+            f"elapsed since RT{index}. "
+            "0% = no recovery (full BED summation, most conservative). "
+            "This value is user-defined and must be clinically justified."
+        ),
+    )
+    # Sin meses (podrían ser valores por defecto): solo el orden temporal
+    if count == 2:
+        st.caption(f"Covers all the time elapsed from RT{index} to {last_label}.")
+    elif index == 1:
+        st.caption(f"Oldest course: it has had the **longest time** to "
+                   f"recover before {last_label}.")
+    else:
+        st.caption(f"More recent than RT{index - 1}: it has had **less time** "
+                   f"to recover before {last_label}.")
+    # Valores publicados para el intervalo de este curso (solo referencia)
+    organ_recovery = recovery_references.get(selection)
+    if organ_recovery is not None:
+        if months is None:
+            st.caption(
+                "📖 Enter the time intervals in the report section to see "
+                "published recovery values for this interval."
+            )
+        else:
+            published = [
+                f"{ref['label'].split(' (')[0]}: "
+                + (f"**{pct}%**" if pct is not None else "no value")
+                for ref in organ_recovery["references"]
+                for pct in [published_recovery(ref["points"], months)]
+            ]
+            st.caption(
+                f"📖 Published values for {months} months (reference only): "
+                + "; ".join(published) + "."
+            )
+    return percentage
+
+
+def recovery_notes(count: int, inconsistent: list):
+    """Aviso de orden y explicación de la recuperación, debajo de los cursos."""
+    last_label = f"RT{count}"
+    # Un curso más reciente ha tenido menos tiempo para recuperarse
+    if inconsistent:
+        pairs = ", ".join(f"RT{j} > RT{i}" for i, j in inconsistent)
+        st.warning(
+            f"⚠️ Recovery of a more recent course is higher than that of an "
+            f"older one ({pairs}). A more recent course has had less time to "
+            "recover, and previously re-irradiated tissue may have a reduced "
+            "recovery capacity. Please check that this is intended."
+        )
+    if count > 2:
+        example_note = (
+            f"With {count} courses, the recovery of RT1 is the recovery "
+            f"reached **at the time of {last_label}**, not at the time of RT2. "
+            "Recoveries are **not chained** between intervals: if you assumed "
+            f"50% for RT1 at RT2 and 60% at {last_label}, enter 60% (not 50% "
+            "followed by another 60%)."
+        )
+    else:
+        example_note = (
+            "If you add another course later, update this value to the "
+            "recovery reached at the time of the new planned course."
+        )
+    with st.expander("📖 How recovery is applied, and published values"):
+        st.markdown(
+            f"""
+- Each percentage refers **only to its own course** and reduces only that course's BED.
+- It is measured **at the time of the planned course ({last_label})**, counting all the time elapsed since that course.
+- The planned course ({last_label}) is always counted at 100%.
+
+{example_note}
+
+**Published recovery values for {selection}**
+            """
+        )
+        organ_recovery = recovery_references.get(selection)
+        if organ_recovery is None:
+            st.markdown(RECOVERY_NO_CONSENSUS)
+        else:
+            for ref in organ_recovery["references"]:
+                points = ", ".join(f"{pct}% at {m} months" for m, pct in ref["points"])
+                st.markdown(
+                    f"**{ref['label']}** ({ref['evidence']})  \n"
+                    f"{points}  \n*{ref['source']}*"
+                )
+            st.caption(organ_recovery["note"])
+            st.caption(
+                "These values are not applied automatically. They are not a "
+                "consensus and must be adapted to the patient (dose of the "
+                "previous course, volume, chemotherapy)."
+            )
+
+
+def render_course(index: int, title: str, short: str, recovery=None):
+    """Columna de un curso: dosis, fracciones, recuperación, LQL opcional y métricas.
+
+    recovery: función que dibuja el campo de recuperación (cursos previos) o None.
+    """
     st.subheader(title)
     default_dose, default_frac = COURSE_DEFAULTS.get(index, EXTRA_COURSE_DEFAULT)
     # Valores por defecto en session_state (sin `value=`) para poder cargar casos
@@ -390,6 +397,9 @@ def render_course(index: int, title: str, short: str):
                                  key=_course_key(index, "dose"))
     fractions = st.number_input(f"Number of Fractions {short}", min_value=1,
                                 key=_course_key(index, "frac"))
+    recovery_percentage = recovery() if recovery else None
+    if mode == "Re-irradiation" and recovery is None:
+        st.caption("Planned course: always counted at 100%.")
 
     # --- LOGICA DUAL DE UMBRAL INTELIGENTE ---
     d_check = total_dose / fractions if fractions > 0 else 0
@@ -419,10 +429,12 @@ def render_course(index: int, title: str, short: str):
 
     bed, eqd2, dose_per_frac = biology_calculation(total_dose, fractions, ab, use_lql)
 
-    st.metric(f"Dose per Fraction {short}", f"{dose_per_frac:.2f} Gy")
-    st.metric(f"BED {short}", f"{bed:.2f} Gy")
-    st.metric(f"EQD2 {short}", f"{eqd2:.2f} Gy")
-    st.metric("Alpha/Beta Ratio", f"{ab:.2f}")
+    # Contenedor propio: course_card_styles lo lleva abajo
+    with st.container(key=f"course_results_{index}"):
+        st.metric(f"Dose per Fraction {short}", f"{dose_per_frac:.2f} Gy")
+        st.metric(f"BED {short}", f"{bed:.2f} Gy")
+        st.metric(f"EQD2 {short}", f"{eqd2:.2f} Gy")
+        st.metric("Alpha/Beta Ratio", f"{ab:.2f}")
     if use_lql:
         st.caption("✅ LQL Model Active")
         st.warning(
@@ -434,7 +446,8 @@ def render_course(index: int, title: str, short: str):
 
     return {"index": index, "name": short, "total_dose": total_dose,
             "fractions": fractions, "use_lql": use_lql, "bed": bed, "eqd2": eqd2,
-            "dose_per_fraction": dose_per_frac}
+            "dose_per_fraction": dose_per_frac,
+            "recovery_percentage": recovery_percentage}
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -467,17 +480,27 @@ else:
     ]
 
 st.html(course_card_styles(n_courses))
+# Meses hasta el curso planificado, de los intervalos del informe (si ya existen)
+months_by_course = compute_months_to_planned(
+    [st.session_state.get(f"interval_{i}") for i in range(1, n_courses)]
+) if mode == "Re-irradiation" else []
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
                                                 enumerate(course_titles, start=1)):
     with course_col, st.container(border=True, height="stretch",
                                   key=f"course_card_{index}"):
-        courses.append(render_course(index, title, short))
+        recovery = None
+        if mode == "Re-irradiation" and index < n_courses:
+            recovery = partial(recovery_field, index, n_courses, months_by_course[index - 1])
+        courses.append(render_course(index, title, short, recovery))
 
 # -------------------------------------------------------------------------
 # Re-irradiation Analysis
 # -------------------------------------------------------------------------
 if mode == "Re-irradiation":
+    recovery_percentages = [c["recovery_percentage"] for c in courses[:-1]]
+    inconsistent = recovery_order_issues(recovery_percentages)
+    recovery_notes(n_courses, inconsistent)
 
     st.divider()
     st.subheader("🔁 Cumulative Biological Dose Assessment")
@@ -485,10 +508,8 @@ if mode == "Re-irradiation":
     previous_courses = courses[:-1]
     planned_course = courses[-1]
     # BED efectivo de cada curso previo tras la recuperación indicada por el usuario
-    for course, rec_pct in zip(previous_courses, recovery_percentages):
-        course["recovery_percentage"] = rec_pct
-        course["effective_bed"] = effective_bed(course["bed"], rec_pct)
-    planned_course["recovery_percentage"] = None
+    for course in previous_courses:
+        course["effective_bed"] = effective_bed(course["bed"], course["recovery_percentage"])
     planned_course["effective_bed"] = planned_course["bed"]
 
     if all(rec_pct == 0 for rec_pct in recovery_percentages):

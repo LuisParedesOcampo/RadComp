@@ -45,7 +45,7 @@ def test_three_courses_and_pdf():
     at = _run()
     at.sidebar.selectbox[0].set_value("Spinal Cord").run()
     at.button(key="add_n_courses").click().run()
-    at.sidebar.number_input(key="recovery_1").set_value(25).run()
+    at.number_input(key="recovery_1").set_value(25).run()
     assert not at.exception
     titles = [h.value for h in at.subheader if "Course" in h.value]
     assert titles[-1] == "Planned Radiation Course (RT3)"
@@ -79,7 +79,7 @@ def test_pdf_requires_intervals():
 
 def test_short_interval_warning_with_recovery():
     at = _run()
-    at.sidebar.number_input(key="recovery_1").set_value(30).run()
+    at.number_input(key="recovery_1").set_value(30).run()
     at.number_input(key="interval_1").set_value(3).run()
     assert not at.exception
     assert any("shorter than 6 months" in w.value for w in at.warning)
@@ -122,27 +122,40 @@ def test_volume_limit_caption_in_comparison():
 def test_published_recovery_shown_for_spinal_cord():
     at = _run()
     at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    assert any("Enter the time intervals" in c.value for c in at.sidebar.caption)
+    assert any("Enter the time intervals" in c.value for c in at.main.caption)
     at.number_input(key="interval_1").set_value(14).run()
     assert not at.exception
     assert any("Published values for 14 months" in c.value and "**50%**" in c.value
-               and "**76%**" in c.value for c in at.sidebar.caption)
+               and "**76%**" in c.value for c in at.main.caption)
     # No se rellena automáticamente
-    assert at.sidebar.number_input(key="recovery_1").value == 0
+    assert at.number_input(key="recovery_1").value == 0
 
 
 def test_no_suggestion_without_consensus():
     at = _run()
     at.sidebar.selectbox[0].set_value("Rectum").run()
-    assert not any("Published values for" in c.value for c in at.sidebar.caption)
-    assert any("No published consensus" in m.value for m in at.sidebar.markdown)
+    assert not any("Published values for" in c.value for c in at.main.caption)
+    assert any("No published consensus" in m.value for m in at.main.markdown)
+
+
+def test_recovery_only_in_previous_courses():
+    at = _run()
+    at.button(key="add_n_courses").click().run()
+    assert not at.exception
+    keys = [n.key for n in at.main.number_input if (n.key or "").startswith("recovery_")]
+    assert keys == ["recovery_1", "recovery_2"]
+    at.number_input(key="recovery_2").set_value(40).run()
+    assert any("RT2 > RT1" in w.value for w in at.main.warning)
+    at.sidebar.radio[0].set_value("Standard Comparison").run()
+    assert not at.exception
+    assert not any((n.key or "").startswith("recovery_") for n in at.number_input)
 
 
 def test_constraint_caution_with_recovery():
     at = _run()
     at.sidebar.selectbox[0].set_value("Spinal Cord").run()
     assert not any("without a recovery discount" in c.value for c in at.main.caption)
-    at.sidebar.number_input(key="recovery_1").set_value(25).run()
+    at.number_input(key="recovery_1").set_value(25).run()
     assert any("without a recovery discount" in c.value for c in at.main.caption)
 
 
