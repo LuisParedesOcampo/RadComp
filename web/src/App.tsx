@@ -1,19 +1,22 @@
-import type { ComponentChildren } from "preact";
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, type Analysis, type CaseInput } from "./analysis";
-import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm } from "./case-io";
+import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, suggestedLimit, type Analysis, type CaseInput } from "./analysis";
+import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
   constraints, organs, RECOVERY_CONSTRAINT_CAUTION, RECOVERY_NO_CONSENSUS, recoveryReferences,
   reirradiationTypes,
 } from "./clinical";
-import { COURSE_COLORS, DONATION_URL, REPOSITORY_URL, STREAMLIT_URL } from "./config";
+import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
+import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
+import { COURSE_COLORS, DONATION_URL, REPOSITORY_URL } from "./config";
 import { fixed, parseNumber } from "./format";
 import { buildReport } from "./report";
 
 const firstOrgan = Object.keys(organs)[0];
 
 const initialForm: CaseForm = {
+  mode: "Re-irradiation",
+  schedules: [{ dose: "45", fractions: "25", lql: false }, { dose: "30", fractions: "10", lql: false }],
   organ: firstOrgan,
   ab: String(organs[firstOrgan].ab),
   type: Object.keys(reirradiationTypes)[0],
@@ -28,9 +31,6 @@ const initialForm: CaseForm = {
   notes: "",
 };
 
-const readAb = (text: string) => parseNumber(text, { min: 0.5, max: 20 });
-const readDose = (text: string) => parseNumber(text, { min: 0 });
-const readFractions = (text: string) => parseNumber(text, { min: 1, integer: true });
 const readRecovery = (text: string) => parseNumber(text, { min: 0, max: 100, integer: true });
 const readMonths = (text: string) =>
   text.trim() === "" ? { value: null, error: null } : parseNumber(text, { min: 0, integer: true });
@@ -52,26 +52,6 @@ function readForm(form: CaseForm): CaseInput | null {
     courses: courses.map((c) => ({ ...c, totalDose: c.totalDose!, fractions: c.fractions! })),
     intervals: form.intervals.map((text) => readMonths(text).value),
   };
-}
-
-function Field(props: {
-  id: string; label: string; value: string; unit?: string; error?: string | null;
-  text?: boolean; onChange: (value: string) => void; children?: ComponentChildren;
-}) {
-  const { id, label, value, unit, error, text, onChange, children } = props;
-  return (
-    <div class="field">
-      <label for={id}>{label}</label>
-      <div class={`input ${error ? "invalid" : ""}`}>
-        <input id={id} value={value} type="text" inputMode={text ? "text" : "decimal"}
-          autocomplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
-          onInput={(e) => onChange(e.currentTarget.value)} />
-        {unit && <span>{unit}</span>}
-      </div>
-      {error && <p class="error" id={`${id}-error`}>{error}</p>}
-      {children}
-    </div>
-  );
 }
 
 const VERDICT = {
@@ -164,6 +144,9 @@ export function App() {
   const replaceAt = (list: string[], index: number, value: string) =>
     list.map((old, i) => (i === index ? value : old));
 
+  const comparing = form.mode === "Standard Comparison";
+  const comparison = useMemo(() => readSchedules(form), [form]);
+
   const count = form.courses.length;
   const last = `RT${count}`;
   const organ = organs[form.organ];
@@ -191,9 +174,12 @@ export function App() {
   }));
 
   const intervalsValid = form.intervals.every((text) => readMonths(text).error === null);
+  const canSave = comparing ? comparison !== null : analysis !== null && intervalsValid;
   const save = () => {
-    const applied = form.courses.map((c, i) => ({ ...c, lql: analysis!.courses[i].useLql }));
-    const text = buildCase({ ...form, courses: applied });
+    // Saved as applied: LQL ticked for a dose that no longer needs it is not kept
+    const text = buildCase(comparing
+      ? { ...form, schedules: form.schedules.map((c, i) => ({ ...c, lql: comparison![i].useLql })) }
+      : { ...form, courses: form.courses.map((c, i) => ({ ...c, lql: analysis!.courses[i].useLql })) });
     download(new Blob([text], { type: "application/json" }), `radcomp_case_${fileName(form.caseId, "report")}.json`);
   };
   const intervalsComplete = input !== null && input.intervals.every((m) => m !== null);
@@ -216,7 +202,8 @@ export function App() {
     input.value = "";
     if (!chosen) return;
     try {
-      setForm(parseCase(await chosen.text()));
+      const loaded = parseCase(await chosen.text());
+      update(loaded);
       setMessage({ error: false, text: `Case loaded from ${chosen.name}.` });
     } catch (error) {
       if (!(error instanceof CaseError)) throw error;
@@ -228,10 +215,10 @@ export function App() {
     <>
       <header>
         <h1>RadComp</h1>
-        <p>Re-irradiation analysis <span class="tag">Prototype</span></p>
+        <p>BED, EQD2 and re-irradiation <span class="tag">Prototype</span></p>
         <nav>
           <button type="button" onClick={() => file.current!.click()}>Load case</button>
-          <button type="button" onClick={save} disabled={!analysis || !intervalsValid}>Save case</button>
+          <button type="button" onClick={save} disabled={!canSave}>Save case</button>
           {DONATION_URL && <a class="button" href={DONATION_URL} target="_blank" rel="noopener">Support RadComp</a>}
           <input ref={file} id="case-file" type="file" accept=".json,application/json" hidden
             aria-label="Case file" onChange={(e) => load(e.currentTarget)} />
@@ -244,14 +231,23 @@ export function App() {
       )}
 
       <main>
-        <section class="setup" aria-label="Organ and classification">
+        <section class="setup" aria-label="Settings">
+          <fieldset class="modes">
+            <legend>Calculation mode</legend>
+            {(["Re-irradiation", "Standard Comparison"] as Mode[]).map((mode) => (
+              <label key={mode}>
+                <input type="radio" name="mode" checked={form.mode === mode} onChange={() => update({ mode })} />
+                {mode}
+              </label>
+            ))}
+          </fieldset>
           <div class="field">
             <label for="organ">Organ or tissue</label>
             <select id="organ" value={form.organ} onChange={(e) => chooseOrgan(e.currentTarget.value)}>
               {Object.keys(organs).map((name) => <option key={name}>{name}</option>)}
             </select>
             <p class="hint">
-              {constraint
+              {comparing ? suggestedLimit(organ) : constraint
                 ? `Cumulative limit: ${constraint.metric} ≤ ${constraint.eqd2} Gy EQD2 (α/β = ${constraint.ab} Gy)`
                 : "No re-irradiation-specific cumulative limit available."}
             </p>
@@ -259,6 +255,7 @@ export function App() {
           <Field id="ab" label="α/β ratio" unit="Gy" value={form.ab} error={ab.error} onChange={(v) => update({ ab: v })}>
             <p class="hint">{ab.value === organ.ab ? `Source: ${organ.source.trim()}` : `Custom value. Reference: ${organ.ab} Gy`}</p>
           </Field>
+          {!comparing && <>
           <div class="field">
             <label for="type">ESTRO-EORTC classification</label>
             <select id="type" value={form.type} onChange={(e) => update({ type: e.currentTarget.value })}>
@@ -273,8 +270,15 @@ export function App() {
             ))}
             <p class="hint">Source: Andratschke et al., Lancet Oncol 2022;23:e469-e478.</p>
           </details>
+          </>}
         </section>
 
+        {comparing ? (
+          <>
+            <ComparisonCards form={form} results={comparison} update={update} />
+            <ComparisonResults results={comparison} />
+          </>
+        ) : <>
         <section class="courses" aria-label="Radiation courses">
           <div class="heading">
             <h2>Dose to the organ at risk</h2>
@@ -324,25 +328,12 @@ export function App() {
                     </Field>
                   )}
                   {offered && (
-                    <div class="lql">
-                      <label>
-                        <input type="checkbox" id={`lql-${i + 1}`} checked={c.lql}
-                          onChange={(e) => updateCourse(i, { lql: e.currentTarget.checked })} />
-                        Use LQL (Astrahan 2008)
-                      </label>
-                      <p class="hint">
-                        {onlyConstraint
-                          ? `Dose per fraction exceeds dT = ${fixed(dt, 1)} Gy for the α/β of the limit (${constraint!.ab} Gy). LQL applies to the comparison and dose budget only.`
-                          : `Dose per fraction exceeds the LQ validity threshold, dT = ${fixed(dt, 1)} Gy.`}
-                        {c.lql && " LQL gives lower BED and EQD2 than LQ. Do not escalate dose based on this reduction alone."}
-                      </p>
-                    </div>
+                    <LqlOption id={`lql-${i + 1}`} checked={c.lql} onChange={(lql) => updateCourse(i, { lql })}
+                      reason={onlyConstraint
+                        ? `Dose per fraction exceeds dT = ${fixed(dt, 1)} Gy for the α/β of the limit (${constraint!.ab} Gy). LQL applies to the comparison and dose budget only.`
+                        : thresholdReason(dt)} />
                   )}
-                  <dl>
-                    <div><dt>Dose per fraction</dt><dd>{result ? `${fixed(result.dosePerFraction)} Gy` : "–"}</dd></div>
-                    <div><dt>BED</dt><dd>{result ? `${fixed(result.bed)} Gy` : "–"}</dd></div>
-                    <div class="main"><dt>EQD2</dt><dd>{result ? `${fixed(result.eqd2)} Gy` : "–"}</dd></div>
-                  </dl>
+                  <Results result={result} />
                 </article>
               );
             })}
@@ -484,11 +475,8 @@ export function App() {
               </p>
             )}
           </div>
-          <p class="hint">
-            Standard Comparison is not in this prototype yet. It is available in
-            the <a href={STREAMLIT_URL} target="_blank" rel="noopener">Streamlit version of RadComp</a>.
-          </p>
         </section>
+        </>}
       </main>
 
       <footer>

@@ -8,12 +8,19 @@ import { parseNumber } from "./format";
 export const MIN_COURSES = 2;
 export const MAX_COURSES = 6;
 
+export type Mode = "Re-irradiation" | "Standard Comparison";
+
+export interface ScheduleForm { dose: string; fractions: string; lql: boolean }
+
 /** Form contents. Numbers are kept as typed until they are read. */
 export interface CaseForm {
+  mode: Mode;
+  /** Schedules of Standard Comparison, kept apart from the courses. */
+  schedules: ScheduleForm[];
   organ: string;
   ab: string;
   type: string;
-  courses: { dose: string; fractions: string; lql: boolean; technique: string }[];
+  courses: (ScheduleForm & { technique: string })[];
   /** One per previous course. */
   recovery: string[];
   /** Months between consecutive courses; empty if not known. */
@@ -32,16 +39,17 @@ const read = (text: string) => parseNumber(text).value;
 /** `lql` must say whether LQL is applied, not only ticked. */
 export function buildCase(form: CaseForm, now = new Date()): string {
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return JSON.stringify({
+  const common = {
     format: "radcomp-case",
     version: 1,
     saved_at: local.toISOString().slice(0, 19),
-    mode: "Re-irradiation",
+    mode: form.mode,
     organ: form.organ,
     alpha_beta: read(form.ab),
-    courses: form.courses.map((c) => ({
-      total_dose: read(c.dose), fractions: read(c.fractions), lql: c.lql, technique: c.technique,
-    })),
+  };
+  const course = (c: ScheduleForm) => ({ total_dose: read(c.dose), fractions: read(c.fractions), lql: c.lql });
+  const content = form.mode === "Standard Comparison" ? { courses: form.schedules.map(course) } : {
+    courses: form.courses.map((c) => ({ ...course(c), technique: c.technique })),
     recovery_percentages: form.recovery.map(read),
     reirradiation_type: form.type,
     report: {
@@ -50,11 +58,12 @@ export function buildCase(form: CaseForm, now = new Date()): string {
       dose_metric: form.metric,
       notes: form.notes,
     },
-  }, null, 2);
+  };
+  return JSON.stringify({ ...common, ...content }, null, 2);
 }
 
-/** Reads a case file. Throws a CaseError with every problem found. */
-export function parseCase(raw: string): CaseForm {
+/** Reads a case file: the fields of its mode. Throws a CaseError with every problem found. */
+export function parseCase(raw: string): Partial<CaseForm> {
   let data: any;
   try {
     data = JSON.parse(raw);
@@ -63,10 +72,9 @@ export function parseCase(raw: string): CaseForm {
   }
   if (data?.format !== "radcomp-case") throw new CaseError("The file is not a RadComp case.");
   if (data.version !== 1) throw new CaseError(`Unsupported case version: ${data.version}.`);
-  if (data.mode === "Standard Comparison") {
-    throw new CaseError("This is a Standard Comparison case. This prototype only opens re-irradiation cases.");
+  if (data.mode !== "Re-irradiation" && data.mode !== "Standard Comparison") {
+    throw new CaseError(`Unknown calculation mode: ${data.mode}.`);
   }
-  if (data.mode !== "Re-irradiation") throw new CaseError(`Unknown calculation mode: ${data.mode}.`);
   if (!Object.hasOwn(organs, data.organ)) throw new CaseError(`Unknown organ or tissue: ${data.organ}.`);
   const list = data.courses;
   if (!Array.isArray(list) || list.length < MIN_COURSES || list.length > MAX_COURSES) {
@@ -92,16 +100,24 @@ export function parseCase(raw: string): CaseForm {
     return [];
   };
 
+  const common = { mode: data.mode, organ: data.organ, ab: number(data.alpha_beta, "Alpha/beta", 0.5, 20) };
+  const schedules = list.map((c: any, i: number): ScheduleForm => ({
+    dose: number(c?.total_dose, `Course ${i + 1} total dose`, 0),
+    fractions: number(c?.fractions, `Course ${i + 1} fractions`, 1, Infinity, true),
+    lql: Boolean(c?.lql),
+  }));
+  if (data.mode === "Standard Comparison") {
+    if (errors.length) throw new CaseError(errors.join(" "));
+    return { ...common, schedules };
+  }
+
   const report = data.report ?? {};
-  const form: CaseForm = {
-    organ: data.organ,
-    ab: number(data.alpha_beta, "Alpha/beta", 0.5, 20),
+  const form = {
+    ...common,
     type: data.reirradiation_type,
-    courses: list.map((c: any, i: number) => ({
-      dose: number(c?.total_dose, `Course ${i + 1} total dose`, 0),
-      fractions: number(c?.fractions, `Course ${i + 1} fractions`, 1, Infinity, true),
-      lql: Boolean(c?.lql),
-      technique: text(c?.technique, `Course ${i + 1} technique`),
+    courses: schedules.map((c, i) => ({
+      ...c,
+      technique: text(list[i]?.technique, `Course ${i + 1} technique`),
     })),
     recovery: values(data.recovery_percentages, "recovery_percentages")
       .map((v, i) => number(v, `Recovery of RT${i + 1}`, 0, 100, true)),

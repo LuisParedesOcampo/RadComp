@@ -192,37 +192,83 @@ def session_state(case):
     return state
 
 
-def run_app(case):
-    """Runs the real Streamlit app with a case and collects what it displays."""
+def comparison_inputs():
+    rng = Rng(11)
+    inputs = []
+    for organ, data in cd.clinical_data.items():
+        for ab in (data["ab"], rng.between(0.5, 12, 1)):
+            schedules = [{k: c[k] for k in ("total_dose", "fractions", "use_lql")}
+                         for c in random_courses(rng, 70)]
+            inputs.append({"organ": organ, "ab": ab, "schedules": schedules})
+    return inputs
+
+
+def comparison_state(case):
+    state = {"mode": "Standard Comparison", "organ": case["organ"],
+             f"ab_{case['organ']}": case["ab"], "n_schedules": len(case["schedules"])}
+    for i, schedule in enumerate(case["schedules"], start=1):
+        suffix = {1: "a", 2: "b"}.get(i, str(i))
+        state[f"dose_{suffix}"] = float(schedule["total_dose"])
+        state[f"frac_{suffix}"] = schedule["fractions"]
+        state[f"lql_{suffix}"] = schedule["use_lql"]
+    return state
+
+
+def open_app(state):
+    """Runs the real Streamlit app with the given values."""
     logging.disable(logging.WARNING)
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(ROOT / "main.py"), default_timeout=60)
     at.secrets["GOOGLE_ANALYTICS_ID"] = ""
-    state = session_state(case)
     for key, value in state.items():
         at.session_state[key] = value
+    at.run()
+    if at.exception:
+        raise RuntimeError(f"{state}: {at.exception}")
+    return at
+
+
+def displayed_metrics(at):
+    return [[m.label, m.value, m.delta] for m in at.metric]
+
+
+def offered_lql(at, count):
+    return [i for i in range(1, count + 1)
+            if any(c.key == f"lql_{ {1: 'a', 2: 'b'}.get(i, i)}" for c in at.checkbox)]
+
+
+def run_comparison(case):
+    """What the app displays in Standard Comparison mode."""
+    at = open_app(comparison_state(case))
+    return {
+        "input": case,
+        "metrics": displayed_metrics(at),
+        "lqlOffered": offered_lql(at, len(case["schedules"])),
+        "limit": next(c.value for c in at.sidebar.caption if "uggested" in c.value),
+    }
+
+
+def run_app(case):
+    """What the app displays in Re-irradiation mode, and the texts of its PDF report."""
     # The app calls this function with the values on screen when the PDF is available
     reports = []
     build = pdf_report.build_reirradiation_pdf
     pdf_report.build_reirradiation_pdf = lambda data: reports.append(data) or b"%PDF"
     try:
-        at.run()
+        at = open_app(session_state(case))
     finally:
         pdf_report.build_reirradiation_pdf = build
-    if at.exception:
-        raise RuntimeError(f"{case}: {at.exception}")
     warnings = [w.value for w in at.warning]
     boxes = [e.value for e in [*at.success, *at.warning, *at.error]]
     return {
         "input": case,
-        "metrics": [[m.label, m.value, m.delta] for m in at.metric],
+        "metrics": displayed_metrics(at),
         "formula": next(m.value for m in at.markdown if m.value.startswith("**How the cumulative")),
         "class": next((VERDICTS[b] for b in boxes if b in VERDICTS), None),
         "budgetExhausted": any("No dose budget left" in e.value for e in at.error),
         "budgetRows": [list(row) for row in at.dataframe[0].value.values.tolist()]
         if at.dataframe else [],
-        "lqlOffered": [i for i in range(1, len(case["courses"]) + 1)
-                       if any(c.key == f"lql_{ {1: 'a', 2: 'b'}.get(i, i)}" for c in at.checkbox)],
+        "lqlOffered": offered_lql(at, len(case["courses"])),
         "orderWarning": any("Recovery of a more recent course" in w for w in warnings),
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
@@ -234,15 +280,20 @@ def run_app(case):
 
 def app():
     inputs = add_report_fields(app_inputs())
-    # AppTest replaces __main__, so the workers need run_app from an importable module
-    from export_reference import run_app as worker
+    # AppTest replaces __main__, so the workers need functions from an importable module
+    import export_reference as worker
     with ProcessPoolExecutor(mp_context=multiprocessing.get_context("spawn")) as pool:
-        results = list(pool.map(worker, inputs, chunksize=8))
+        results = list(pool.map(worker.run_app, inputs, chunksize=8))
+        comparisons = list(pool.map(worker.run_comparison, comparison_inputs(), chunksize=8))
     state = session_state(inputs[1]) | {"case_id": "case-01", "clinical_notes": "Año ≥ 1",
                                         "technique_1": "VMAT"}
     saved = json.loads(build_case(state, "Re-irradiation", "Spinal Cord", 2))
     saved["saved_at"] = "2026-12-24T12:00:00"
-    return {"cases": results, "savedCase": saved}
+    first = comparison_inputs()[0]
+    saved_comparison = json.loads(build_case(comparison_state(first), "Standard Comparison",
+                                             first["organ"], len(first["schedules"])))
+    return {"cases": results, "comparisons": comparisons,
+            "savedCase": saved, "savedComparison": saved_comparison | {"saved_at": saved["saved_at"]}}
 
 
 def main():
