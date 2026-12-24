@@ -488,8 +488,8 @@ export function App() {
           consequences arising from the use of this software.
         </p>
         <p>
-          All calculations run in your browser. The cases you enter are not sent or stored anywhere. Developed by Luis
-          Fernando Paredes, clinical medical physicist. <a href={REPOSITORY_URL} target="_blank" rel="noopener">Source code</a>
+          All calculations run in your browser. The cases you enter are not sent or stored anywhere. Visits are counted
+          with Google Analytics. Developed by Luis Fernando Paredes, clinical medical physicist. <a href={REPOSITORY_URL} target="_blank" rel="noopener">Source code</a>
         </p>
       </footer>
     </>
