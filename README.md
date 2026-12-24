@@ -137,7 +137,7 @@ RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, th
 
 ## 🌐 Web Version (prototype)
 
-`web/` holds a prototype of Re-irradiation mode as a static web app (TypeScript, Preact, Vite). It runs entirely in the browser, so it needs no server and never goes to sleep. It opens and saves the same JSON case files as the Streamlit app. The PDF report and Standard Comparison are not included yet. The Streamlit app remains the reference version. See [web/README.md](web/README.md).
+`web/` holds a prototype of Re-irradiation mode as a static web app (TypeScript, Preact, Vite). It runs entirely in the browser, so it needs no server and never goes to sleep. It opens and saves the same JSON case files as the Streamlit app. It also creates the PDF report. Standard Comparison is not included yet. The Streamlit app remains the reference version. See [web/README.md](web/README.md).
 
 ## 🧪 Clinical Validation
 Reliability is our priority. RadComp's calculation engine has been validated using test vectors compared against reference clinical cases:

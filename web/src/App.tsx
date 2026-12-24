@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, type Analysis } from "./analysis";
+import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm } from "./case-io";
 import { Chart } from "./Chart";
 import {
@@ -9,6 +9,7 @@ import {
 } from "./clinical";
 import { COURSE_COLORS, DONATION_URL, REPOSITORY_URL, STREAMLIT_URL } from "./config";
 import { fixed, parseNumber } from "./format";
+import { buildReport } from "./report";
 
 const firstOrgan = Object.keys(organs)[0];
 
@@ -34,8 +35,8 @@ const readRecovery = (text: string) => parseNumber(text, { min: 0, max: 100, int
 const readMonths = (text: string) =>
   text.trim() === "" ? { value: null, error: null } : parseNumber(text, { min: 0, integer: true });
 
-/** Results for the form, or null while any value is missing or invalid. */
-function analyzeForm(form: CaseForm): Analysis | null {
+/** Values of the form, or null while any of them is missing or invalid. */
+function readForm(form: CaseForm): CaseInput | null {
   const ab = readAb(form.ab).value;
   const courses = form.courses.map((c, i) => ({
     totalDose: readDose(c.dose).value,
@@ -46,11 +47,11 @@ function analyzeForm(form: CaseForm): Analysis | null {
   const valid = ab !== null && courses.every((c, i) => c.totalDose !== null && c.fractions !== null &&
     (c.recovery !== null || i === courses.length - 1));
   if (!valid) return null;
-  return analyze({
+  return {
     organ: form.organ, ab, type: form.type,
     courses: courses.map((c) => ({ ...c, totalDose: c.totalDose!, fractions: c.fractions! })),
     intervals: form.intervals.map((text) => readMonths(text).value),
-  });
+  };
 }
 
 function Field(props: {
@@ -128,6 +129,19 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
   );
 }
 
+function fileName(caseId: string, fallback: string): string {
+  return caseId.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || fallback;
+}
+
+function download(content: Blob, name: string) {
+  const url = URL.createObjectURL(content);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 function courseTitle(index: number, count: number): string {
   if (index === count - 1) return "Planned course";
   return index === 0 ? "Previous course" : "Previous re-irradiation";
@@ -141,7 +155,8 @@ export function App() {
   const [form, setForm] = useState<CaseForm>(initialForm);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const analysis = useMemo(() => analyzeForm(form), [form]);
+  const input = useMemo(() => readForm(form), [form]);
+  const analysis = useMemo(() => input && analyze(input), [input]);
 
   const update = (patch: Partial<CaseForm>) => setForm((f) => ({ ...f, ...patch }));
   const updateCourse = (index: number, patch: Partial<CaseForm["courses"][number]>) =>
@@ -178,12 +193,23 @@ export function App() {
   const intervalsValid = form.intervals.every((text) => readMonths(text).error === null);
   const save = () => {
     const applied = form.courses.map((c, i) => ({ ...c, lql: analysis!.courses[i].useLql }));
-    const url = URL.createObjectURL(new Blob([buildCase({ ...form, courses: applied })], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `radcomp_case_${form.caseId.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "report"}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const text = buildCase({ ...form, courses: applied });
+    download(new Blob([text], { type: "application/json" }), `radcomp_case_${fileName(form.caseId, "report")}.json`);
+  };
+  const intervalsComplete = input !== null && input.intervals.every((m) => m !== null);
+  const downloadPdf = async () => {
+    const blocks = buildReport({
+      input: input!, analysis: analysis!, caseId: form.caseId, metric: form.metric,
+      techniques: form.courses.map((c) => c.technique), notes: form.notes,
+    });
+    try {
+      const { renderReport } = await import("./pdf");
+      download(renderReport(blocks).output("blob"), `radcomp_reirradiation_${fileName(form.caseId, "report")}.pdf`);
+    } catch (error) {
+      console.error(error);
+      setMessage({ error: true, text: "The PDF could not be created. Check your connection, reload the page and try again." });
+      scrollTo({ top: 0 });
+    }
   };
   const load = async (input: HTMLInputElement) => {
     const chosen = input.files?.[0];
@@ -290,7 +316,7 @@ export function App() {
                       {references && (
                         <p class="hint">
                           {months === null
-                            ? "Enter the intervals in Case details to see published values."
+                            ? "Enter the intervals in the report section to see published values."
                             : `Published for ${plural(months, "month")} (reference only): ` + publishedForInterval(form.organ, months)
                               .map((p) => `${p.label} ${p.percentage === null ? "no value" : `${p.percentage}%`}`).join("; ") + "."}
                         </p>
@@ -426,11 +452,11 @@ export function App() {
           </section>
         )}
 
-        <section aria-label="Case details">
-          <h2>Case details</h2>
+        <section aria-label="Report">
+          <h2>Re-irradiation report (ReCOG)</h2>
           <p class="hint">
-            Documentation only, saved with the case. These fields do not change the calculation. Do not enter patient
-            names or other identifiers.
+            For documentation only: these fields appear in the PDF and are saved with the case, but do not change the
+            calculation. Do not enter patient names or other identifiers.
           </p>
           <div class="grid">
             <Field id="case-id" text label="Case identifier (anonymized)" value={form.caseId} onChange={(v) => update({ caseId: v })} />
@@ -449,9 +475,18 @@ export function App() {
               <textarea id="notes" rows={3} value={form.notes} onInput={(e) => update({ notes: e.currentTarget.value })} />
             </div>
           </div>
-          <p>
-            The PDF report and the Standard Comparison mode are not in this prototype yet. Save the case and load it
-            in the <a href={STREAMLIT_URL} target="_blank" rel="noopener">current RadComp app</a> to use them.
+          <div class="report">
+            <button type="button" class="primary" onClick={downloadPdf} disabled={!intervalsComplete}>Download PDF report</button>
+            {!intervalsComplete && (
+              <p class="hint">
+                {analysis ? "Enter all the intervals between courses, in months, to create the PDF."
+                  : "Correct the fields marked in the form to create the PDF."}
+              </p>
+            )}
+          </div>
+          <p class="hint">
+            Standard Comparison is not in this prototype yet. It is available in
+            the <a href={STREAMLIT_URL} target="_blank" rel="noopener">Streamlit version of RadComp</a>.
           </p>
         </section>
       </main>

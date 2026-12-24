@@ -3,7 +3,8 @@ Exports what the web app takes from the Python version of RadComp:
 
 - src/data/clinical-data.json   organs, constraints and texts, from clinical_data.py
 - tests/fixtures/radcalc.json   results of the calculation core (radcalc.py)
-- tests/fixtures/app.json       values displayed by the Streamlit app (main.py)
+- tests/fixtures/app.json       values displayed by the Streamlit app (main.py) and
+                                the texts of its PDF report (pdf_report.py)
 
 The web tests compare the TypeScript results with these files.
 
@@ -23,6 +24,7 @@ ROOT = WEB.parent
 sys.path.insert(0, str(ROOT))
 
 import clinical_data as cd  # noqa: E402
+import pdf_report  # noqa: E402
 import radcalc as rc  # noqa: E402
 from case_io import build_case  # noqa: E402
 
@@ -134,6 +136,41 @@ def app_inputs():
     return inputs
 
 
+def add_report_fields(inputs):
+    for i, case in enumerate(inputs):
+        case["case_id"] = f"case-{i:03}" if i % 4 else ""
+        case["notes"] = ["", "Recovery of 25% agreed.\nReviewed.", "Año ≥ 1, α/β “late” – ok"][i % 3]
+        case["techniques"] = [["", "VMAT", "SBRT"][(i + k) % 3] for k in range(len(case["courses"]))]
+        case["metric"] = "D2cc" if i % 5 == 0 else ""
+    return inputs
+
+
+def record_report(data):
+    """Texts of the PDF report, in order: titles, paragraphs and table cells."""
+    from fpdf.table import Row
+    texts = []
+    original = pdf_report._section, pdf_report._paragraph, Row.cell
+
+    def section(pdf, title):
+        texts.append(pdf_report._txt(title))
+        original[0](pdf, title)
+
+    def paragraph(pdf, text, *args, **kwargs):
+        texts.append(pdf_report._txt(text))
+        original[1](pdf, text, *args, **kwargs)
+
+    def cell(row, text="", *args, **kwargs):
+        texts.append(text)
+        return original[2](row, text, *args, **kwargs)
+
+    pdf_report._section, pdf_report._paragraph, Row.cell = section, paragraph, cell
+    try:
+        pdf_report.build_reirradiation_pdf(data)
+    finally:
+        pdf_report._section, pdf_report._paragraph, Row.cell = original
+    return texts
+
+
 def session_state(case):
     state = {"organ": case["organ"], f"ab_{case['organ']}": case["ab"],
              "n_courses": len(case["courses"]), "reirradiation_type": case["type"]}
@@ -146,6 +183,12 @@ def session_state(case):
             state[f"recovery_{i}"] = course["recovery_percentage"]
     for i, months in enumerate(case["intervals"], start=1):
         state[f"interval_{i}"] = months
+    for i, technique in enumerate(case.get("techniques", []), start=1):
+        state[f"technique_{i}"] = technique
+    if case.get("metric"):
+        state[f"dose_metric_{case['organ']}"] = case["metric"]
+    state["case_id"] = case.get("case_id", "")
+    state["clinical_notes"] = case.get("notes", "")
     return state
 
 
@@ -158,7 +201,14 @@ def run_app(case):
     state = session_state(case)
     for key, value in state.items():
         at.session_state[key] = value
-    at.run()
+    # The app calls this function with the values on screen when the PDF is available
+    reports = []
+    build = pdf_report.build_reirradiation_pdf
+    pdf_report.build_reirradiation_pdf = lambda data: reports.append(data) or b"%PDF"
+    try:
+        at.run()
+    finally:
+        pdf_report.build_reirradiation_pdf = build
     if at.exception:
         raise RuntimeError(f"{case}: {at.exception}")
     warnings = [w.value for w in at.warning]
@@ -178,11 +228,12 @@ def run_app(case):
                                       if "shorter than 6 months" in w), None),
         "published": [c.value.replace("📖 ", "") for c in at.sidebar.caption
                       if "Published values for" in c.value],
+        "report": record_report(reports[0]) if reports else None,
     }
 
 
 def app():
-    inputs = app_inputs()
+    inputs = add_report_fields(app_inputs())
     # AppTest replaces __main__, so the workers need run_app from an importable module
     from export_reference import run_app as worker
     with ProcessPoolExecutor(mp_context=multiprocessing.get_context("spawn")) as pool:

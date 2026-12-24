@@ -5,14 +5,26 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { analyze, lqlOffered, publishedForInterval, type CaseInput } from "../src/analysis";
-import { buildCase, CaseError, parseCase } from "../src/case-io";
+import { buildCase, CaseError, defaultMetric, parseCase } from "../src/case-io";
 import { constraints } from "../src/clinical";
 import { fixed } from "../src/format";
+import { buildReport, type Block } from "../src/report";
 import { toCourse } from "./helpers";
 
 const load = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const reference = JSON.parse(load("app.json"));
 const gy = (value: number) => `${fixed(value)} Gy`;
+
+/** Texts in the order in which pdf_report.py writes them. */
+function reportTexts(block: Block): string[] {
+  switch (block.kind) {
+    case "section": return [block.title];
+    case "paragraph": return [block.text];
+    case "rows": return block.rows.flat();
+    case "table": return [...block.head, ...block.body.flat()];
+    case "link": return [];
+  }
+}
 
 describe("against the Streamlit app", () => {
   it("has cases for every traffic-light state and every organ", () => {
@@ -63,6 +75,16 @@ describe("against the Streamlit app", () => {
         .map((v) => `${v.label}: ${v.percentage === null ? "no value" : `**${v.percentage}%**`}`).join("; ") + "."];
     });
     expect(published).toEqual(expected.published);
+
+    // The PDF needs every interval, in both versions
+    expect(input.intervals.every((m) => m !== null)).toBe(expected.report !== null);
+    if (expected.report !== null) {
+      const { case_id, metric, techniques, notes } = expected.input;
+      const report = buildReport({
+        input, analysis: result, caseId: case_id, notes, techniques, metric: metric || defaultMetric(input.organ),
+      });
+      expect(report.flatMap(reportTexts)).toEqual(expected.report);
+    }
   });
 });
 

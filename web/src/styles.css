@@ -37,6 +37,8 @@ button, .button {
 button:hover:not(:disabled), .button:hover { background: var(--ink); color: #fff; }
 button:disabled { border-color: var(--line); color: #80858f; cursor: default; }
 button.link { min-height: 0; padding: 0 4px; border: 0; background: none; color: inherit; text-decoration: underline; }
+button.primary:not(:disabled) { background: var(--ink); color: #fff; }
+button.primary:hover:not(:disabled) { background: #3a3f4b; }
 :focus-visible { outline: 3px solid #4b78ff; outline-offset: 2px; }
 
 main {
@@ -128,6 +130,8 @@ th:first-child:is([rowspan], [scope]) { text-align: left; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 20px; }
 .wide { grid-column: 1 / -1; }
+
+.report { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; }
 
 footer { padding: 24px var(--gutter) 40px; background: var(--wash); font-size: 14px; }
 footer p { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 10px; }
