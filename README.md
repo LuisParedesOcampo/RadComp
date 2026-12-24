@@ -8,11 +8,14 @@
 
 **RadComp** is a Radiotherapy clinical decision support tool designed to streamline the conversion of physical doses into biologically equivalent doses ($BED$ and $EQD2$) and to perform risk analysis in complex re-irradiation scenarios, including **SBRT/SRS**.
 
-🚀 **Live App Access:** [https://radcomp.streamlit.app/]
+🌐 **Web app:** https://radcomp.reirradiation.workers.dev/ (free, no sign-up, always on)
 
-🌐 **Web version (prototype):** https://radcomp.reirradiation.workers.dev/
+🚀 **Streamlit app:** https://radcomp.streamlit.app/ (may take a moment to wake up after a period without use)
+
+[![RadComp web app: a spinal cord re-irradiation case with its traffic-light verdict](docs/radcomp-web.png)](https://radcomp.reirradiation.workers.dev/)
 
 ## 🆕 What's New (December 2026)
+- **New web app:** RadComp now has its own page, https://radcomp.reirradiation.workers.dev/, with both calculation modes, the PDF report and JSON cases. See [Web App](#-web-app).
 - **Multiple re-irradiations:** up to 6 courses (RT1…RT6), one column per course, with a recovery percentage for each previous course.
 - **Color-coded columns:** each course or schedule has its own color, shared by its column and its chart bars. Green, amber and red are reserved for the re-irradiation traffic light.
 - **Clear recovery notices:** an in-app box explains how recovery is applied (each % refers to its own course, measured at the time of the planned course, not chained), shows the cumulative formula with the actual numbers and warns if a more recent course is given more recovery than an older one.
@@ -30,7 +33,7 @@
   - **Multiple re-irradiations:** add as many courses as needed (RT1, RT2, RT3… up to 6), each shown in its own column; the cumulative BED/EQD2 sums all of them.
   - User-defined, organ-specific biological recovery for each previous course (% of its BED recovered before the planned course).
   - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), with an in-app explanation of each category.
-  - Re-irradiation-specific cumulative EQD2 constraints for 17 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
+  - Re-irradiation-specific cumulative EQD2 constraints for 18 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
   - Automatic recalculation of the cumulative EQD2 with the $\alpha/\beta$ used to derive each constraint.
   - Cumulative dose assessment with dynamic stacked charts, constraint lines and a traffic-light verdict.
   - **Dose budget** for the planned course: remaining EQD2 and the maximum physical dose that keeps the cumulative dose within the constraint.
@@ -129,15 +132,27 @@ All values in the PDF come from the same variables shown in the app. The interva
 
 ### 💾 Save and load a case (JSON)
 
-In the sidebar, **Save / load case (JSON)** downloads the current case (mode, organ, $\alpha/\beta$, courses, LQL, recovery, ESTRO-EORTC classification and report fields) as a JSON file, and loads it back later. The file holds the inputs only; results are recalculated when the case is loaded. Nothing is stored on the server. Use an anonymized case identifier.
+**Save case** and **Load case** in the web app, or **Save / load case (JSON)** in the sidebar of the Streamlit app, let you keep a case. Saving downloads the current case (mode, organ, $\alpha/\beta$, courses, LQL, recovery, ESTRO-EORTC classification and report fields) as a JSON file, which can be loaded later in either app. The file holds the inputs only; results are recalculated when the case is loaded. Nothing is stored on the server. Use an anonymized case identifier.
 
 ### 3D voxel-based analysis
 
 RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, the 3D Slicer extension **[SlicerRadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)** is recommended.
 
-## 🌐 Web Version (prototype)
+## 🌐 Web App
 
-`web/` holds a static web version of RadComp (TypeScript, Preact, Vite). It runs entirely in the browser, so it needs no server and never goes to sleep. It opens and saves the same JSON case files as the Streamlit app. It has both modes and creates the PDF report. The Streamlit app remains the reference version. See [web/README.md](web/README.md).
+**https://radcomp.reirradiation.workers.dev/**
+
+The web app runs entirely in the browser, on a computer or a phone. There is nothing to install, no account to create, and it does not go to sleep.
+
+- **Both modes:** Re-irradiation (2 to 6 courses) and Standard Comparison (2 to 6 schedules), with LQ and LQL.
+- **Same results as the Streamlit app:** automated tests compare the values shown by both in 160 re-irradiation and 56 comparison cases, covering every organ. The data and constraints come from the same `clinical_data.py`.
+- **Constraint references in view:** the source of the constraint is shown next to the verdict, with a link to the paper, and a table lists the constraints and references of all organs.
+- **PDF report (ReCOG)** and **JSON cases** that can be exchanged with the Streamlit app.
+- **EQD2 difference from schedule A** for every schedule in Standard Comparison.
+
+**Privacy:** the cases you enter are not sent or stored anywhere; they stay in your browser unless you save a file. Google Analytics counts visits and does not receive case data.
+
+**For developers:** the code is in `web/` (TypeScript, Preact, Vite) and Cloudflare publishes it on every push to `main`. See [web/README.md](web/README.md).
 
 ## 🧪 Clinical Validation
 Reliability is our priority. RadComp's calculation engine has been validated using test vectors compared against reference clinical cases:
@@ -166,7 +181,7 @@ pip install -r requirements.txt pytest
 python -m pytest
 ```
 
-They also run automatically on GitHub for every pull request.
+The web app has its own tests (`cd web && npm install && npm test`). Both run automatically on GitHub for every pull request.
 
 ## 📁 Project Structure
 
@@ -178,7 +193,7 @@ They also run automatically on GitHub for every pull request.
 | `pdf_report.py` | ReCOG-style PDF report (fpdf2) |
 | `case_io.py` | Save / load of a case as JSON, with validation |
 | `tests/` | Automated tests (pytest) |
-| `web/` | Prototype of the static web version |
+| `web/` | Web app (TypeScript) |
 | `wrangler.jsonc` | Cloudflare settings that publish `web/` |
 | `.github/workflows/tests.yml` | Runs the tests on GitHub for every pull request and push to `main` |
 
@@ -190,16 +205,25 @@ This project is licensed under the **MIT License**. Feel free to use, modify, an
 - **Streamlit** (UI Framework)
 - **Plotly** (Interactive Visualizations)
 - **fpdf2** (PDF report)
-- **pytest** + **GitHub Actions** (automated tests)
+- **TypeScript**, **Preact**, **Vite** and **jsPDF** (web app), published on **Cloudflare Workers**
+- **pytest**, **Vitest** and **GitHub Actions** (automated tests)
 
 ## 🚀 Installation & Local Run
-To run this project locally, clone the repository and install the dependencies:
+To run the Streamlit app locally, clone the repository and install the dependencies:
 
 ```bash
 git clone https://github.com/LuisParedesOcampo/RadComp.git
 cd RadComp
 pip install -r requirements.txt
 streamlit run main.py
+```
+
+To run the web app locally, with Node.js installed:
+
+```bash
+cd web
+npm install
+npm run dev
 ```
 
 ## 📚 Key References

@@ -1,4 +1,6 @@
-# RadComp web (prototype)
+# RadComp web app
+
+https://radcomp.reirradiation.workers.dev/
 
 RadComp as a static web app, with Re-irradiation and Standard Comparison modes: TypeScript, Preact and Vite. All calculations run in the browser. For educational and research use only; not a medical device.
 

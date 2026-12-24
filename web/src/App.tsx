@@ -257,7 +257,7 @@ export function App() {
     <>
       <header>
         <h1>RadComp</h1>
-        <p>BED, EQD2 and re-irradiation <span class="tag">Prototype</span></p>
+        <p>BED, EQD2 and re-irradiation</p>
         <nav>
           <button type="button" onClick={() => file.current!.click()}>Load case</button>
           <button type="button" onClick={save} disabled={!canSave}>Save case</button>
