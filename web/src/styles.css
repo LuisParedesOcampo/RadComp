@@ -28,7 +28,6 @@ header {
   max-width: 1320px; margin: auto; padding: 16px var(--gutter);
 }
 header nav { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-.tag { margin-left: 6px; padding: 2px 8px; border-radius: 4px; background: var(--wash); font-size: 14px; }
 
 button, .button {
   min-height: 44px; padding: 8px 16px; border: 1px solid var(--ink); border-radius: 6px;
