@@ -47,13 +47,14 @@ export function LqlOption(props: {
 export const thresholdReason = (dt: number) =>
   `Dose per fraction exceeds the LQ validity threshold, dT = ${fixed(dt, 1)} Gy.`;
 
-export function Results({ result }: { result?: { dosePerFraction: number; bed: number; eqd2: number } }) {
-  const show = (value?: number) => (value === undefined ? "–" : `${fixed(value)} Gy`);
+export function Results({ result, ab }: { result?: { dosePerFraction: number; bed: number; eqd2: number }; ab: number | null }) {
+  const show = (value?: number | null) => (value == null ? "–" : `${fixed(value)} Gy`);
   return (
     <dl>
       <div><dt>Dose per fraction</dt><dd>{show(result?.dosePerFraction)}</dd></div>
       <div><dt>BED</dt><dd>{show(result?.bed)}</dd></div>
       <div class="main"><dt>EQD2</dt><dd>{show(result?.eqd2)}</dd></div>
+      <div><dt>α/β ratio</dt><dd>{show(ab)}</dd></div>
     </dl>
   );
 }

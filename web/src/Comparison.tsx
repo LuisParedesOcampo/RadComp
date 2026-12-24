@@ -55,7 +55,7 @@ export function ComparisonCards({ form, results, update }: {
                 <LqlOption id={`schedule-lql-${name}`} checked={s.lql} reason={thresholdReason(2 * ab)}
                   onChange={(lql) => change(i, { lql })} />
               )}
-              <Results result={results?.[i]} />
+              <Results result={results?.[i]} ab={ab} />
             </article>
           );
         })}
