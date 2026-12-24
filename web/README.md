@@ -36,3 +36,7 @@ The site is published at https://radcomp.reirradiation.workers.dev/ by the Cloud
 Every push to `main` publishes the site. The donation button appears once `DONATION_URL` is set in `src/config.ts`.
 
 Visits to the published address are counted with Google Analytics (`ANALYTICS_ID` and `ANALYTICS_HOST` in the same file). Previews, forks and local runs are not counted, and nothing entered in the form is sent.
+
+## Security
+
+`public/_headers` sets the security headers. The page can only load code from itself and Google Analytics, and can only connect to them, so adding any other external service requires adding its address there. Everything in `web/` is public once published, including the Analytics measurement ID, which is not a secret. Never put a password or a private key in it.
