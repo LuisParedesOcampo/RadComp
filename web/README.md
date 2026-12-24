@@ -30,6 +30,6 @@ python web/scripts/export_reference.py
 
 ## Deploy on Cloudflare
 
-The site is published by the Cloudflare Worker `radcomp`, connected to this repository. `wrangler.jsonc`, in the repository root, tells Cloudflare how to build `web/` and to serve `web/dist` as static files. The default settings of the Worker's build (**Settings > Build**) are enough: root directory empty, no build command, deploy command `npx wrangler deploy`.
+The site is published by the Cloudflare Worker `radcomp`, connected to this repository. `wrangler.jsonc`, in the repository root, tells Cloudflare how to build `web/` and to serve `web/dist` as static files. The default settings of the Worker's build (**Settings > Build**) are enough: root directory empty (or `web`), no build command, deploy command `npx wrangler deploy`.
 
 Every push to `main` publishes the site. The donation button appears once `DONATION_URL` is set in `src/config.ts`.
