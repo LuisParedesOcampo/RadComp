@@ -113,6 +113,12 @@ function fileName(caseId: string, fallback: string): string {
   return caseId.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || fallback;
 }
 
+/**
+ * The PDF code is a separate file. main.tsx loads it right after the page, because each
+ * new version of the site removes the files of the previous one and tabs stay open for hours.
+ */
+export const loadPdf = () => import("./pdf");
+
 function download(content: Blob, name: string) {
   const url = URL.createObjectURL(content);
   const link = document.createElement("a");
@@ -189,11 +195,11 @@ export function App() {
       techniques: form.courses.map((c) => c.technique), notes: form.notes,
     });
     try {
-      const { renderReport } = await import("./pdf");
+      const { renderReport } = await loadPdf();
       download(renderReport(blocks).output("blob"), `radcomp_reirradiation_${fileName(form.caseId, "report")}.pdf`);
     } catch (error) {
       console.error(error);
-      setMessage({ error: true, text: "The PDF could not be created. Check your connection, reload the page and try again." });
+      setMessage({ error: true, text: "The PDF could not be created. Save the case, reload the page, load the case and try again." });
       scrollTo({ top: 0 });
     }
   };
