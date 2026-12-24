@@ -1,6 +1,12 @@
 /** Page to receive donations (e.g. Ko-fi). While it is empty, no button is shown. */
 export const DONATION_URL = "";
 
+/** Google Analytics measurement ID, the same one as the Streamlit app. Empty: no analytics. */
+export const ANALYTICS_ID = "G-TBM6ZHBEQF";
+
+/** The only address where visits are counted. */
+export const ANALYTICS_HOST = "radcomp.reirradiation.workers.dev";
+
 export const REPOSITORY_URL = "https://github.com/LuisParedesOcampo/RadComp";
 
 /**
