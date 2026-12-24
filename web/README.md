@@ -28,15 +28,8 @@ After changing `radcalc.py`, `clinical_data.py` or `main.py`, run this from the 
 python web/scripts/export_reference.py
 ```
 
-## Deploy on Cloudflare Pages
+## Deploy on Cloudflare
 
-In the Cloudflare dashboard, open **Workers & Pages**, create a **Pages** application, import this Git repository and set:
+The site is published by the Cloudflare Worker `radcomp`, connected to this repository. `wrangler.jsonc`, in the repository root, tells Cloudflare how to build `web/` and to serve `web/dist` as static files. The default settings of the Worker's build (**Settings > Build**) are enough: root directory empty (or `web`), no build command, deploy command `npx wrangler deploy`.
 
-| Setting | Value |
-| :--- | :--- |
-| Production branch | `main` |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory (advanced) | `web` |
-
-Every push to `main` then publishes the site. The donation button appears once `DONATION_URL` is set in `src/config.ts`.
+Every push to `main` publishes the site. The donation button appears once `DONATION_URL` is set in `src/config.ts`.

@@ -1,0 +1,15 @@
+// Cloudflare Workers settings for the web version (static files only, no server code).
+// Cloudflare runs `npx wrangler deploy` on every push to main. The build works with the
+// root directory of the Worker's build settings left empty or set to `web`.
+{
+  "name": "radcomp",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "if [ -d web ]; then cd web; fi && npm ci && npm run build"
+  },
+  "assets": {
+    "directory": "./web/dist"
+  },
+  // Required by `wrangler preview`, which Cloudflare runs on pull requests
+  "previews": {}
+}

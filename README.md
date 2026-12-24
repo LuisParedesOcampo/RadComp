@@ -177,6 +177,7 @@ They also run automatically on GitHub for every pull request.
 | `case_io.py` | Save / load of a case as JSON, with validation |
 | `tests/` | Automated tests (pytest) |
 | `web/` | Prototype of the static web version |
+| `wrangler.jsonc` | Cloudflare settings that publish `web/` |
 | `.github/workflows/tests.yml` | Runs the tests on GitHub for every pull request and push to `main` |
 
 ## ⚖️ License
