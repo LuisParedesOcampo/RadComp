@@ -133,6 +133,10 @@ In the sidebar, **Save / load case (JSON)** downloads the current case (mode, or
 
 RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, the 3D Slicer extension **[SlicerRadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)** is recommended.
 
+## 🌐 Web Version (prototype)
+
+`web/` holds a prototype of Re-irradiation mode as a static web app (TypeScript, Preact, Vite). It runs entirely in the browser, so it needs no server and never goes to sleep. It opens and saves the same JSON case files as the Streamlit app. The PDF report and Standard Comparison are not included yet. The Streamlit app remains the reference version. See [web/README.md](web/README.md).
+
 ## 🧪 Clinical Validation
 Reliability is our priority. RadComp's calculation engine has been validated using test vectors compared against reference clinical cases:
 
@@ -172,6 +176,7 @@ They also run automatically on GitHub for every pull request.
 | `pdf_report.py` | ReCOG-style PDF report (fpdf2) |
 | `case_io.py` | Save / load of a case as JSON, with validation |
 | `tests/` | Automated tests (pytest) |
+| `web/` | Prototype of the static web version |
 | `.github/workflows/tests.yml` | Runs the tests on GitHub for every pull request and push to `main` |
 
 ## ⚖️ License

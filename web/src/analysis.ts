@@ -1,0 +1,111 @@
+/** Everything the re-irradiation screen shows for a case. Port of the logic in main.py. */
+import { constraints, recoveryReferences, reirradiationTypes, type Constraint } from "./clinical";
+import {
+  biologyCalculation, classifyRatio, cumulativeBed, cumulativeEqd2, doseBudget, effectiveBed,
+  eqd2FromBed, monthsToPlanned, publishedRecovery, recoveryOrderIssues,
+  type Biology, type Course, type DoseBudget, type RatioClass,
+} from "./radcalc";
+
+const BUDGET_FRACTIONS = [1, 3, 5, 10, 15, 25];
+
+export interface CaseInput {
+  organ: string;
+  ab: number;
+  type: string;
+  /** Oldest first; the last one is the planned course. */
+  courses: Course[];
+  intervals: (number | null)[];
+}
+
+export interface CourseResult extends Biology, Course {
+  name: string;
+  effectiveBed: number;
+  effectiveEqd2: number;
+}
+
+export interface Comparison {
+  constraint: Constraint;
+  /** Cumulative EQD2 with the α/β of the constraint. */
+  eqd2: number;
+  ratio: number;
+  ratioClass: RatioClass;
+  margin: number;
+  sameAb: boolean;
+  budget: DoseBudget;
+}
+
+export interface Analysis {
+  courses: CourseResult[];
+  bed: number;
+  eqd2: number;
+  comparison: Comparison | null;
+  /** Why there is no comparison with a constraint. */
+  notEvaluated: "category" | "target" | "no-constraint" | null;
+  orderIssues: [number, number][];
+  months: (number | null)[];
+  /** Previous courses with recovery assumed less than 6 months before the planned one. */
+  shortIntervals: { name: string; months: number }[];
+}
+
+/** α/β that decides when LQL is offered: the lower of the organ's and the constraint's. */
+export function lqlAlphaBeta(organ: string, ab: number): number {
+  return Math.min(ab, constraints[organ]?.ab ?? ab);
+}
+
+/** LQL is offered when the dose per fraction exceeds dT = 2·α/β. */
+export function lqlOffered(totalDose: number, fractions: number, organ: string, ab: number): boolean {
+  return totalDose / fractions > 2 * lqlAlphaBeta(organ, ab);
+}
+
+export function publishedForInterval(organ: string, months: number) {
+  return (recoveryReferences[organ]?.references ?? []).map((ref) => ({
+    label: ref.label.split(" (")[0],
+    percentage: publishedRecovery(ref.points, months),
+  }));
+}
+
+export function analyze(input: CaseInput): Analysis {
+  const { organ, ab } = input;
+  const courses = input.courses.map((c, i): CourseResult => {
+    const useLql = c.useLql && lqlOffered(c.totalDose, c.fractions, organ, ab);
+    const biology = biologyCalculation(c.totalDose, c.fractions, ab, useLql);
+    const remaining = effectiveBed(biology.bed, c.recovery);
+    return {
+      ...c, ...biology, useLql, name: `RT${i + 1}`,
+      effectiveBed: remaining, effectiveEqd2: eqd2FromBed(remaining, ab),
+    };
+  });
+  const previous = courses.slice(0, -1);
+  const planned = courses[courses.length - 1];
+  const bed = cumulativeBed(courses, ab);
+  const eqd2 = eqd2FromBed(bed, ab);
+
+  const constraint = constraints[organ];
+  let comparison: Comparison | null = null;
+  let notEvaluated: Analysis["notEvaluated"] = null;
+  if (!reirradiationTypes[input.type].cumulative) {
+    notEvaluated = "category";
+  } else if (!constraint) {
+    notEvaluated = organ.includes("Tumor") ? "target" : "no-constraint";
+  } else {
+    // A constraint derived with another α/β is compared with the sum for that α/β
+    const sameAb = Math.abs(constraint.ab - ab) <= 1e-9;
+    const compared = sameAb ? eqd2 : cumulativeEqd2(courses, constraint.ab);
+    const ratio = compared / constraint.eqd2;
+    const fractions = [...new Set([...BUDGET_FRACTIONS, planned.fractions])].sort((a, b) => a - b);
+    comparison = {
+      constraint, eqd2: compared, ratio, ratioClass: classifyRatio(ratio),
+      margin: compared - constraint.eqd2, sameAb,
+      budget: doseBudget(previous, constraint.eqd2, constraint.ab, fractions, planned.useLql),
+    };
+  }
+
+  const months = monthsToPlanned(input.intervals);
+  const complete = input.intervals.every((m) => m !== null);
+  return {
+    courses, bed, eqd2, comparison, notEvaluated, months,
+    orderIssues: recoveryOrderIssues(previous.map((c) => c.recovery ?? 0)),
+    shortIntervals: !complete ? [] : previous.flatMap((c, i) =>
+      (c.recovery ?? 0) > 0 && months[i]! < 6 ? [{ name: c.name, months: months[i]! }] : []),
+  };
+}
