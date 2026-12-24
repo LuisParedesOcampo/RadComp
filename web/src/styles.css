@@ -153,3 +153,7 @@ footer p { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 10px; }
 }
 .verdict table { background: none; }
 .verdict th, .verdict td { padding-inline: 4px; }
+
+aside .source { margin-top: 12px; }
+.limits { font-size: 15px; }
+.limits :is(th, td) { text-align: left; vertical-align: top; }

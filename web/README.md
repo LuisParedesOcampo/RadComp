@@ -19,6 +19,7 @@ npm run build    # production files in web/dist
 `scripts/export_reference.py` exports data and results from the Python code, and the web tests compare against them:
 
 - `src/data/clinical-data.json`: organs, constraints and texts, taken from `clinical_data.py`. Do not edit it by hand.
+- `src/references.ts`: link to the paper of each limit, written by hand. A test fails if a limit in `clinical_data.py` has no link.
 - `tests/fixtures/radcalc.json`: results of `radcalc.py` (600 BED/EQD2 and 600 maximum-dose calculations, 400 multi-course cases).
 - `tests/fixtures/app.json`: values displayed by the Streamlit app for 160 re-irradiation and 56 comparison cases covering every organ, compared as displayed, and every text of its PDF report.
 
