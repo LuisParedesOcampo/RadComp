@@ -7,6 +7,9 @@ export const ANALYTICS_ID = "G-TBM6ZHBEQF";
 /** The only address where visits are counted. */
 export const ANALYTICS_HOST = "radcomp.reirradiation.workers.dev";
 
+/** Published address. It is also written in index.html, public/robots.txt and public/sitemap.xml. */
+export const SITE_URL = `https://${ANALYTICS_HOST}/`;
+
 /** Sister tool: dose compensation after an unscheduled treatment interruption. */
 export const RADRESUME_URL = "https://radresume.pages.dev/";
 

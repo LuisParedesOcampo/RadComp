@@ -31,6 +31,12 @@ After changing `radcalc.py`, `clinical_data.py` or `main.py`, run this from the 
 python web/scripts/export_reference.py
 ```
 
+## Search engines and AI assistants
+
+The calculator is drawn with JavaScript, which many crawlers do not run. `src/static-page.ts` holds the text they can read (what RadComp does, questions and answers, limits, disclaimer) and `vite.config.ts` writes it into `index.html`. It is also visible to users, below the calculator. The limits come from `clinical-data.json`, so they update by themselves; review the rest of the text when a feature changes.
+
+If the address of the site changes, update `src/config.ts`, `index.html`, `public/robots.txt` and `public/sitemap.xml`. `public/social.png` is the image shown when the link is shared.
+
 ## Deploy on Cloudflare
 
 The site is published at https://radcomp.reirradiation.workers.dev/ by the Cloudflare Worker `radcomp`, connected to this repository. `wrangler.jsonc`, in the repository root, tells Cloudflare how to build `web/` and to serve `web/dist` as static files. The default settings of the Worker's build (**Settings > Build**) are enough: root directory empty (or `web`), no build command, deploy command `npx wrangler deploy`.
