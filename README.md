@@ -138,6 +138,10 @@ All values in the PDF come from the same variables shown in the app. The interva
 
 RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, the 3D Slicer extension **[SlicerRadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)** is recommended.
 
+### Treatment interruptions
+
+For dose compensation after an unscheduled treatment interruption, see the sister tool **[RadResume](https://radresume.pages.dev/)**, based on the RCR guidelines (4th edition, 2019).
+
 ## 🌐 Web App
 
 **https://radcomp.reirradiation.workers.dev/**

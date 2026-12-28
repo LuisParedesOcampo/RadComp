@@ -27,6 +27,8 @@ header {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
   max-width: 1320px; margin: auto; padding: 16px var(--gutter);
 }
+.sister { padding: 4px 12px; border-radius: 6px; background: var(--wash); font-size: 15px; }
+.sister a { font-weight: 550; }
 header nav { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 
 button, .button {
