@@ -8,7 +8,7 @@ import {
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
-import { COURSE_COLORS, DONATION_URL, REPOSITORY_URL } from "./config";
+import { COURSE_COLORS, DONATION_URL, RADRESUME_URL, REPOSITORY_URL } from "./config";
 import { fixed, parseNumber } from "./format";
 import { limitPaper } from "./references";
 import { buildReport } from "./report";
@@ -258,6 +258,9 @@ export function App() {
       <header>
         <h1>RadComp</h1>
         <p>BED, EQD2 and re-irradiation</p>
+        <p class="sister">
+          Treatment interrupted? <a href={RADRESUME_URL} target="_blank" rel="noopener">Open RadResume</a>
+        </p>
         <nav>
           <button type="button" onClick={() => file.current!.click()}>Load case</button>
           <button type="button" onClick={save} disabled={!canSave}>Save case</button>
