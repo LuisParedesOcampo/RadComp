@@ -8,7 +8,7 @@ import {
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
-import { COURSE_COLORS, DONATION_URL, RADRESUME_URL, REPOSITORY_URL } from "./config";
+import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
 import { fixed, parseNumber } from "./format";
 import { limitPaper } from "./references";
 import { buildReport } from "./report";
@@ -533,20 +533,6 @@ export function App() {
         </section>
         </>}
       </main>
-
-      <footer>
-        <p>
-          <b>Educational and research use only.</b> RadComp is not a medical device and has not been cleared by any
-          regulatory body (FDA, CE, etc.) for clinical use. Results must be independently verified by a certified
-          Medical Physicist or Radiation Oncologist before any clinical decision. The user assumes all responsibility
-          for their interpretation and application, and the developers are not liable for damages, clinical errors or
-          consequences arising from the use of this software.
-        </p>
-        <p>
-          All calculations run in your browser. The cases you enter are not sent or stored anywhere. Visits are counted
-          with Google Analytics. Developed by Luis Fernando Paredes, clinical medical physicist. <a href={REPOSITORY_URL} target="_blank" rel="noopener">Source code</a>
-        </p>
-      </footer>
     </>
   );
 }

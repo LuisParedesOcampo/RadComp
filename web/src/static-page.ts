@@ -1,0 +1,107 @@
+/**
+ * Text of the page that does not need JavaScript: search engines that only read the HTML,
+ * and most AI assistants, see nothing of the calculator itself. vite.config.ts writes it into
+ * index.html, with the limits taken from the same data as the calculator.
+ */
+import { MAX_COURSES } from "./case-io";
+import { constraints, organs, reirradiationTypes } from "./clinical";
+import { RADRESUME_URL, REPOSITORY_URL, SITE_URL } from "./config";
+import { limitPaper } from "./references";
+
+const escape = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const link = (url: string, text: string) =>
+  `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>`;
+
+const limitRows = Object.entries(constraints).map(([organ, c]) => {
+  const paper = limitPaper(organ);
+  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(c!.metric)} ≤ ${c!.eqd2} Gy EQD2 (α/β = ${c!.ab} Gy)</td>` +
+    `<td>${paper ? link(paper.url, paper.name) : escape(c!.source)}</td></tr>`;
+}).join("\n");
+
+const withoutLimit = Object.keys(organs).filter((name) => !constraints[name] && !/Tumor|General|NSCLC/.test(name));
+
+const categories = Object.entries(reirradiationTypes)
+  .map(([name, type]) => `<li><b>${escape(name)}.</b> ${escape(type.definition)}</li>`).join("\n");
+
+const questions: [question: string, answer: string][] = [
+  ["How are BED and EQD2 calculated?", `
+    <p>With the linear-quadratic (LQ) model, for a total dose D given in fractions of dose d:</p>
+    <p class="formula">BED = D × (1 + d / (α/β))<br />EQD2 = BED / (1 + 2 / (α/β))</p>
+    <p>For example, 30 Gy in 10 fractions with α/β = 2 Gy is a BED of 75 Gy and an EQD2 of 37.5 Gy.</p>`],
+  ["What changes at high doses per fraction (SBRT and SRS)?", `
+    <p>The LQ model can overestimate the effect of large fractions. Above dT = 2 × α/β, RadComp offers the
+    linear-quadratic-linear (LQL) model, in which BED grows linearly with dose per fraction
+    (${link("https://doi.org/10.1118/1.2969065", "Astrahan, Med Phys 2008")}). The user decides whether to apply it.</p>`],
+  ["How is the cumulative re-irradiation dose calculated?", `
+    <p>RadComp adds the BED received by the organ at risk in each course, from 2 to ${MAX_COURSES} courses, and converts the
+    sum to EQD2. It is a peak-to-peak sum: the maximum doses of all courses are assumed to coincide. It does not replace
+    DVH analysis or voxel-level dose accumulation.</p>
+    <p>The user can enter a percentage of recovery for each previous course. The default is 0%, the most conservative option.</p>`],
+  ["Which cumulative dose limits does it use for re-irradiation?", `
+    <p>These cumulative EQD2 limits come from published re-irradiation studies. Many are based on retrospective data
+    and are not firm limits.</p>
+    <div class="scroll"><table class="limits">
+    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Cumulative limit</th><th scope="col">Reference</th></tr></thead>
+    <tbody>
+${limitRows}
+    </tbody></table></div>
+    <p>No re-irradiation-specific cumulative limit is available in RadComp for: ${escape(withoutLimit.join(", "))}.</p>`],
+  ["Which re-irradiation classification does it follow?", `
+    <p>The ESTRO-EORTC consensus (Andratschke et al., Lancet Oncol 2022;23:e469-e478), with four categories:</p>
+    <ul>
+${categories}
+    </ul>`],
+  ["Can I compare fractionation schedules?", `
+    <p>Yes. Standard Comparison shows the BED and EQD2 of 2 to ${MAX_COURSES} schedules side by side, each evaluated on its own.</p>`],
+  ["Can I save my work or get a report?", `
+    <p>Yes. A re-irradiation case can be downloaded as a PDF report, and any case can be saved as a file and loaded again.
+    All calculations run in your browser, and the cases you enter are not sent or stored anywhere.</p>`],
+  ["Is it free? Can I use it for clinical decisions?", `
+    <p>RadComp is free, needs no account and is open source (${link(REPOSITORY_URL, "code on GitHub")}). It is for educational
+    and research use only and is not a medical device. A certified Medical Physicist or Radiation Oncologist must
+    independently verify any result before a clinical decision.</p>`],
+  ["What if a treatment was interrupted?", `
+    <p>RadComp does not calculate the compensation of missed fractions. The sister tool ${link(RADRESUME_URL, "RadResume")} does.</p>`],
+];
+
+export const staticPage = `
+<section id="about" aria-labelledby="about-title">
+<h2 id="about-title">About RadComp</h2>
+<p>RadComp is a free online radiotherapy calculator for medical physicists and radiation oncologists. It converts
+physical dose to BED and EQD2, compares fractionation schedules, and estimates the cumulative dose to organs at risk in
+re-irradiation, compared with published limits for ${Object.keys(constraints).length} organs.</p>
+${questions.map(([question, answer]) => `<details>
+<summary><h3>${question}</h3></summary>${answer}
+</details>`).join("\n")}
+</section>
+<footer>
+<p><b>Educational and research use only.</b> RadComp is not a medical device and has not been cleared by any
+regulatory body (FDA, CE, etc.) for clinical use. Results must be independently verified by a certified
+Medical Physicist or Radiation Oncologist before any clinical decision. The user assumes all responsibility
+for their interpretation and application, and the developers are not liable for damages, clinical errors or
+consequences arising from the use of this software.</p>
+<p>All calculations run in your browser. The cases you enter are not sent or stored anywhere. Visits are counted
+with Google Analytics. Developed by Luis Fernando Paredes, clinical medical physicist. ${link(REPOSITORY_URL, "Source code")}</p>
+</footer>`;
+
+/** Description of the app for search engines (schema.org). */
+export const structuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "RadComp",
+  url: SITE_URL,
+  description: "Free radiotherapy calculator: BED and EQD2, comparison of fractionation schedules, and cumulative " +
+    "re-irradiation dose with organ-specific limits. Educational and research use only.",
+  image: `${SITE_URL}social.png`,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires JavaScript",
+  inLanguage: "en",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  license: `${REPOSITORY_URL}/blob/main/LICENSE`,
+  sameAs: REPOSITORY_URL,
+  author: { "@type": "Person", name: "Luis Fernando Paredes", jobTitle: "Clinical medical physicist" },
+});

@@ -1,0 +1,39 @@
+/** The text that search engines and AI assistants read without running JavaScript. */
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import { constraints } from "../src/clinical";
+import { ANALYTICS_HOST, SITE_URL } from "../src/config";
+import { biologyCalculation } from "../src/radcalc";
+import { staticPage, structuredData } from "../src/static-page";
+
+const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+
+test("lists every cumulative limit", () => {
+  for (const [organ, c] of Object.entries(constraints)) {
+    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${c!.metric} ≤ ${c!.eqd2} Gy EQD2 (α/β = ${c!.ab} Gy)</td>`);
+  }
+});
+
+test("the worked example matches the calculator", () => {
+  const { bed, eqd2 } = biologyCalculation(30, 10, 2);
+  expect(staticPage).toContain(`30 Gy in 10 fractions with α/β = 2 Gy is a BED of ${bed} Gy and an EQD2 of ${eqd2} Gy`);
+});
+
+test("keeps the disclaimer", () => {
+  expect(staticPage).toContain("RadComp is not a medical device");
+});
+
+test("structured data is valid JSON and cannot close its script tag", () => {
+  expect(JSON.parse(structuredData).url).toBe(SITE_URL);
+  expect(structuredData).not.toContain("</");
+});
+
+test("index.html, robots.txt and sitemap.xml use the published address", () => {
+  const html = read("index.html");
+  expect(html).toContain(`<link rel="canonical" href="${SITE_URL}" />`);
+  expect(html).toContain("<!-- static-page -->");
+  expect(html).toContain("<!-- structured-data -->");
+  expect(read("public/robots.txt")).toContain(`Sitemap: ${SITE_URL}sitemap.xml`);
+  expect(read("public/sitemap.xml")).toContain(`<loc>${SITE_URL}</loc>`);
+  for (const [, host] of html.matchAll(/https:\/\/([^/"]+)/g)) expect(host).toBe(ANALYTICS_HOST);
+});

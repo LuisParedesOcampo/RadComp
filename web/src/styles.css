@@ -140,6 +140,18 @@ th:first-child:is([rowspan], [scope]) { text-align: left; }
 
 .report { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; }
 
+/* Keeps the static text below the first screen while the calculator loads */
+#app { min-height: 100vh; }
+@media (scripting: none) {
+  #app { display: none; }
+  noscript { display: block; max-width: 1320px; margin: auto; padding: 16px var(--gutter) 0; }
+}
+#about { display: grid; gap: 4px; max-width: 1320px; margin: auto; padding: 24px var(--gutter) 40px; }
+#about > p { max-width: 75ch; margin-bottom: 8px; }
+#about summary h3 { display: inline; font-size: 17px; font-weight: 550; }
+#about details > :is(p, ul, .scroll) { margin: 8px 0; }
+#about ul { max-width: 75ch; padding-left: 20px; }
+
 footer { padding: 24px var(--gutter) 40px; background: var(--wash); font-size: 14px; }
 footer p { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 10px; }
 
