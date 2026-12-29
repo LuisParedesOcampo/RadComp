@@ -331,12 +331,22 @@
       "reviewed": "2026-12-28"
     },
     "Carotid Artery": {
-      "eqd2": 125.0,
+      "eqd2": 120.0,
       "metric": "D1cc",
       "ab": 3.0,
-      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
-      "note": "Guideline values derived from mostly retrospective data, not firm limits.",
-      "evidence": "No consensus (literature review)",
+      "source": "Embring et al., Cancers 2021",
+      "note": "Risk of carotid blowout. The best cut-off was 119 Gy cumulative, with only 2 blowouts in 54 patients, and the authors support the 120 Gy proposed by Garg et al. 2016. Other reported value: 125 Gy (Dabaghmanesh et al. 2024).",
+      "normal_limit": {
+        "eqd2": 76.0,
+        "ab": 3.0,
+        "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
+        "evidence": "No consensus (one author's tables, largely unvalidated)",
+        "note": "Extrapolated: maximum point dose of the great vessels, compared here with D1cc. The table does not name the carotid and no tolerance is established for it (Lee et al. 2019 advise as low as reasonably achievable). The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
+        "reviewed": "2026-12-29"
+      },
+      "min_interval_months": 6,
+      "interval_from_source": false,
+      "evidence": "No consensus (single retrospective series)",
       "reviewed": "2026-12-28"
     },
     "Mandible": {

@@ -324,8 +324,13 @@ reirradiation_constraints = {
                 "83–95 Gy (Dabaghmanesh et al. 2024) and < 103 Gy with "
                 "α/β = 3 Gy (Dibs et al. 2025).",
     },
-    "Carotid Artery": {"eqd2": 125.0, "metric": "D1cc", "ab": 3.0,
-                       "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Carotid Artery": {
+        "eqd2": 120.0, "metric": "D1cc", "ab": 3.0,
+        "source": "Embring et al., Cancers 2021",
+        "note": "Risk of carotid blowout. The best cut-off was 119 Gy cumulative, with only 2 blowouts "
+                "in 54 patients, and the authors support the 120 Gy proposed by Garg et al. 2016. Other "
+                "reported value: 125 Gy (Dabaghmanesh et al. 2024).",
+    },
     "Mandible": {"eqd2": 120.0, "metric": "D0.03cc", "ab": 3.0,
                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Esophagus": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
@@ -414,6 +419,7 @@ reirradiation_constraints = {
 
 # Grado de acuerdo de cada límite, tal como se muestra al usuario.
 _EVIDENCE = {
+    "Carotid Artery": "No consensus (single retrospective series)",
     "Spinal Cord": "No consensus (retrospective data)",
     "Brain (Healthy Tissue)": "No consensus (literature review)",
     "Brachial Plexus": "Guideline (ARS expert panel, limited data)",
@@ -536,7 +542,11 @@ _NORMAL_LIMITS = {
               "also limits D10cc to 60 Gy."),
     "Chest Wall / Skin": _timmerman_normal(
         76.0, "Maximum point dose of the skin; the table gives no value for the chest wall."),
-    # Sin límite normal comparable: carótida. Mantiene siempre el de reirradiación.
+    # Pedido por Luis (dic 2026) aunque haya poco consenso: ninguna fuente da una tolerancia propia.
+    "Carotid Artery": _timmerman_normal(
+        76.0, "Extrapolated: maximum point dose of the great vessels, compared here with D1cc. The "
+              "table does not name the carotid and no tolerance is established for it (Lee et al. "
+              "2019 advise as low as reasonably achievable)."),
 }
 
 # Intervalo mínimo que indica la fuente de cada límite de reirradiación. Las demás fuentes

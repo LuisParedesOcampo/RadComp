@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, applicableConstraint, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
+import { analyze, applicableConstraint, courseBiology, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
@@ -385,7 +385,7 @@ export function App() {
 
         {comparing ? (
           <>
-            <ComparisonCards form={form} results={comparison} update={update} />
+            <ComparisonCards form={form} update={update} />
             <ComparisonResults results={comparison} />
           </>
         ) : <>
@@ -408,7 +408,6 @@ export function App() {
             {form.courses.map((c, i) => {
               const dose = readDose(c.dose);
               const fractions = readFractions(c.fractions);
-              const result = analysis?.courses[i];
               const isPlanned = i === count - 1;
               const offered = ab.value !== null && dose.value !== null && fractions.value !== null &&
                 lqlOffered(dose.value, fractions.value, ab.value);
@@ -453,7 +452,7 @@ export function App() {
                     <LqlOption id={`lql-${i + 1}`} checked={c.lql} onChange={(lql) => updateCourse(i, { lql })}
                       reason={thresholdReason(2 * ab.value!)} informative />
                   )}
-                  <Results result={result} ab={ab.value} />
+                  <Results result={courseBiology(dose.value, fractions.value, c.lql, ab.value)} ab={ab.value} />
                 </article>
               );
             })}

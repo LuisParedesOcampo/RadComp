@@ -321,6 +321,7 @@ def _limit(at):
     ("Small Bowel", 12, "[70 Gy", "[90 Gy"),
     ("Spinal Cord", 6, "[50 Gy", "[67.75 Gy"),
     ("Brainstem", 6, "[54 Gy", "[100 Gy"),
+    ("Carotid Artery", 6, "[76 Gy", "[120 Gy"),
 ])
 def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiation):
     at = _run()
@@ -342,15 +343,6 @@ def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiat
     assert not at.exception
 
 
-def test_organ_without_a_normal_limit_keeps_its_constraint():
-    at = _run()
-    _organ(at, "Carotid Artery")
-    assert "[125 Gy" in _limit(at)[1]
-    at.number_input(key="recovery_1").set_value(25).run()
-    assert "[125 Gy" in _limit(at)[1]
-    assert any("without a recovery discount" in c.value for c in at.main.caption)
-
-
 def test_short_interval_note_in_every_organ():
     at = _run()
     for organ in ("Spinal Cord", "Rectum", "Heart"):
@@ -359,7 +351,7 @@ def test_short_interval_note_in_every_organ():
 
 
 def test_impossible_months_are_not_compared():
-    for organ in ("Spinal Cord", "Carotid Artery"):
+    for organ in ("Spinal Cord", "Carotid Artery", "Liver"):
         at = _run()
         _organ(at, organ)
         _fill(at.button(key="add_n_courses").click().run())
