@@ -30,6 +30,7 @@ def test_pdf_builds(n_courses, with_constraint):
     if with_constraint:
         data.update({
             "constraint": {"metric": "Dmax", "eqd2": 67.75, "ab": 2.0,
+                           "evidence": "No consensus", "reviewed": "2026-12-28",
                            "source": "Nieder 2006", "note": "note"},
             "eqd2_compare": 80.0, "ratio": 1.18,
             "dose_budget": {"previous_eqd2": 42.75, "budget_eqd2": 25.0,

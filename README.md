@@ -113,6 +113,8 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Bladder | 110 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
+The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
+
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
 Heart, lung, liver, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.

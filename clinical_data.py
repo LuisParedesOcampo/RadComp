@@ -340,6 +340,30 @@ reirradiation_constraints = {
     },
 }
 
+# Grado de acuerdo de cada límite, tal como se muestra al usuario.
+_EVIDENCE = {
+    "Spinal Cord": "No consensus (retrospective data)",
+    "Brain (Healthy Tissue)": "No consensus (literature review)",
+    "Brachial Plexus": "Guideline (ARS expert panel, limited data)",
+    "Bronchial Tree / Trachea": "Guideline (ARS expert panel, limited data)",
+    "Rectum": "No consensus (expert panel proposal)",
+    "Sigmoid": "No consensus (expert panel proposal)",
+    "Colon": "No consensus (expert panel proposal)",
+    "Small Bowel": "No consensus (expert panel proposal)",
+    "Bladder": "Consensus (expert panel, 81% agreement)",
+    "Sacral Plexus": "No consensus (single retrospective series)",
+    **{organ: "No consensus (literature review)" for organ, c in
+       reirradiation_constraints.items() if c["source"] == DABAGHMANESH_2024},
+}
+
+# Última revisión de la bibliografía (AAAA-MM-DD). Se actualiza en cada revisión
+# mensual, aunque ningún límite cambie.
+CONSTRAINTS_REVIEWED = "2026-12-28"
+
+for _organ, _constraint in reirradiation_constraints.items():
+    _constraint["evidence"] = _EVIDENCE[_organ]
+    _constraint["reviewed"] = CONSTRAINTS_REVIEWED
+
 # Clasificación de la reirradiación según el consenso ESTRO-EORTC
 # (Andratschke et al., Lancet Oncol 2022;23:e469-e478)
 # "cumulative": True si el consenso pide evaluar la dosis acumulada

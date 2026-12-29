@@ -128,12 +128,14 @@ function LimitTable() {
       <summary>Limits and references for all organs</summary>
       <div class="scroll">
         <table class="limits">
-          <thead><tr><th scope="col">Organ</th><th scope="col">Cumulative limit</th><th scope="col">Reference</th></tr></thead>
+          <thead><tr><th scope="col">Organ</th><th scope="col">Cumulative limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
           <tbody>
             {Object.entries(constraints).map(([name, c]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
                 <td>{c!.metric} ≤ {c!.eqd2} Gy EQD2 (α/β = {c!.ab} Gy)</td>
+                <td>{c!.evidence}</td>
+                <td class="date">{c!.reviewed}</td>
                 <td><LimitSource organ={name} short /></td>
               </tr>
             ))}
@@ -421,7 +423,13 @@ export function App() {
 
         <aside>
           <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
-          {constraint && <p class="hint source"><b>Source of the limit:</b> <LimitSource organ={form.organ} />.</p>}
+          {constraint && (
+            <p class="hint source">
+              <b>Source of the limit:</b> <LimitSource organ={form.organ} />.
+              <br /><b>Evidence:</b> {constraint.evidence}.
+              <br /><b>Literature last reviewed:</b> <span class="date">{constraint.reviewed}</span>.
+            </p>
+          )}
         </aside>
 
         {analysis && (
@@ -449,6 +457,9 @@ export function App() {
               <p>
                 <b>{form.organ}:</b> {constraint.metric} ≤ {constraint.eqd2} Gy EQD2 (α/β = {constraint.ab} Gy).{" "}
                 <LimitSource organ={form.organ} />.
+              </p>
+              <p>
+                <b>Evidence:</b> {constraint.evidence}. <b>Literature last reviewed:</b> <span class="date">{constraint.reviewed}</span>.
               </p>
               <p>{constraint.note}</p>
             </>

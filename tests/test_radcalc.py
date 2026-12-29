@@ -3,6 +3,7 @@ Automatic tests for the RadComp calculation core (radcalc.py) and the clinical d
 
 Run with:  python -m pytest
 """
+from datetime import date
 import pytest
 
 from clinical_data import clinical_data, reirradiation_constraints, reirradiation_types
@@ -208,8 +209,9 @@ def test_reirradiation_constraints_values():
     for organ, c in reirradiation_constraints.items():
         assert organ in clinical_data, f"{organ} missing from clinical_data"
         assert c["eqd2"] > 0 and c["ab"] > 0, organ
-        for key in ("metric", "source", "note"):
-            assert key in c, (organ, key)
+        for key in ("metric", "source", "note", "evidence"):
+            assert c[key], (organ, key)
+        assert date.fromisoformat(c["reviewed"]) >= date(2026, 12, 28), organ
 
 
 def test_validated_constraint_values():

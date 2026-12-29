@@ -9,7 +9,17 @@ export interface Organ {
   limit_type: string;
   limit_unit?: string;
 }
-export interface Constraint { eqd2: number; metric: string; ab: number; source: string; note: string }
+export interface Constraint {
+  eqd2: number;
+  metric: string;
+  ab: number;
+  source: string;
+  note: string;
+  /** Degree of agreement behind the limit. */
+  evidence: string;
+  /** Date of the last literature review, YYYY-MM-DD. */
+  reviewed: string;
+}
 export interface ReirradiationType { cumulative: boolean; definition: string; when: string; calculation: string }
 export interface RecoveryReference { label: string; source: string; evidence: string; points: number[][] }
 
