@@ -4,6 +4,7 @@
  */
 import { constraints, organs, reirradiationTypes } from "./clinical";
 import { parseNumber } from "./format";
+import { monthsToPlanned } from "./radcalc";
 
 export const MIN_COURSES = 2;
 export const MAX_COURSES = 6;
@@ -23,10 +24,8 @@ export interface CaseForm {
   courses: (ScheduleForm & { technique: string })[];
   /** One per previous course. */
   recovery: string[];
-  /** Months between consecutive courses; empty if not known. */
-  intervals: string[];
-  /** Answer to INTERVAL_QUESTION, null if not answered. */
-  longInterval: boolean | null;
+  /** Months from each previous course to the planned one; empty if not entered. */
+  months: string[];
   caseId: string;
   metric: string;
   notes: string;
@@ -54,10 +53,9 @@ export function buildCase(form: CaseForm, now = new Date()): string {
     courses: form.courses.map((c) => ({ ...course(c), technique: c.technique })),
     recovery_percentages: form.recovery.map(read),
     reirradiation_type: form.type,
-    interval_at_least_12_months: form.longInterval,
+    months_to_planned: form.months.map(read),
     report: {
       case_id: form.caseId,
-      intervals_months: form.intervals.map(read),
       dose_metric: form.metric,
       notes: form.notes,
     },
@@ -115,6 +113,15 @@ export function parseCase(raw: string): Partial<CaseForm> {
   }
 
   const report = data.report ?? {};
+  /** Older files have the intervals between consecutive courses in the report instead. */
+  const readMonths = (): string[] => {
+    const older = data.months_to_planned === undefined;
+    const name = older ? "intervals_months" : "months_to_planned";
+    const found = values((older ? report[name] : data[name]) ?? list.slice(1).map(() => null), name)
+      .map((v, i) => (v === null ? "" : number(v, `${older ? "Interval " : "Months of RT"}${i + 1}`, 0, Infinity, true)));
+    if (!older || errors.length) return found;
+    return monthsToPlanned(found.map((v) => (v === "" ? null : Number(v)))).map((m) => (m === null ? "" : String(m)));
+  };
   const form = {
     ...common,
     type: data.reirradiation_type,
@@ -124,17 +131,11 @@ export function parseCase(raw: string): Partial<CaseForm> {
     })),
     recovery: values(data.recovery_percentages, "recovery_percentages")
       .map((v, i) => number(v, `Recovery of RT${i + 1}`, 0, 100, true)),
-    intervals: values(report.intervals_months ?? list.slice(1).map(() => null), "intervals_months")
-      .map((v, i) => (v === null ? "" : number(v, `Interval ${i + 1}`, 0, Infinity, true))),
-    // Cases saved before this question existed do not have it
-    longInterval: (data.interval_at_least_12_months ?? null) as boolean | null,
+    months: readMonths(),
     caseId: text(report.case_id, "Case identifier"),
     metric: text(report.dose_metric, "Dose metric") || defaultMetric(data.organ),
     notes: text(report.notes, "Notes"),
   };
-  if (form.longInterval !== null && typeof form.longInterval !== "boolean") {
-    errors.push("interval_at_least_12_months must be true, false or null.");
-  }
   if (!Object.hasOwn(reirradiationTypes, form.type)) {
     errors.push(`Unknown re-irradiation classification: ${form.type}.`);
   }

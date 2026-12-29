@@ -1,17 +1,17 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, applicableConstraint, intervalConflict, intervalNotice, lqlAlphaBeta, lqlOffered, publishedForInterval, suggestedLimit, type Analysis, type CaseInput } from "./analysis";
+import { analyze, applicableConstraint, lqlAlphaBeta, lqlOffered, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
-  constraints, INTERVAL_PENDING, INTERVAL_QUESTION, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION,
+  constraints, INTERVAL_PENDING, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, normalLimitText, organs, RECOVERY_CONSTRAINT_CAUTION,
   RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, MICHIGAN_NOTICE, recoveryGuide, recoveryReferences, recoveryText, SHORT_INTERVAL_NOTE,
-  reirradiationTypes,
+  reirradiationTypes, type Constraint,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
 import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
 import { fixed, parseNumber } from "./format";
-import { limitPaper, michiganPaper, recoveryPaper } from "./references";
+import { michiganPaper, recoveryPaper, sourcePaper } from "./references";
 import { buildReport } from "./report";
 
 const firstOrgan = Object.keys(organs)[0];
@@ -27,8 +27,7 @@ const initialForm: CaseForm = {
     { dose: "30", fractions: "10", lql: false, technique: "" },
   ],
   recovery: ["0"],
-  intervals: [""],
-  longInterval: null,
+  months: [""],
   caseId: "",
   metric: defaultMetric(firstOrgan),
   notes: "",
@@ -53,8 +52,7 @@ function readForm(form: CaseForm): CaseInput | null {
   return {
     organ: form.organ, ab, type: form.type,
     courses: courses.map((c) => ({ ...c, totalDose: c.totalDose!, fractions: c.fractions! })),
-    intervals: form.intervals.map((text) => readMonths(text).value),
-    longInterval: form.longInterval,
+    months: form.months.map((text) => readMonths(text).value),
   };
 }
 
@@ -85,7 +83,7 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
     <dl>
       <div><dt>Cumulative EQD2</dt><dd>{fixed(analysis.eqd2)} Gy</dd></div>
       <div><dt>Cumulative BED</dt><dd>{fixed(analysis.bed)} Gy</dd></div>
-      {cmp && <div><dt>Limit ({metricName(cmp.constraint)})</dt><dd>{cmp.constraint.eqd2} Gy EQD2</dd></div>}
+      {cmp && <div><dt>{usesNormalLimit(analysis.choice) ? "Normal limit" : "Re-irradiation limit"} ({metricName(cmp.constraint)})</dt><dd>{cmp.constraint.eqd2} Gy EQD2</dd></div>}
       {cmp && !cmp.sameAb && (
         <div><dt>EQD2 compared (α/β {cmp.constraint.ab})</dt><dd>{fixed(cmp.eqd2)} Gy</dd></div>
       )}
@@ -95,7 +93,7 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
     return (
       <div class="verdict none">
         <p class="organ">{organ}</p>
-        <h2>{analysis.notEvaluated === "interval" ? "Answer needed" : "Not compared"}</h2>
+        <h2>{analysis.notEvaluated === "interval" ? "Months needed" : "Not compared"}</h2>
         <p>{NOT_EVALUATED[analysis.notEvaluated!]}</p>
         {totals}
       </div>
@@ -114,10 +112,10 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
   );
 }
 
-/** The citation of an organ's limit, linked to the paper. Falls back to the plain text. */
-function LimitSource({ organ, short }: { organ: string; short?: boolean }) {
-  const paper = limitPaper(organ);
-  if (!paper) return <>{constraints[organ]!.source}</>;
+/** The citation of a limit, linked to the paper. Falls back to the plain text. */
+function LimitSource({ source, short }: { source: string; short?: boolean }) {
+  const paper = sourcePaper(source);
+  if (!paper) return <>{source}</>;
   return (
     <>
       <a href={paper.url} title={paper.title} target="_blank" rel="noopener">{paper.name}</a>
@@ -132,20 +130,29 @@ function LimitTable() {
       <summary>Limits and references for all organs</summary>
       <div class="scroll">
         <table class="limits">
-          <thead><tr><th scope="col">Organ</th><th scope="col">Cumulative limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
+          <thead><tr><th scope="col">Organ</th><th scope="col">Normal limit</th><th scope="col">Re-irradiation limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
           <tbody>
             {Object.entries(constraints).map(([name, c]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
+                <td>
+                  {normalLimitText(c!)}
+                  {c!.normal_limit && <><br /><LimitSource source={c!.normal_limit.source} short />. {c!.normal_limit.evidence}</>}
+                </td>
                 <td>{limitText(c!)}</td>
                 <td>{c!.evidence}</td>
                 <td class="date">{c!.reviewed}</td>
-                <td><LimitSource organ={name} short /></td>
+                <td><LimitSource source={c!.source} short /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p class="hint">
+        Both limits apply to the sum of all courses, with the metric of the re-irradiation limit. The re-irradiation
+        limit already allows for some recovery, so it is used only from the interval shown and with 0% recovery. The normal
+        limit, that of a single course, is used in any other case.
+      </p>
       <p class="hint">RadComp has no re-irradiation-specific cumulative limit for the organs that are not listed.</p>
     </details>
   );
@@ -169,7 +176,7 @@ function RecoveryTable({ selected }: { selected: string }) {
                   <td>{recoveryText(guide!)}</td>
                   <td>{guide!.evidence}</td>
                   <td>{guide!.michigan ?? "Not included"}</td>
-                  <td>{guide!.limit_warning && <b>{guide!.limit_warning} </b>}{guide!.note}</td>
+                  <td>{guide!.note}</td>
                   <td class="date">{guide!.reviewed}</td>
                   <td>{paper && <a href={paper.url} title={paper.title} target="_blank" rel="noopener">{paper.name}</a>}</td>
                 </tr>
@@ -229,14 +236,13 @@ export function App() {
   const count = form.courses.length;
   const last = `RT${count}`;
   const organ = organs[form.organ];
-  // The limit in use. For some organs it depends on a question, asked again when the organ or the courses change
+  // The limit in use: the re-irradiation or the normal one, by the months and the recovery entered
+  const reirradiationLimit: Constraint | undefined = constraints[form.organ];
+  const constraint = applicableConstraint(reirradiationLimit, analysis?.choice ?? null) ?? reirradiationLimit;
+  const limitNotice = analysis?.limitNotice;
+  const recoveryNote = reirradiationTypes[form.type].cumulative ? recoveryLimitNote(reirradiationLimit) : null;
   const anyRecovery = form.recovery.some((text) => (readRecovery(text).value ?? 0) > 0);
-  const constraint = applicableConstraint(constraints[form.organ], form.longInterval, anyRecovery) ?? constraints[form.organ];
   const meanDose = isMeanDose(constraint);
-  const askInterval = constraint?.min_interval_months !== undefined && reirradiationTypes[form.type].cumulative;
-  const limitNotice = askInterval ? intervalNotice(form.organ, form.longInterval, anyRecovery) : null;
-  const conflict = askInterval
-    ? intervalConflict(form.organ, form.longInterval, form.intervals.map((text) => readMonths(text).value)) : null;
   const ab = readAb(form.ab);
   const type = reirradiationTypes[form.type];
   const references = recoveryReferences[form.organ];
@@ -246,23 +252,22 @@ export function App() {
   const currentRow = budget?.rows.find((r) => r.fractions === planned!.fractions);
 
   const chooseOrgan = (name: string) =>
-    update({ organ: name, ab: String(organs[name].ab), metric: defaultMetric(name), longInterval: null });
+    update({ organ: name, ab: String(organs[name].ab), metric: defaultMetric(name) });
 
   const addCourse = () => setForm((f) => ({
     ...f,
     courses: [...f.courses, { dose: "20", fractions: "5", lql: false, technique: "" }],
     recovery: [...f.recovery, "0"],
-    intervals: [...f.intervals, ""],
-    longInterval: null,
+    // The planned course is another one, so the months are asked again
+    months: f.courses.map(() => ""),
   }));
   const removeCourse = () => setForm((f) => ({
     ...f,
-    courses: f.courses.slice(0, -1), recovery: f.recovery.slice(0, -1), intervals: f.intervals.slice(0, -1),
-    longInterval: null,
+    courses: f.courses.slice(0, -1), recovery: f.recovery.slice(0, -1), months: f.recovery.slice(1).map(() => ""),
   }));
 
-  const intervalsValid = form.intervals.every((text) => readMonths(text).error === null);
-  const canSave = comparing ? comparison !== null : analysis !== null && intervalsValid;
+  const monthsValid = form.months.every((text) => readMonths(text).error === null);
+  const canSave = comparing ? comparison !== null : analysis !== null && monthsValid;
   const save = () => {
     // Saved as applied: LQL ticked for a dose that no longer needs it is not kept
     const text = buildCase(comparing
@@ -270,7 +275,7 @@ export function App() {
       : { ...form, courses: form.courses.map((c, i) => ({ ...c, lql: analysis!.courses[i].useLql })) });
     download(new Blob([text], { type: "application/json" }), `radcomp_case_${fileName(form.caseId, "report")}.json`);
   };
-  const intervalsComplete = input !== null && input.intervals.every((m) => m !== null);
+  const monthsComplete = input !== null && input.months.every((m) => m !== null);
   const downloadPdf = async () => {
     const blocks = buildReport({
       input: input!, analysis: analysis!, caseId: form.caseId, metric: form.metric,
@@ -339,7 +344,7 @@ export function App() {
             </select>
             <p class="hint">
               {comparing ? suggestedLimit(organ) : constraint
-                ? `Cumulative limit: ${limitText(constraints[form.organ]!)}`
+                ? `Re-irradiation limit: ${limitText(constraints[form.organ]!)}`
                 : "No re-irradiation-specific cumulative limit available."}
             </p>
           </div>
@@ -383,20 +388,8 @@ export function App() {
             dose. The last course, {last}, is the planned one.
           </p>
           {meanDose && <p class="mean-dose"><b>{form.organ}:</b> {MEAN_DOSE_NOTICE}</p>}
-          {askInterval && (
-            <fieldset class="modes question">
-              <legend>{INTERVAL_QUESTION}</legend>
-              {[true, false].map((answer) => (
-                <label key={String(answer)}>
-                  <input type="radio" name="long-interval" checked={form.longInterval === answer}
-                    onChange={() => update({ longInterval: answer })} />
-                  {answer ? "Yes" : "No"}
-                </label>
-              ))}
-              {/* Once, before the courses, so that it is read before any percentage is entered */}
-              <p class="notice warn">{guide!.limit_warning}</p>
-            </fieldset>
-          )}
+          {/* Once, before the courses, so that it is read before any percentage is entered */}
+          {recoveryNote && <p class="notice warn">{recoveryNote}</p>}
           <div class="cards">
             {form.courses.map((c, i) => {
               const dose = readDose(c.dose);
@@ -407,7 +400,7 @@ export function App() {
                 lqlOffered(dose.value, fractions.value, form.organ, ab.value);
               const dt = ab.value === null ? 0 : 2 * lqlAlphaBeta(form.organ, ab.value);
               const onlyConstraint = offered && dose.value! / fractions.value! <= 2 * ab.value!;
-              const months = readMonths(form.intervals[i] ?? "").value === null ? null : analysis?.months[i] ?? null;
+              const months = isPlanned ? null : readMonths(form.months[i]).value;
               return (
                 <article key={i} style={{ "--course": COURSE_COLORS[i] }}>
                   <h3>RT{i + 1} <span>{courseTitle(i, count)}</span></h3>
@@ -425,11 +418,17 @@ export function App() {
                       onChange={(v) => update({ recovery: replaceAt(form.recovery, i, v) })}>
                       {guide && (
                         <p class="hint">
-                          {guide.limit_warning && !constraint?.min_interval_months && <><b>{guide.limit_warning}</b><br /></>}
                           Guide only, very little consensus: {recoveryText(guide)}.
                           {guide.michigan && ` Michigan template: ${guide.michigan}.`}
                         </p>
                       )}
+                    </Field>
+                  )}
+                  {!isPlanned && (
+                    <Field id={`months-${i + 1}`} label={`Time from RT${i + 1} to ${last}`} unit="months"
+                      value={form.months[i]} error={readMonths(form.months[i]).error}
+                      onChange={(v) => update({ months: replaceAt(form.months, i, v) })}>
+                      {form.months[i].trim() === "" && <p class="hint">Needed to choose the limit and for the PDF report.</p>}
                       {references && months !== null && (
                         <p class="hint">
                           {`Published for ${plural(months, "month")} (reference only): ` + publishedForInterval(form.organ, months)
@@ -441,7 +440,7 @@ export function App() {
                   {offered && (
                     <LqlOption id={`lql-${i + 1}`} checked={c.lql} onChange={(lql) => updateCourse(i, { lql })}
                       reason={onlyConstraint
-                        ? `Dose per fraction exceeds dT = ${fixed(dt, 1)} Gy for the α/β of the limit (${constraint!.ab} Gy). LQL applies to the comparison and dose budget only.`
+                        ? `Dose per fraction exceeds dT = ${fixed(dt, 1)} Gy for the α/β of the limit (${lqlAlphaBeta(form.organ, ab.value!)} Gy). LQL applies to the comparison and dose budget only.`
                         : thresholdReason(dt)} />
                   )}
                   <Results result={result} ab={ab.value} />
@@ -463,7 +462,7 @@ export function App() {
               re-irradiation guidelines assume little or no recovery for such short intervals.
             </p>
           )}
-          {anyRecovery && analysis?.comparison && !limitNotice && <p class="notice warn">{guide?.limit_warning ?? RECOVERY_CONSTRAINT_CAUTION}</p>}
+          {anyRecovery && analysis?.comparison && !limitNotice && <p class="notice warn">{RECOVERY_CONSTRAINT_CAUTION}</p>}
           <details>
             <summary>How recovery is applied, and published values</summary>
             <p>
@@ -488,12 +487,12 @@ export function App() {
 
         <aside>
           {limitNotice && <p class="notice interval" role="status">{limitNotice}</p>}
-          {conflict && <p class="notice warn interval" role="status">{conflict}</p>}
+          {analysis?.monthsWarning && <p class="notice warn interval" role="status">{analysis.monthsWarning}</p>}
           <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
           <p class="short-interval">{SHORT_INTERVAL_NOTE}</p>
           {constraint && (
             <p class="hint source">
-              <b>Source of the limit:</b> <LimitSource organ={form.organ} />.
+              <b>Source of the limit:</b> <LimitSource source={constraint.source} />.
               <br /><b>Evidence:</b> {constraint.evidence}.
               <br /><b>Literature last reviewed:</b> <span class="date">{constraint.reviewed}</span>.
             </p>
@@ -525,8 +524,10 @@ export function App() {
           {constraint ? (
             <>
               <p>
-                <b>{form.organ}:</b> {limitText(constraints[form.organ]!)}.{" "}
-                <LimitSource organ={form.organ} />.
+                <b>{form.organ}, re-irradiation limit:</b> {limitText(constraints[form.organ]!)}.{" "}
+                <LimitSource source={constraints[form.organ]!.source} />.
+                <br /><b>Normal limit:</b> {normalLimitText(constraints[form.organ]!)}.{" "}
+                {constraint.normal_limit && <><LimitSource source={constraint.normal_limit.source} />.</>}
               </p>
               <p>
                 {limitNotice && <>{limitNotice} </>}<b>Evidence:</b> {constraint.evidence}. <b>Literature last reviewed:</b> <span class="date">{constraint.reviewed}</span>.
@@ -588,11 +589,6 @@ export function App() {
           <div class="grid">
             <Field id="case-id" text label="Case identifier (anonymized)" value={form.caseId} onChange={(v) => update({ caseId: v })} />
             <Field id="metric" text label="Dose metric" value={form.metric} onChange={(v) => update({ metric: v })} />
-            {form.intervals.map((months, i) => (
-              <Field key={`i${i}`} id={`interval-${i + 1}`} label={`Interval RT${i + 1} to RT${i + 2}`} unit="months"
-                value={months} error={readMonths(months).error}
-                onChange={(v) => update({ intervals: replaceAt(form.intervals, i, v) })} />
-            ))}
             {form.courses.map((c, i) => (
               <Field key={`t${i}`} id={`technique-${i + 1}`} text label={`RT${i + 1} technique`} value={c.technique}
                 onChange={(v) => updateCourse(i, { technique: v })} />
@@ -603,10 +599,10 @@ export function App() {
             </div>
           </div>
           <div class="report">
-            <button type="button" class="primary" onClick={downloadPdf} disabled={!intervalsComplete}>Download PDF report</button>
-            {!intervalsComplete && (
+            <button type="button" class="primary" onClick={downloadPdf} disabled={!monthsComplete}>Download PDF report</button>
+            {!monthsComplete && (
               <p class="hint">
-                {analysis ? "Enter all the intervals between courses, in months, to create the PDF."
+                {analysis ? "Enter the months of every previous course, below its recovery percentage, to create the PDF."
                   : "Correct the fields marked in the form to create the PDF."}
               </p>
             )}

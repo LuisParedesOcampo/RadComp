@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, compareSchedules, hasRecovery, intervalConflict, intervalNotice, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
+import { analyze, compareSchedules, lqlOffered, publishedForInterval, suggestedLimit, usesNormalLimit, type CaseInput } from "../src/analysis";
 import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
@@ -35,7 +35,7 @@ describe("against the Streamlit app", () => {
   });
 
   it.each<[number, string, any]>(reference.cases.map((c: any, i: number) => [i, c.input.organ, c]))("case %i, %s", (_i, _organ, expected) => {
-    const input: CaseInput = { ...expected.input, courses: expected.input.courses.map(toCourse), longInterval: expected.input.long_interval };
+    const input: CaseInput = { ...expected.input, courses: expected.input.courses.map(toCourse) };
     const result = analyze(input);
     const metrics = new Map(expected.metrics.map(([label, value, delta]: string[]) => [label, { value, delta }]));
     const shown = (label: string) => (metrics.get(label) as any)?.value;
@@ -50,14 +50,14 @@ describe("against the Streamlit app", () => {
 
     const cmp = result.comparison;
     expect(cmp?.ratioClass ?? null).toBe(expected.class);
-    const limit = cmp && (metrics.get(`Re-irradiation limit (${isMeanDose(cmp.constraint) ? "Dmean, MEAN dose" : cmp.constraint.metric})`) as any);
+    const limit = cmp && (metrics.get(`${usesNormalLimit(result.choice) ? "Normal" : "Re-irradiation"} limit (${isMeanDose(cmp.constraint) ? "Dmean, MEAN dose" : cmp.constraint.metric})`) as any);
     if (cmp) {
       const side = cmp.margin < 0 ? "below" : cmp.margin > 0 ? "above" : "at";
       expect(`Ratio ${fixed(cmp.ratio)} · ${fixed(Math.abs(cmp.margin))} Gy ${side} the limit`).toBe(limit.delta);
       expect(limit.value).toContain(`[${cmp.constraint.eqd2} Gy EQD2]`);
       expect(cmp.budget.budgetEqd2 <= 0).toBe(expected.budgetExhausted);
     } else {
-      expect([...metrics.keys()].some((k: any) => k.startsWith("Re-irradiation limit"))).toBe(false);
+      expect([...metrics.keys()].some((k: any) => k.includes(" limit ("))).toBe(false);
     }
     expect((cmp?.budget.rows ?? []).map((r) => Object.values(r))).toEqual(expected.budgetRows);
 
@@ -69,10 +69,10 @@ describe("against the Streamlit app", () => {
       expect(expected.shortIntervalWarning).toContain(
         result.shortIntervals.map((s) => `${s.name} (${s.months} months)`).join(", ") + ". Most");
     }
-    const evaluated = result.notEvaluated !== "category";
-    expect(evaluated ? intervalNotice(input.organ, input.longInterval, hasRecovery(input.courses)) : null).toEqual(expected.intervalNotice);
-    expect(evaluated ? intervalConflict(input.organ, input.longInterval, input.intervals) : null).toEqual(expected.intervalConflict);
-    const published = result.months.flatMap((m) => {
+    // Streamlit shows the notice only next to a comparison, which is always the case when there is one
+    expect(result.limitNotice).toEqual(expected.limitNotice);
+    expect(result.monthsWarning).toEqual(expected.monthsWarning);
+    const published = input.months.flatMap((m) => {
       const values = m === null ? [] : publishedForInterval(input.organ, m);
       return values.length === 0 ? [] : [`Published values for ${m} months (reference only): ` + values
         .map((v) => `${v.label}: ${v.percentage === null ? "no value" : `**${v.percentage}%**`}`).join("; ") + "."];
@@ -80,7 +80,7 @@ describe("against the Streamlit app", () => {
     expect(published).toEqual(expected.published);
 
     // The PDF needs every interval, in both versions
-    expect(input.intervals.every((m) => m !== null)).toBe(expected.report !== null);
+    expect(input.months.every((m) => m !== null)).toBe(expected.report !== null);
     if (expected.report !== null) {
       const { case_id, metric, techniques, notes } = expected.input;
       const report = buildReport({
@@ -110,7 +110,7 @@ describe("Standard Comparison against the Streamlit app", () => {
 describe("case files", () => {
   const saved = reference.savedCase;
   const blank: CaseForm = {
-    mode: "Re-irradiation", schedules: [], organ: "", ab: "", type: "", courses: [], recovery: [], intervals: [], longInterval: null,
+    mode: "Re-irradiation", schedules: [], organ: "", ab: "", type: "", courses: [], recovery: [], months: [],
     caseId: "", metric: "", notes: "",
   };
 
@@ -121,15 +121,18 @@ describe("case files", () => {
     expect({ ...again, saved_at: 0 }).toEqual({ ...saved, saved_at: 0, report: { ...saved.report, dose_metric: "Dmax" } });
   });
 
-  it("keeps the answer about the 12 months, and leaves it empty in older files", () => {
-    for (const answer of [true, false, null]) {
-      const form = { ...blank, ...parseCase(JSON.stringify({ ...saved, interval_at_least_12_months: answer })) };
-      expect(form.longInterval).toBe(answer);
-      expect(JSON.parse(buildCase(form)).interval_at_least_12_months).toBe(answer);
-    }
-    const { interval_at_least_12_months: _, ...old } = saved;
-    expect(parseCase(JSON.stringify(old)).longInterval).toBeNull();
-    expect(() => parseCase(JSON.stringify({ ...saved, interval_at_least_12_months: 12 }))).toThrow("true, false or null");
+  it("keeps the months, and works them out from the intervals of older files", () => {
+    const three = { ...saved, courses: [...saved.courses, saved.courses[1]], recovery_percentages: [0, 0] };
+    const form = { ...blank, ...parseCase(JSON.stringify({ ...three, months_to_planned: [18, null] })) };
+    expect(form.months).toEqual(["18", ""]);
+    expect(JSON.parse(buildCase(form)).months_to_planned).toEqual([18, null]);
+    const { months_to_planned: _, ...old } = three;
+    const older = (intervals_months: unknown) =>
+      parseCase(JSON.stringify({ ...old, interval_at_least_12_months: true, report: { intervals_months } })).months;
+    expect(older([12, 6])).toEqual(["18", "6"]);
+    expect(older([null, 6])).toEqual(["", "6"]);
+    expect(older(undefined)).toEqual(["", ""]);
+    expect(() => older([12, 1.5])).toThrow("Interval 2 must be a whole number");
   });
 
   it("does the same with a Standard Comparison file", () => {

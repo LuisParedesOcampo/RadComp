@@ -32,6 +32,30 @@ const PAPERS: Record<string, Paper> = {
     title: "Reirradiation Tolerance of the Human Brain",
     url: "https://doi.org/10.1016/j.ijrobp.2007.08.015",
   },
+  "Kirkpatrick et al., IJROBP 2010": {
+    title: "Radiation Dose-Volume Effects in the Spinal Cord",
+    url: "https://www.osti.gov/biblio/21372129",
+  },
+  "Lawrence et al., IJROBP 2010": {
+    title: "Radiation Dose-Volume Effects in the Brain",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3554255/",
+  },
+  "Lambrecht et al., Radiother Oncol 2018": {
+    title: "Radiation dose constraints for organs at risk in neuro-oncology; the European Particle Therapy Network consensus",
+    url: "https://cris.maastrichtuniversity.nl/en/publications/radiation-dose-constraints-for-organs-at-risk-in-neuro-oncology-t",
+  },
+  "Lee et al., IJROBP 2019": {
+    title: "International Guideline on Dose Prioritization and Acceptance Criteria in Radiation Therapy Planning for Nasopharyngeal Carcinoma",
+    url: "https://research.rug.nl/en/publications/international-guideline-on-dose-prioritization-and-acceptance-cri/",
+  },
+  "Haslett et al., IJROBP 2021": {
+    title: "Isotoxic Intensity Modulated Radiation Therapy in Stage III Non-Small Cell Lung Cancer: A Feasibility Study",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955281/",
+  },
+  "Strauss et al., BMC Cancer 2019": {
+    title: "SCALOP-2 study protocol: radiotherapy for locally advanced pancreatic cancer (limits in Table 2)",
+    url: "https://doi.org/10.1186/s12885-019-5307-z",
+  },
   "Doi et al., Strahlenther Onkol 2021": {
     title: "New clinical data on human spinal cord re-irradiation tolerance",
     url: "https://doi.org/10.1007/s00066-021-01772-7",
@@ -69,5 +93,7 @@ function findPaper(source: string | null | undefined): (Paper & { name: string; 
 }
 
 export const limitPaper = (organ: string) => findPaper(constraints[organ]?.source);
+export const normalLimitPaper = (organ: string) => findPaper(constraints[organ]?.normal_limit?.source);
+export const sourcePaper = findPaper;
 export const michiganPaper = PAPERS["Paradis et al., Adv Radiat Oncol 2019"];
 export const recoveryPaper = (organ: string) => findPaper(recoveryGuide[organ]?.source);

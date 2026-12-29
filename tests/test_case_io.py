@@ -17,7 +17,7 @@ def _reirr_state():
         "dose_3": 14.0, "frac_3": 1, "lql_3": True,
         "recovery_1": 50, "recovery_2": 25,
         "reirradiation_type": TYPE,
-        "case_id": "CASE-01", "interval_1": 12, "interval_2": None,
+        "case_id": "CASE-01", "months_1_of_3": 12, "months_2_of_3": None,
         "dose_metric_Spinal Cord": "Dmax", "clinical_notes": "Note",
         "technique_1": "3D-CRT", "technique_2": "VMAT", "technique_3": "SBRT",
     }
@@ -83,14 +83,15 @@ def test_invalid_course_values():
     assert "Course 2 total dose must be a number" in str(exc.value)
 
 
-@pytest.mark.parametrize("answer, saved", [("Yes", True), ("No", False), (None, None)])
-def test_answer_about_the_12_months(answer, saved):
-    state = _reirr_state() | {"long_interval_Rectum_3": answer, "ab_Rectum": 3.0}
-    data = json.loads(build_case(state, "Re-irradiation", "Rectum", 3))
-    assert data["interval_at_least_12_months"] is saved
-    assert parse_case(json.dumps(data), clinical_data, reirradiation_types)[
-        "long_interval_Rectum_3"] == answer
-    # Casos guardados antes de la pregunta: cargan y queda sin responder
-    del data["interval_at_least_12_months"]
+def test_months_of_older_files():
+    data = json.loads(build_case(_reirr_state(), "Re-irradiation", "Spinal Cord", 3))
+    assert data["months_to_planned"] == [12, None]
+    # Older files: intervals between consecutive courses, in the report
+    del data["months_to_planned"]
+    data["interval_at_least_12_months"] = True
+    data["report"]["intervals_months"] = [12, 6]
     loaded = parse_case(json.dumps(data), clinical_data, reirradiation_types)
-    assert loaded["long_interval_Rectum_3"] is None
+    assert (loaded["months_1_of_3"], loaded["months_2_of_3"]) == (18, 6)
+    data["report"]["intervals_months"] = [12, None]
+    loaded = parse_case(json.dumps(data), clinical_data, reirradiation_types)
+    assert (loaded["months_1_of_3"], loaded["months_2_of_3"]) == (None, None)

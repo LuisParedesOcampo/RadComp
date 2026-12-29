@@ -1,7 +1,7 @@
 /** The text that search engines and AI assistants read without running JavaScript. */
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { constraints, limitText, recoveryGuide, recoveryText } from "../src/clinical";
+import { constraints, limitText, normalLimitText, recoveryGuide, recoveryText } from "../src/clinical";
 import { ANALYTICS_HOST, SITE_URL } from "../src/config";
 import { biologyCalculation } from "../src/radcalc";
 import { staticPage, structuredData } from "../src/static-page";
@@ -10,8 +10,9 @@ const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.ur
 
 test("lists every cumulative limit", () => {
   for (const [organ, c] of Object.entries(constraints)) {
-    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${limitText(c!)}</td>` +
+    expect(staticPage).toContain(`<td>${limitText(c!)}</td>` +
       `<td>${c!.evidence}</td><td class="date">${c!.reviewed}</td>`);
+    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${normalLimitText(c!)}`);
   }
 });
 

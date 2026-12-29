@@ -19,6 +19,7 @@
 - **Multiple re-irradiations:** up to 6 courses (RT1…RT6), one column per course, with a recovery percentage for each previous course.
 - **Color-coded columns:** each course or schedule has its own color, shared by its column and its chart bars. Green, amber and red are reserved for the re-irradiation traffic light.
 - **Clear recovery notices:** an in-app box explains how recovery is applied (each % refers to its own course, measured at the time of the planned course, not chained), shows the cumulative formula with the actual numbers and warns if a more recent course is given more recovery than an older one.
+- **Normal and re-irradiation limits:** the months and the recovery of each previous course decide which limit applies, so that recovery is not counted twice.
 - **Dose budget for the planned course:** maximum physical dose (total and per fraction) to stay green (< 0.9) or below the constraint (< 1.0), for several fractionations.
 - **Constraint lines on the chart:** the constraint and 0.9 × constraint are drawn on the cumulative EQD2 bar.
 - **Standard Comparison with up to 6 schedules**, and Re-irradiation as the default mode.
@@ -69,7 +70,8 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
 0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last** removes it. The last course is always the planned one.
 1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc, or Dmean for the liver), not the prescription dose.
-2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered, as reference only; they are never filled in automatically. For the other organs there is no consensus (Willmann et al., Radiother Oncol 2023); the web app shows a [guide table](#recovery-guide-web-app) with the values found in the literature. RadComp also warns that most cumulative constraints were derived without a recovery discount, so adding recovery on top is less conservative.
+2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered, as reference only; they are never filled in automatically. For the other organs there is no consensus (Willmann et al., Radiother Oncol 2023); the web app shows a [guide table](#recovery-guide-web-app) with the values found in the literature. If any percentage is entered, the cumulative dose is compared with the [normal limit](#normal-and-re-irradiation-limits-eqd2) of the organ.
+   Below the recovery, enter the **months** from that course to the planned one. They have no default value, choose the limit and appear in the PDF report.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
 
 | Category | Meaning | Cumulative assessment |
@@ -89,35 +91,44 @@ where $R_i$ is the recovery fraction entered by the user for course $i$ (with tw
    Next to the verdict, for every organ, both apps remind the user that evidence is very limited when less than 6 months have passed since the last treatment, and that clinical review is required even within the limit.
 6. **Dose budget for the planned course.** When a constraint is evaluated, RadComp shows the EQD2 already used by the previous courses (after recovery), the remaining budget, and a table with the maximum physical dose (total and per fraction) for the planned course to stay green (< 0.9) and below the constraint (< 1.0), for 1, 3, 5, 10, 15 and 25 fractions and the fractionation entered. It is computed with the constraint's $\alpha/\beta$ by inverting the LQ model (LQL above $d_T$ if enabled for the planned course); values are rounded down. The chart shows the constraint and 0.9 × constraint as lines on the EQD2 bar.
 
-### Re-irradiation cumulative constraints (EQD2)
+### Normal and re-irradiation limits (EQD2)
 
 These constraints are used **only in Re-irradiation mode**. Where there is no consensus, the most cited value is used and the alternatives are shown in the app.
 
-| Organ at risk | Cumulative EQD2 | Metric | $\alpha/\beta$ (Gy) | Source |
-| :--- | :--- | :--- | :--- | :--- |
-| Spinal Cord | 67.75 Gy | Dmax | 2 | Nieder et al. 2006 (BED ≤ 135.5 Gy₂); SBRT: Sahgal et al. 2012 |
-| Brainstem | 100 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Brain (Healthy Tissue) | 100 Gy | Dmax | 2 | Mayer & Sminia 2008 |
-| Optic Nerve / Chiasm | 75 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Temporal Lobe | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Brachial Plexus | 85 Gy | Dmax | 3 | Simone et al. 2025 (ARS guideline) |
-| Carotid Artery | 125 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
-| Mandible | 120 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Esophagus | 100 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Bronchial Tree / Trachea | 110 Gy | Dmax | 3 | Simone et al. 2025 (ARS guideline) |
-| Aorta | 120 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
-| Chest Wall / Skin | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Rectum | 100 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
-| Sigmoid | 100 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
-| Colon | 100 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
-| Small Bowel | 90 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
-| Stomach | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
-| Duodenum | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
-| Liver (minus GTV) | 30 Gy | **Dmean (mean dose)** | 3 | Day et al. 2025 (single center, no consensus) |
-| Bladder | 110 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
-| Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
+| Organ at risk | Normal limit (EQD2, $\alpha/\beta$) | Source of the normal limit | Re-irradiation limit (EQD2, $\alpha/\beta$) | From | Metric | Source of the re-irradiation limit |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Spinal Cord | 50 Gy (2) | Kirkpatrick et al. 2010 | 67.75 Gy (2) | 6 months | Dmax | Nieder et al. 2006 (BED ≤ 135.5 Gy₂); SBRT: Sahgal et al. 2012 |
+| Brainstem | 54 Gy (2) | Lambrecht et al. 2018 | 100 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
+| Brain (Healthy Tissue) | 60 Gy (3) | Lawrence et al. 2010 | 100 Gy (2) | 6 months (†) | Dmax | Mayer & Sminia 2008 |
+| Optic Nerve / Chiasm | 55 Gy (2) | Lambrecht et al. 2018 | 75 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
+| Temporal Lobe | 65 Gy (3) | Lee et al. 2019 | 105 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
+| Brachial Plexus | 66 Gy (3) | Lee et al. 2019 | 85 Gy (3) | 6 months (†) | Dmax | Simone et al. 2025 (ARS guideline) |
+| Carotid Artery | None comparable |  | 125 Gy (3) |  | D1cc | Dabaghmanesh et al. 2024 |
+| Mandible | 70 Gy (3) | Lee et al. 2019 | 120 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
+| Esophagus | 76 Gy (3) | Haslett et al. 2021 | 100 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
+| Bronchial Tree / Trachea | 76 Gy (3) | Haslett et al. 2021 | 110 Gy (3) | 6 months (†) | Dmax | Simone et al. 2025 (ARS guideline) |
+| Aorta | None comparable |  | 120 Gy (3) |  | D1cc | Dabaghmanesh et al. 2024 |
+| Chest Wall / Skin | None comparable |  | 105 Gy (3) |  | D0.03cc | Dabaghmanesh et al. 2024 |
+| Rectum | 80 Gy (3) | Slevin et al. 2021 | 100 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
+| Sigmoid | 80 Gy (3) | Slevin et al. 2021 | 100 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
+| Colon | 80 Gy (3) | Slevin et al. 2021 | 100 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
+| Small Bowel | 70 Gy (3) | Slevin et al. 2021 | 90 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
+| Stomach | 60 Gy (3) | Strauss et al. 2019 | 80 Gy (3) | 6 months (†) | D0.1cc | Day et al. 2025 (single center, no consensus) |
+| Duodenum | 60 Gy (3) | Strauss et al. 2019 | 80 Gy (3) | 6 months (†) | D0.1cc | Day et al. 2025 (single center, no consensus) |
+| Liver (minus GTV) | 30 Gy (3) | Strauss et al. 2019 | 30 Gy (3) |  | **Dmean (mean dose)** | Day et al. 2025 (single center, no consensus) |
+| Bladder | 80 Gy (3) | Slevin et al. 2021 | 110 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
+| Sacral Plexus | 67 Gy (2) | Slevin et al. 2021 | 74.4 Gy (2) | 6 months | D0.1cc | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
-(‡) Only from 12 months. For these organs RadComp asks one question: *Have 12 months or more passed since the last treatment that irradiated this organ?* With **Yes** and 0% recovery in every previous course it uses the value of the table. With **No**, or if any recovery percentage is entered, it uses the value that Slevin et al. proposed without recovery, which has no consensus: 80 Gy (rectum, sigmoid, colon and bladder) or 70 Gy (small bowel). The value of the table already allows for some recovery, so combining it with a percentage would count recovery twice; both apps say so above the courses. There is no default answer, and until it is answered the cumulative dose is not compared. It is asked again when the organ or the number of courses changes. Both apps and the PDF report state which limit is in use and why, and warn if the months of the report contradict the answer.
+(†) The source does not state a minimum interval. RadComp asks for 6 months as a precaution.
+
+**Which limit is used.** Both limits apply to the sum of all courses, with the metric of the re-irradiation limit. Re-irradiation limits already allow for some recovery, so combining them with a recovery percentage would count it twice. RadComp chooses the limit from the months and the recovery entered for each previous course:
+
+- **Re-irradiation limit:** the minimum interval of the organ has passed and recovery is 0% in every previous course.
+- **Normal limit** (that of a single course): the interval is shorter, or any recovery percentage is entered.
+
+The interval is counted from the most recent course that gave dose to the organ; a course with 0 Gy to the organ does not count. The months have no default value, and until they are entered the cumulative dose is not compared. They are asked again when the number of courses changes. Both apps and the PDF report state which limit is in use and why.
+
+The aorta, carotid artery and chest wall / skin have no comparable normal limit, so they keep the re-irradiation limit and RadComp warns when a percentage is entered. In the liver both limits are the same. For rectum, sigmoid, colon, small bowel and bladder, the normal limit is the value that Slevin et al. proposed without recovery, which has no consensus. The esophagus and bronchial tree value was a limit for the whole mediastinum in one trial. The mandible value was published as D2% and is compared with D0.03cc, which is slightly stricter.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
 
@@ -141,21 +152,19 @@ The app and the PDF report also show, for each constraint, its level of evidence
 | Kidney | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 | 0% up to 3 years (limit: as low as achievable) |
 | Stomach | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 | 25% from 6 months, 50% after 3 years (limit: 54 Gy) |
 | Duodenum | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 | 10% from 6 months, 25% from 12 months, 50% after 3 years (limit: 54 Gy) |
-| Small Bowel | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 25% from 6 months, 50% after 3 years (limit: 54 Gy) |
-| Sigmoid | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | Not included |
-| Colon | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Small Bowel | 30% from 6 to 18 months, 50% after 18 months | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 25% from 6 months, 50% after 3 years (limit: 54 Gy) |
+| Sigmoid | 30% from 6 to 18 months, 50% after 18 months | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | Not included |
+| Colon | 30% from 6 to 18 months, 50% after 18 months | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
 | Esophagus | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
-| Rectum | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 80 Gy) |
-| Bladder | 0% (†) | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 85 Gy) |
-| Sacral Plexus | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Rectum | 30% from 6 to 18 months, 50% after 18 months | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 80 Gy) |
+| Bladder | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 85 Gy) |
+| Sacral Plexus | 30% from 6 to 18 months, 50% after 18 months | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
 | Parotid Glands | No published value | No published value found |  | Not included |
 | Brachial Plexus | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
 | Carotid Artery | No published value | No published value found |  | Not included |
 | Mandible | No published value | No published value found |  | Not included |
 
-The Michigan template (Paradis et al. 2019) is one department's working form. Its authors say that some values are only institutional consensus and that it is not endorsed for use elsewhere. It pairs each percentage with its own cumulative limit (D0.1cc, α/β 2.5 Gy), shown in brackets and lower than most RadComp limits. Using its percentages with the RadComp limits is less conservative than the template. The values are in [Appendix E2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6817723/) of the paper.
-
-(†) For rectum, sigmoid, colon, small bowel and bladder, the constraint from 12 months (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. If a percentage is entered, RadComp uses the value without recovery instead. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
+The Michigan template (Paradis et al. 2019) is one department's working form. Its authors say that some values are only institutional consensus and that it is not endorsed for use elsewhere. It pairs each percentage with its own cumulative limit (D0.1cc, α/β 2.5 Gy), shown in brackets, which may be lower than the limit that RadComp uses. The values are in [Appendix E2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6817723/) of the paper.
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
@@ -165,7 +174,7 @@ Heart, lung, kidney and parotid glands have mean-dose or volume-based limits (e.
 
 ### 📄 PDF Report (ReCOG)
 
-At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, interval in months between each pair of consecutive courses, dose metric, technique of each course and clinical notes) and generates a PDF with:
+At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, dose metric, technique of each course and clinical notes) and generates a PDF with:
 
 1. Case identification
 2. ESTRO-EORTC classification and intervals between courses
@@ -176,11 +185,11 @@ At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section
 7. Limitations
 8. References
 
-All values in the PDF come from the same variables shown in the app. The intervals in months do not enter the calculation; they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
+All values in the PDF come from the same variables shown in the app. The months entered for each previous course are required to generate the PDF. They do not change the cumulative dose, only the limit it is compared with, and RadComp warns when recovery is assumed with an interval shorter than 6 months.
 
 ### 💾 Save and load a case (JSON)
 
-**Save case** and **Load case** in the web app, or **Save / load case (JSON)** in the sidebar of the Streamlit app, let you keep a case. Saving downloads the current case (mode, organ, $\alpha/\beta$, courses, LQL, recovery, ESTRO-EORTC classification and report fields) as a JSON file, which can be loaded later in either app. The file holds the inputs only; results are recalculated when the case is loaded. Nothing is stored on the server. Use an anonymized case identifier.
+**Save case** and **Load case** in the web app, or **Save / load case (JSON)** in the sidebar of the Streamlit app, let you keep a case. Saving downloads the current case (mode, organ, $\alpha/\beta$, courses, LQL, recovery, months, ESTRO-EORTC classification and report fields) as a JSON file, which can be loaded later in either app. The file holds the inputs only; results are recalculated when the case is loaded. Nothing is stored on the server. Use an anonymized case identifier.
 
 ### 3D voxel-based analysis
 
@@ -197,7 +206,7 @@ For dose compensation after an unscheduled treatment interruption, see the siste
 The web app runs entirely in the browser, on a computer or a phone. There is nothing to install, no account to create, and it does not go to sleep.
 
 - **Both modes:** Re-irradiation (2 to 6 courses) and Standard Comparison (2 to 6 schedules), with LQ and LQL.
-- **Same results as the Streamlit app:** automated tests compare the values shown by both in 160 re-irradiation and 56 comparison cases, covering every organ. The data and constraints come from the same `clinical_data.py`.
+- **Same results as the Streamlit app:** automated tests compare the values shown by both in more than 160 re-irradiation and 56 comparison cases, covering every organ. The data and constraints come from the same `clinical_data.py`.
 - **Constraint references in view:** the source of the constraint is shown next to the verdict, with a link to the paper, and a table lists the constraints and references of all organs.
 - **PDF report (ReCOG)** and **JSON cases** that can be exchanged with the Streamlit app.
 - **EQD2 difference from schedule A** for every schedule in Standard Comparison.

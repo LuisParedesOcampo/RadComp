@@ -15,9 +15,12 @@ export interface Constraint {
   ab: number;
   source: string;
   note: string;
-  /** The limit applies only from this interval on; `without_recovery` replaces it for shorter ones. */
+  /** Limit for a single course, compared with the same metric. Missing when no comparable one was found. */
+  normal_limit?: { eqd2: number; ab: number; source: string; evidence: string; note: string };
+  /** From this interval on, and with 0% recovery, the re-irradiation limit replaces the normal one. */
   min_interval_months?: number;
-  without_recovery?: { eqd2: number; evidence: string; note: string };
+  /** false when the interval is a precaution of RadComp and not a value of the source. */
+  interval_from_source?: boolean;
   /** Degree of agreement behind the limit. */
   evidence: string;
   /** Date of the last literature review, YYYY-MM-DD. */
@@ -32,8 +35,6 @@ export interface RecoveryGuide {
   evidence: string;
   source: string | null;
   note: string;
-  /** Set when the cumulative limit of the organ already allows, or may allow, for recovery. */
-  limit_warning: string | null;
   /** Percentages of the Michigan template and its own limit; null when it does not include the organ. */
   michigan: string | null;
   /** Date of the last literature review, YYYY-MM-DD. */
@@ -53,7 +54,6 @@ export const recoveryText = (guide: RecoveryGuide) =>
   guide.value ?? (guide.michigan ? "No other published value" : "No published value");
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
-export const INTERVAL_QUESTION = data.intervalQuestion;
 export const SHORT_INTERVAL_NOTE = data.shortIntervalNote;
 export const INTERVAL_PENDING = data.intervalPending;
 export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
@@ -62,4 +62,6 @@ export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
 export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
 export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)` +
-  (c.min_interval_months ? ` from ${c.min_interval_months} months and with 0% recovery, ≤ ${c.without_recovery!.eqd2} Gy otherwise` : "");
+  (c.min_interval_months ? ` from ${c.min_interval_months} months and with 0% recovery` : "");
+export const normalLimitText = ({ normal_limit: n }: Constraint) =>
+  n ? `≤ ${n.eqd2} Gy EQD2 (α/β = ${n.ab} Gy)` : "No comparable limit found";

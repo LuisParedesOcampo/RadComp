@@ -64,7 +64,7 @@ def test_standard_comparison(extra):
 
 def _fill_intervals(at):
     for ni in at.number_input:
-        if ni.key and ni.key.startswith("interval_"):
+        if ni.key and ni.key.startswith("months_"):
             ni.set_value(12)
     return at.run()
 
@@ -80,7 +80,7 @@ def test_pdf_requires_intervals():
 def test_short_interval_warning_with_recovery():
     at = _run()
     at.number_input(key="recovery_1").set_value(30).run()
-    at.number_input(key="interval_1").set_value(3).run()
+    at.number_input(key="months_1_of_2").set_value(3).run()
     assert not at.exception
     assert any("shorter than 6 months" in w.value for w in at.warning)
 
@@ -122,8 +122,8 @@ def test_volume_limit_caption_in_comparison():
 def test_published_recovery_shown_for_spinal_cord():
     at = _run()
     at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    assert any("Enter the time intervals" in c.value for c in at.main.caption)
-    at.number_input(key="interval_1").set_value(14).run()
+    assert any("Enter the months to see" in c.value for c in at.main.caption)
+    at.number_input(key="months_1_of_2").set_value(14).run()
     assert not at.exception
     assert any("Published values for 14 months" in c.value and "**50%**" in c.value
                and "**76%**" in c.value for c in at.main.caption)
@@ -151,13 +151,6 @@ def test_recovery_only_in_previous_courses():
     assert not any((n.key or "").startswith("recovery_") for n in at.number_input)
 
 
-def test_constraint_caution_with_recovery():
-    at = _run()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    assert not any("without a recovery discount" in c.value for c in at.main.caption)
-    at.number_input(key="recovery_1").set_value(25).run()
-    assert any("without a recovery discount" in c.value for c in at.main.caption)
-
 
 def _save_button(at):
     return next(b for b in at.get("download_button") if "JSON" in b.proto.label)
@@ -169,7 +162,7 @@ def test_load_case_restores_inputs():
     from clinical_data import clinical_data, reirradiation_types
     state = {"ab_Spinal Cord": 2.0, "dose_a": 30.0, "frac_a": 10,
              "dose_b": 14.0, "frac_b": 1, "lql_b": True, "recovery_1": 0,
-             "reirradiation_type": list(reirradiation_types)[0], "interval_1": 12}
+             "reirradiation_type": list(reirradiation_types)[0], "months_1_of_2": 12}
     from case_io import build_case
     loaded = parse_case(build_case(state, "Re-irradiation", "Spinal Cord", 2),
                         clinical_data, reirradiation_types)
@@ -202,6 +195,7 @@ def test_limit_shown_next_to_cumulative_eqd2():
     at.number_input(key="frac_a").set_value(10).run()
     at.number_input(key="dose_b").set_value(14.0).run()
     at.number_input(key="frac_b").set_value(1).run()
+    at.number_input(key="months_1_of_2").set_value(12).run()
     metric = _limit_metric(at)
     assert metric.label == "Re-irradiation limit (Dmax)"
     assert metric.value == ":red[67.75 Gy EQD2]"
@@ -274,56 +268,43 @@ def test_six_colored_columns(mode, add_key):
     assert "course_card_6" in styles
 
 
-def test_pelvic_limit_depends_on_the_answer():
+def _limit(at):
+    """(label, value) of the limit shown next to the cumulative EQD2, or None."""
+    return next(((m.label, m.value) for m in at.metric if " limit (" in m.label), None)
+
+
+@pytest.mark.parametrize("organ, minimum, normal, reirradiation", [
+    ("Small Bowel", 12, "[70 Gy", "[90 Gy"),
+    ("Spinal Cord", 6, "[50 Gy", "[67.75 Gy"),
+    ("Brainstem", 6, "[54 Gy", "[100 Gy"),
+])
+def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiation):
     at = _run()
-
-    def question():
-        return next((r for r in at.radio if (r.key or "").startswith("long_interval_")), None)
-
-    def limit():
-        return next((m.value for m in at.metric if m.label.startswith("Re-irradiation limit")), None)
-
-    def warned(text):
-        return any(text in w.value for w in at.warning)
-
-    assert question() is None  # solo en los órganos que la necesitan
-    at.sidebar.selectbox[0].set_value("Small Bowel").run()
-    assert question().value is None and limit() is None
-    assert warned("Answer the question") and not at.dataframe
-    question().set_value("No").run()
-    assert "[70 Gy" in limit()
-    question().set_value("Yes").run()
-    assert "[90 Gy" in limit()
-    # Los meses del informe no cambian el límite, pero avisan si contradicen la respuesta
-    at.number_input(key="interval_1").set_value(6).run()
-    assert "[90 Gy" in limit() and warned("you answered Yes")
-    at.number_input(key="interval_1").set_value(12).run()
-    assert not warned("Check the interval")
-    # Con otro curso cambia cuál es el último tratamiento: se vuelve a preguntar
+    at.sidebar.selectbox[0].set_value(organ).run()
+    # Sin meses no hay semáforo; la advertencia se ve antes de escribir el %
+    assert _limit(at) is None and not at.dataframe
+    assert any("Enter the months from the last course" in w.value for w in at.warning)
+    assert any("the limit will be stricter" in c.value for c in at.main.caption)
+    at.number_input(key="months_1_of_2").set_value(minimum - 1).run()
+    assert _limit(at)[0].startswith("Normal limit") and normal in _limit(at)[1]
+    at.number_input(key="months_1_of_2").set_value(minimum).run()
+    assert _limit(at)[0].startswith("Re-irradiation limit") and reirradiation in _limit(at)[1]
+    at.number_input(key="recovery_1").set_value(25).run()
+    assert normal in _limit(at)[1]
+    assert any("count it twice" in i.value for i in at.info)
+    # Con otro curso cambia el tratamiento planificado: los meses se piden de nuevo
     at.button(key="add_n_courses").click().run()
-    assert question().value is None and limit() is None
+    assert at.number_input(key="months_1_of_3").value is None and _limit(at) is None
     assert not at.exception
 
 
-def test_pelvic_maximum_is_not_combined_with_recovery():
+def test_organ_without_a_normal_limit_keeps_its_constraint():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Rectum").run()
-    # La advertencia se ve antes de escribir el %
-    assert any("If you enter a recovery percentage" in c.value and "80 Gy" in c.value for c in at.main.caption)
-    next(r for r in at.radio if r.key.startswith("long_interval_")).set_value("Yes").run()
-
-    def limit():
-        return next(m.value for m in at.metric if m.label.startswith("Re-irradiation limit"))
-
-    assert "[100 Gy" in limit()
+    at.sidebar.selectbox[0].set_value("Aorta").run()
+    assert "[120 Gy" in _limit(at)[1]
     at.number_input(key="recovery_1").set_value(25).run()
-    assert "[80 Gy" in limit()
-    assert any("count it twice" in i.value for i in at.info)
-    assert not any("without a recovery discount" in c.value for c in at.main.caption)
-    at.number_input(key="recovery_1").set_value(0).run()
-    assert "[100 Gy" in limit()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    assert not any("If you enter a recovery percentage" in c.value for c in at.main.caption)
+    assert "[120 Gy" in _limit(at)[1]
+    assert any("without a recovery discount" in c.value for c in at.main.caption)
 
 
 def test_short_interval_note_in_every_organ():
