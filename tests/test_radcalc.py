@@ -354,3 +354,10 @@ def test_every_first_course_limit_has_a_source():
     # El límite de médula de la comparación es el mismo que el normal de reirradiación
     assert clinical_data["Spinal Cord"]["limit"] == 50.0
     assert reirradiation_constraints["Spinal Cord"]["normal_limit"]["eqd2"] == 50.0
+
+
+def test_alpha_beta_approved_from_references():
+    # Aprobados por Luis (29 dic 2026)
+    ab = {organ: data["ab"] for organ, data in clinical_data.items()}
+    assert (ab["Brainstem"], ab["Optic Nerve / Chiasm"], ab["Breast (Tumor)"]) == (2.0, 2.0, 3.5)
+    assert not any("QUANTEC" in d["source"] or "Late-effect" in d["source"] for d in clinical_data.values())

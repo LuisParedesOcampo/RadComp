@@ -2,7 +2,7 @@
   "organs": {
     "OARs (General)": {
       "ab": 3.0,
-      "source": "Radiobiology convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": null,
       "limit_type": "None"
     },
@@ -20,42 +20,42 @@
       "limit_source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)"
     },
     "Brainstem": {
-      "ab": 2.1,
-      "source": "QUANTEC 2010",
+      "ab": 2.0,
+      "source": "Lambrecht et al., Radiother Oncol 2018 (EPTN consensus)",
       "limit": 54.0,
       "limit_type": "Dmax",
       "limit_source": "Mayo et al., IJROBP 2010 (QUANTEC)"
     },
     "Brain (Healthy Tissue)": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 60.0,
       "limit_type": "Surrogate",
       "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)"
     },
     "Optic Nerve / Chiasm": {
-      "ab": 3.0,
-      "source": "Late-effect convention",
+      "ab": 2.0,
+      "source": "Lambrecht et al., Radiother Oncol 2018 (EPTN consensus)",
       "limit": 52.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Temporal Lobe": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": null,
       "limit_type": "None"
     },
     "Heart": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 26,
       "limit_type": "Dmean",
       "limit_source": "Marks et al., IJROBP 2010 (QUANTEC), pericardium"
     },
     "Lung (Healthy Tissue)": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 30.0,
       "limit_type": "V20",
       "limit_unit": "%",
@@ -63,91 +63,91 @@
     },
     "Bronchial Tree / Trachea": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 69.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Aorta": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 76.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions, great vessels"
     },
     "Chest Wall / Skin": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 76.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions, skin"
     },
     "Liver": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 30.0,
       "limit_type": "Dmean",
       "limit_source": "Pan et al., IJROBP 2010 (QUANTEC)"
     },
     "Kidney": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 18.0,
       "limit_type": "Dmean",
       "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)"
     },
     "Stomach": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 60.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Duodenum": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 60.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Small Bowel": {
       "ab": 3.0,
-      "source": " QUANTEC",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 54.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Sigmoid": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 70.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions, colon"
     },
     "Colon": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 70.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Esophagus": {
       "ab": 3.0,
-      "source": "Emami / QUANTEC",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 34.0,
       "limit_type": "Dmean",
       "limit_source": "Werner-Wasik et al., IJROBP 2010 (QUANTEC), acute esophagitis"
     },
     "Rectum": {
       "ab": 3.0,
-      "source": "QUANTEC 2010 ",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 79.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Bladder": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 79.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
@@ -161,27 +161,27 @@
     },
     "Parotid Glands": {
       "ab": 3.0,
-      "source": "QUANTEC 2010",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 25.0,
       "limit_type": "Dmean",
       "limit_source": "Deasy et al., IJROBP 2010 (QUANTEC), both glands"
     },
     "Brachial Plexus": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 66.0,
       "limit_type": "Dmax",
       "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
     },
     "Carotid Artery": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": null,
       "limit_type": "None"
     },
     "Mandible": {
       "ab": 3.0,
-      "source": "Late-effect convention",
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": null,
       "limit_type": "None"
     },
@@ -192,14 +192,14 @@
       "limit_type": "None"
     },
     "Breast (Tumor)": {
-      "ab": 4.0,
-      "source": "START Trials",
+      "ab": 3.5,
+      "source": "START pilot and START A trials, as cited by Brunt et al., J Clin Oncol 2020",
       "limit": null,
       "limit_type": "None"
     },
     "Lung (NSCLC)": {
       "ab": 10.0,
-      "source": "Radiobiology convention",
+      "source": "Cancer Care Ontario guideline (early-stage NSCLC)",
       "limit": null,
       "limit_type": "None"
     }
