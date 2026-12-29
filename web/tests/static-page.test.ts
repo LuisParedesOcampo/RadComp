@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { constraints, limitText, normalLimitText, recoveryGuide, recoveryText } from "../src/clinical";
-import { ANALYTICS_HOST, SITE_URL } from "../src/config";
+import { ANALYTICS_HOST, SITE_URL, RADRESUME_URL, SLICER_EXTENSION_URL } from "../src/config";
 import { biologyCalculation } from "../src/radcalc";
 import { staticPage, structuredData } from "../src/static-page";
 
@@ -26,6 +26,11 @@ test("lists the recovery guide of every organ", () => {
 test("the worked example matches the calculator", () => {
   const { bed, eqd2 } = biologyCalculation(30, 10, 2);
   expect(staticPage).toContain(`30 Gy in 10 fractions with α/β = 2 Gy is a BED of ${bed} Gy and an EQD2 of ${eqd2} Gy`);
+});
+
+test("links to the sister tools", () => {
+  expect(staticPage).toContain(`<a href="${RADRESUME_URL}"`);
+  expect(staticPage).toContain(`<a href="${SLICER_EXTENSION_URL}"`);
 });
 
 test("keeps the disclaimer", () => {

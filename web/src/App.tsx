@@ -9,7 +9,7 @@ import {
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, shownError, thresholdReason } from "./components";
-import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
+import { COURSE_COLORS, DONATION_URL, RADRESUME_URL, SLICER_EXTENSION_URL } from "./config";
 import { fixed, parseNumber } from "./format";
 import { michiganPaper, recoveryPaper, sourcePaper } from "./references";
 import { buildReport } from "./report";
@@ -329,6 +329,10 @@ export function App() {
         <p class="sister">
           Treatment interrupted? <a href={RADRESUME_URL} target="_blank" rel="noopener">Open RadResume</a>
         </p>
+        <p class="sister">
+          Need a 3D DVH? <a href={SLICER_EXTENSION_URL} target="_blank" rel="noopener"
+            title="Free and open-source extension of 3D Slicer">Open RadReirradiation</a>
+        </p>
         <nav>
           <button type="button" onClick={() => file.current!.click()}>Load case</button>
           <button type="button" onClick={save} disabled={!canSave}>Save case</button>
@@ -532,6 +536,10 @@ export function App() {
                 ? "Sum of the mean doses of all courses, for the same organ volume."
                 : "Peak-to-peak sum: the maximum doses of all courses are assumed to coincide."} It does not replace DVH
               analysis or voxel-level dose accumulation.
+            </p>
+            <p class="hint">
+              For a voxel-by-voxel 3D analysis with DVH, use our free and open-source 3D Slicer
+              extension, <a href={SLICER_EXTENSION_URL} target="_blank" rel="noopener">RadReirradiation</a>.
             </p>
           </section>
         )}

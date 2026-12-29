@@ -4,9 +4,9 @@
  */
 import { type Analysis, type CaseInput, type CourseResult } from "./analysis";
 import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
+import { SLICER_EXTENSION_URL } from "./config";
 import { fixed } from "./format";
 
-export const SLICER_EXTENSION_URL = "https://github.com/LuisParedesOcampo/SlicerRadReirradiation";
 
 export type Block =
   | { kind: "section"; title: string }

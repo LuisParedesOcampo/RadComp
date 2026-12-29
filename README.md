@@ -172,7 +172,7 @@ The Michigan template (Paradis et al. 2019) is one department's working form. It
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
-The liver limit is the only one of **mean dose**: enter the mean dose of each course. Mean doses are added for the same organ volume, instead of the peak-to-peak sum. The app and the PDF report point this out.
+The liver, heart and lung limits are of **mean dose**: enter the mean dose of each course. Mean doses are added for the same organ volume, instead of the peak-to-peak sum. The app and the PDF report point this out.
 
 Kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
 
@@ -197,7 +197,7 @@ All values in the PDF come from the same variables shown in the app. The months 
 
 ### 3D voxel-based analysis
 
-RadComp gives point-dose estimates. For a 3D voxel-based volumetric analysis, the 3D Slicer extension **[SlicerRadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)** is recommended.
+RadComp works with point or mean doses. For a voxel-by-voxel 3D analysis with DVH, use the sister tool **[RadReirradiation](https://github.com/LuisParedesOcampo/SlicerRadReirradiation)**, a free and open-source extension of 3D Slicer. Install it from the 3D Slicer Extensions Manager; it needs the SlicerRT extension.
 
 ### Treatment interruptions
 

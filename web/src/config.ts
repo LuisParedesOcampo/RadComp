@@ -13,6 +13,9 @@ export const SITE_URL = `https://${ANALYTICS_HOST}/`;
 /** Sister tool: dose compensation after an unscheduled treatment interruption. */
 export const RADRESUME_URL = "https://radresume.pages.dev/";
 
+/** Sister tool: extension of 3D Slicer for voxel-by-voxel dose accumulation with DVH. */
+export const SLICER_EXTENSION_URL = "https://github.com/LuisParedesOcampo/SlicerRadReirradiation";
+
 export const REPOSITORY_URL = "https://github.com/LuisParedesOcampo/RadComp";
 
 /**
