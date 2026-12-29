@@ -62,6 +62,7 @@ from clinical_data import (
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
     clinical_data,
+    interval_notice,
     recovery_references,
     reirradiation_constraints,
     reirradiation_types,
@@ -648,6 +649,12 @@ if mode == "Re-irradiation":
             )
         report_constraint = reirr_constraint
 
+        # Límites que solo valen a partir de cierto intervalo (pelvis, Slevin et al. 2021)
+        limit_interval = interval_notice(reirr_constraint, months_by_course)
+        if limit_interval:
+            text, too_short = limit_interval
+            (st.error if too_short else st.warning)(f"⏱️ {text}")
+
         st.caption(
             f"⚠️ Comparison against the re-irradiation cumulative constraint for "
             f"{selection}: {metric_name} ≤ {reirr_constraint['eqd2']} Gy "
@@ -949,6 +956,7 @@ if mode == "Re-irradiation":
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
+        "interval_notice": (interval_notice(report_constraint, months_by_course) or [None])[0],
         "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,

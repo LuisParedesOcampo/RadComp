@@ -410,6 +410,38 @@ _EVIDENCE = {
 # mensual, aunque ningún límite cambie.
 CONSTRAINTS_REVIEWED = "2026-12-28"
 
+# Límites máximos de Slevin et al. 2021: solo valen a partir de 12 meses. El segundo
+# valor es el propuesto sin recuperación (sin consenso), para intervalos más cortos.
+_MIN_INTERVAL = {
+    "Rectum": (12, 80.0), "Sigmoid": (12, 80.0), "Colon": (12, 80.0),
+    "Small Bowel": (12, 70.0), "Bladder": (12, 80.0),
+}
+for _organ, (_months, _eqd2) in _MIN_INTERVAL.items():
+    reirradiation_constraints[_organ]["min_interval_months"] = _months
+    reirradiation_constraints[_organ]["eqd2_without_recovery"] = _eqd2
+
+
+def interval_notice(constraint, months_to_planned):
+    """Alert for limits that need a minimum interval: (text, is the interval too short).
+
+    `months_to_planned`: months from each previous course to the planned one (None if
+    unknown). Returns None when the limit has no minimum interval.
+    """
+    minimum = constraint.get("min_interval_months") if constraint else None
+    if minimum is None:
+        return None
+    planned = f"RT{len(months_to_planned) + 1}"
+    short = [f"RT{i} ({m} months)" for i, m in enumerate(months_to_planned, start=1)
+             if m is not None and m < minimum]
+    text = (f"The {constraint['eqd2']:g} Gy limit applies only from {minimum} months after the "
+            f"previous radiotherapy. For shorter intervals, the value proposed without "
+            f"recovery is {constraint['eqd2_without_recovery']:g} Gy EQD2 (no consensus).")
+    if short:
+        text = (f"This limit does not apply: less than {minimum} months before {planned} for "
+                f"{', '.join(short)}. {text}")
+    return text, bool(short)
+
+
 for _organ, _constraint in reirradiation_constraints.items():
     _constraint["evidence"] = _EVIDENCE[_organ]
     _constraint["reviewed"] = CONSTRAINTS_REVIEWED
@@ -482,10 +514,11 @@ RECOVERY_NO_CONSENSUS = (
     "Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option."
 )
 RECOVERY_CONSTRAINT_CAUTION = (
-    "Most published cumulative constraints, including those used in RadComp, were "
-    "derived by adding the doses of the courses without a recovery discount, so "
-    "part of the recovery is already built into the constraint. Entering recovery "
-    "on top of it is less conservative."
+    "Most published cumulative constraints, including most of those used in RadComp, "
+    "were derived by adding the doses of the courses without a recovery discount, so "
+    "part of the recovery is already built into the constraint. The constraints for "
+    "rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. "
+    "Entering recovery on top of them is less conservative."
 )
 
 recovery_references = {
@@ -523,16 +556,28 @@ recovery_references = {
 # "value" es None cuando no se ha encontrado ningún valor publicado.
 RECOVERY_REVIEWED = "2026-12-28"
 
+RECOVERY_GUIDE_TITLE = (
+    "Guide only, not a recommendation. There is very little consensus on recovery, even "
+    "less than on dose limits."
+)
 RECOVERY_GUIDE_NOTICE = (
-    "Guide only. There is even less consensus on recovery than on dose limits, and "
-    "most of these values are assumptions used in practice, not measurements. RadComp "
-    "never fills them in: the user decides, and 0% is the most conservative option. "
+    "Most of these values are assumptions used in practice, not measurements, and the "
+    "sources disagree. RadComp never fills them in: the user decides, and 0% is the most "
+    "conservative option. "
     "The months count from the end of the previous course to the planned course. For "
     "intervals shorter than those shown, assume no recovery."
 )
-RECOVERY_IN_LIMIT_NOTICE = (
-    "The RadComp limit for this organ already allows for recovery. Entering more "
-    "recovery counts it twice."
+# Slevin et al. 2021 promedian límites publicados con y sin recuperación (tabla 4),
+# así que el máximo no corresponde a ningún porcentaje concreto.
+_SLEVIN_LIMIT_WARNING = (
+    "Keep 0% with the RadComp limit: it already allows for some recovery (no single "
+    "percentage, it averages published limits with and without recovery)."
+)
+# Smith et al. 2020 no dicen si el límite ya incluye la recuperación que asumieron.
+_SMITH_LIMIT_WARNING = (
+    "Be careful with the RadComp limit: Smith et al. 2020 assumed recovery of up to one "
+    "third for the sacral nerve roots, and it is not clear whether the limit already "
+    "includes it. 0% is the safe choice."
 )
 
 PRICE_2021 = "Price et al., Adv Radiat Oncol 2021"
@@ -550,7 +595,9 @@ _PELVIS = {
 }
 _BOWEL_NOTE = (
     "Pragmatic values for pelvic organs in general, based on spinal cord modelling. "
-    "Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract."
+    "Paradis et al. 2019 use {paradis} after 12 months (as cited by Slevin et al. 2021), "
+    "and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal "
+    "tract."
 )
 _THORAX = {
     "value": "10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years",
@@ -609,13 +656,13 @@ recovery_guide = {
         "value": "0%", "evidence": "Review: no indication of recovery",
         "source": ANDRATSCHKE_2024, "note": "Stated for the gastrointestinal tract in general.",
     },
-    "Small Bowel": {**_PELVIS, "note": _BOWEL_NOTE},
-    "Sigmoid": {**_PELVIS, "note": _BOWEL_NOTE},
-    "Colon": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Small Bowel": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="25%")},
+    "Sigmoid": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
+    "Colon": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
     "Esophagus": {
         **_THORAX, "note": _THORAX_NOTE.format(limit="70 Gy") + "The RadComp limit is higher.",
     },
-    "Rectum": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Rectum": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
     "Bladder": {
         **_NO_RECOVERY,
         "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
@@ -633,9 +680,11 @@ recovery_guide = {
     "Mandible": {**_NONE, "note": ""},
 }
 
-# Límites que ya cuentan con recuperación (Slevin et al. 2021; Smith et al. 2020)
-_LIMIT_INCLUDES_RECOVERY = {"Rectum", "Sigmoid", "Colon", "Small Bowel", "Bladder", "Sacral Plexus"}
+_LIMIT_WARNINGS = {
+    **dict.fromkeys(["Rectum", "Sigmoid", "Colon", "Small Bowel", "Bladder"], _SLEVIN_LIMIT_WARNING),
+    "Sacral Plexus": _SMITH_LIMIT_WARNING,
+}
 
 for _organ, _guide in recovery_guide.items():
-    _guide["limit_includes_recovery"] = _organ in _LIMIT_INCLUDES_RECOVERY
+    _guide["limit_warning"] = _LIMIT_WARNINGS.get(_organ)
     _guide["reviewed"] = RECOVERY_REVIEWED

@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, suggestedLimit, type Analysis, type CaseInput } from "./analysis";
+import { analyze, intervalNotice, lqlAlphaBeta, lqlOffered, publishedForInterval, suggestedLimit, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
   constraints, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION,
-  RECOVERY_GUIDE_NOTICE, RECOVERY_IN_LIMIT_NOTICE, RECOVERY_NO_CONSENSUS, recoveryGuide, recoveryReferences,
+  RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, recoveryGuide, recoveryReferences,
   reirradiationTypes, type RecoveryGuide,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
@@ -153,8 +153,8 @@ const recoveryText = (guide: RecoveryGuide) => guide.value ?? "No published valu
 function RecoveryTable({ selected }: { selected: string }) {
   return (
     <details>
-      <summary>Guide to recovery values for all organs</summary>
-      <p>{RECOVERY_GUIDE_NOTICE}</p>
+      <summary>Guide to recovery values for all organs (very little consensus)</summary>
+      <p class="notice warn"><b>{RECOVERY_GUIDE_TITLE}</b> {RECOVERY_GUIDE_NOTICE}</p>
       <div class="scroll">
         <table class="limits recovery">
           <thead><tr><th scope="col">Organ</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
@@ -166,7 +166,7 @@ function RecoveryTable({ selected }: { selected: string }) {
                   <th scope="row">{name}</th>
                   <td>{recoveryText(guide!)}</td>
                   <td>{guide!.evidence}</td>
-                  <td>{guide!.limit_includes_recovery && <b>{RECOVERY_IN_LIMIT_NOTICE} </b>}{guide!.note}</td>
+                  <td>{guide!.limit_warning && <b>{guide!.limit_warning} </b>}{guide!.note}</td>
                   <td class="date">{guide!.reviewed}</td>
                   <td>{paper && <a href={paper.url} title={paper.title} target="_blank" rel="noopener">{paper.name}</a>}</td>
                 </tr>
@@ -228,6 +228,8 @@ export function App() {
   const organ = organs[form.organ];
   const constraint = constraints[form.organ];
   const meanDose = isMeanDose(constraint);
+  const intervalAlert = intervalNotice(constraint,
+    analysis?.months ?? form.intervals.map(() => null));
   const ab = readAb(form.ab);
   const type = reirradiationTypes[form.type];
   const references = recoveryReferences[form.organ];
@@ -401,8 +403,8 @@ export function App() {
                       onChange={(v) => update({ recovery: replaceAt(form.recovery, i, v) })}>
                       {guide && (
                         <p class="hint">
-                          Guide, not applied: {recoveryText(guide)}.
-                          {guide.limit_includes_recovery && <b> {RECOVERY_IN_LIMIT_NOTICE}</b>}
+                          {guide.limit_warning && <><b>{guide.limit_warning}</b><br /></>}
+                          Guide only, very little consensus: {recoveryText(guide)}.
                         </p>
                       )}
                       {references && months !== null && (
@@ -438,7 +440,7 @@ export function App() {
               re-irradiation guidelines assume little or no recovery for such short intervals.
             </p>
           )}
-          {anyRecovery && analysis!.comparison && <p class="notice warn">{guide?.limit_includes_recovery ? RECOVERY_IN_LIMIT_NOTICE : RECOVERY_CONSTRAINT_CAUTION}</p>}
+          {anyRecovery && analysis!.comparison && <p class="notice warn">{guide?.limit_warning ?? RECOVERY_CONSTRAINT_CAUTION}</p>}
           <details>
             <summary>How recovery is applied, and published values</summary>
             <p>
@@ -462,6 +464,9 @@ export function App() {
         </section>
 
         <aside>
+          {intervalAlert && (
+            <p class={`notice ${intervalAlert.tooShort ? "bad" : "warn"} interval`} role="status">{intervalAlert.text}</p>
+          )}
           <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
           {constraint && (
             <p class="hint source">

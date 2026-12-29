@@ -110,6 +110,22 @@ export function analyze(input: CaseInput): Analysis {
   };
 }
 
+/**
+ * Alert for limits that need a minimum interval, or null. Port of interval_notice in clinical_data.py.
+ * `months`: from each previous course to the planned one, null if unknown.
+ */
+export function intervalNotice(constraint: Constraint | undefined, months: (number | null)[]) {
+  const minimum = constraint?.min_interval_months;
+  if (minimum === undefined) return null;
+  const short = months.flatMap((m, i) => (m !== null && m < minimum ? [`RT${i + 1} (${m} months)`] : []));
+  const text = `The ${constraint!.eqd2} Gy limit applies only from ${minimum} months after the previous radiotherapy. ` +
+    `For shorter intervals, the value proposed without recovery is ${constraint!.eqd2_without_recovery} Gy EQD2 (no consensus).`;
+  return short.length === 0 ? { text, tooShort: false } : {
+    text: `This limit does not apply: less than ${minimum} months before RT${months.length + 1} for ${short.join(", ")}. ${text}`,
+    tooShort: true,
+  };
+}
+
 export interface Schedule { totalDose: number; fractions: number; useLql: boolean }
 
 export interface ScheduleResult extends Biology, Schedule { name: string }

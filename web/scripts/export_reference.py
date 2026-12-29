@@ -59,7 +59,7 @@ def clinical():
         "recoveryConstraintCaution": cd.RECOVERY_CONSTRAINT_CAUTION,
         "recoveryGuide": cd.recovery_guide,
         "recoveryGuideNotice": cd.RECOVERY_GUIDE_NOTICE,
-        "recoveryInLimitNotice": cd.RECOVERY_IN_LIMIT_NOTICE,
+        "recoveryGuideTitle": cd.RECOVERY_GUIDE_TITLE,
         "meanDoseNotice": cd.MEAN_DOSE_NOTICE,
     }
 
@@ -277,6 +277,8 @@ def run_app(case):
         "orderWarning": any("Recovery of a more recent course" in w for w in warnings),
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
+        "intervalNotice": next(([e.value, e in at.error] for e in [*at.warning, *at.error]
+                                if "limit applies only from" in e.value), None),
         "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],
         "report": record_report(reports[0]) if reports else None,

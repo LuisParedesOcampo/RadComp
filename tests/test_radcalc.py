@@ -284,9 +284,9 @@ def test_recovery_guide_covers_every_organ_at_risk():
         assert guide["evidence"] and guide["reviewed"]
 
 
-def test_recovery_guide_flags_limits_that_include_recovery():
+def test_recovery_guide_warns_about_limits_that_allow_for_recovery():
     from clinical_data import recovery_guide, reirradiation_constraints
     for organ, constraint in reirradiation_constraints.items():
         note = constraint["note"].lower()
         includes = "allowing for recovery" in note or "assumed recovery" in note
-        assert recovery_guide[organ]["limit_includes_recovery"] == includes, organ
+        assert bool(recovery_guide[organ]["limit_warning"]) == includes, organ

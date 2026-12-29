@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, compareSchedules, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
+import { analyze, compareSchedules, intervalNotice, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
 import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
@@ -69,6 +69,8 @@ describe("against the Streamlit app", () => {
       expect(expected.shortIntervalWarning).toContain(
         result.shortIntervals.map((s) => `${s.name} (${s.months} months)`).join(", ") + ". Most");
     }
+    const notice = cmp && intervalNotice(cmp.constraint, result.months);
+    expect(notice && [notice.text, notice.tooShort]).toEqual(expected.intervalNotice);
     const published = result.months.flatMap((m) => {
       const values = m === null ? [] : publishedForInterval(input.organ, m);
       return values.length === 0 ? [] : [`Published values for ${m} months (reference only): ` + values

@@ -15,6 +15,9 @@ export interface Constraint {
   ab: number;
   source: string;
   note: string;
+  /** The limit applies only from this interval on; `eqd2_without_recovery` is the value proposed for shorter ones. */
+  min_interval_months?: number;
+  eqd2_without_recovery?: number;
   /** Degree of agreement behind the limit. */
   evidence: string;
   /** Date of the last literature review, YYYY-MM-DD. */
@@ -29,8 +32,8 @@ export interface RecoveryGuide {
   evidence: string;
   source: string | null;
   note: string;
-  /** The cumulative limit of the organ already allows for recovery. */
-  limit_includes_recovery: boolean;
+  /** Set when the cumulative limit of the organ already allows, or may allow, for recovery. */
+  limit_warning: string | null;
   /** Date of the last literature review, YYYY-MM-DD. */
   reviewed: string;
 }
@@ -42,7 +45,7 @@ export const recoveryReferences: Record<string, { references: RecoveryReference[
   data.recoveryReferences;
 export const recoveryGuide: Record<string, RecoveryGuide | undefined> = data.recoveryGuide;
 export const RECOVERY_GUIDE_NOTICE = data.recoveryGuideNotice;
-export const RECOVERY_IN_LIMIT_NOTICE = data.recoveryInLimitNotice;
+export const RECOVERY_GUIDE_TITLE = data.recoveryGuideTitle;
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
 export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
@@ -50,4 +53,5 @@ export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 /** Limits of mean dose are pointed out everywhere, because all the others are of maximum dose. */
 export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
 export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
-export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)`;
+export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)` +
+  (c.min_interval_months ? `, only for intervals ≥ ${c.min_interval_months} months` : "");

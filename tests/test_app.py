@@ -272,3 +272,15 @@ def test_six_colored_columns(mode, add_key):
     assert not at.exception
     styles = next(h.proto.body for h in at.get("html") if "course_card_1" in h.proto.body)
     assert "course_card_6" in styles
+
+
+def test_interval_alert_for_pelvic_limits():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Small Bowel").run()
+    assert any("applies only from 12 months" in w.value and "70 Gy" in w.value for w in at.warning)
+    at.number_input(key="interval_1").set_value(11).run()
+    assert any("does not apply" in e.value and "RT1 (11 months)" in e.value for e in at.error)
+    at.number_input(key="interval_1").set_value(12).run()
+    assert not any("does not apply" in e.value for e in at.error)
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    assert not any("applies only from" in w.value for w in at.warning)

@@ -106,21 +106,23 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Bronchial Tree / Trachea | 110 Gy | Dmax | 3 | Simone et al. 2025 (ARS guideline) |
 | Aorta | 120 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
 | Chest Wall / Skin | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Rectum | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
-| Sigmoid | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
-| Colon | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
-| Small Bowel | 90 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Rectum | 100 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
+| Sigmoid | 100 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
+| Colon | 100 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
+| Small Bowel | 90 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
 | Stomach | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
 | Duodenum | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
 | Liver (minus GTV) | 30 Gy | **Dmean (mean dose)** | 3 | Day et al. 2025 (single center, no consensus) |
-| Bladder | 110 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Bladder | 110 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
+
+(‡) Only for intervals of at least 12 months. Without recovery, Slevin et al. proposed 80 Gy (rectum, sigmoid, colon and bladder) and 70 Gy (small bowel), without consensus. Both apps and the PDF report show this alert, in red when an interval entered is shorter.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
 
 ### Recovery guide (web app)
 
-Consensus on recovery is even scarcer than on dose constraints. The web app shows this table to help the user choose a percentage. It is **never filled in automatically and does not enter the calculation**; 0% remains the default and the most conservative option. The values live in `recovery_guide` in `clinical_data.py`, and `RECOVERY_REVIEWED` holds the date of the last literature review.
+**Guide only, not a recommendation: there is very little consensus on recovery, even less than on dose constraints, and the sources disagree.** The web app shows this table to help the user choose a percentage. It is **never filled in automatically and does not enter the calculation**; 0% remains the default and the most conservative option. The values live in `recovery_guide` in `clinical_data.py`, and `RECOVERY_REVIEWED` holds the date of the last literature review.
 
 | Organ at risk | Guide value (interval to the planned course) | Evidence | Source |
 | :--- | :--- | :--- | :--- |
@@ -150,7 +152,7 @@ Consensus on recovery is even scarcer than on dose constraints. The web app show
 | Carotid Artery | No published value | No published value found |  |
 | Mandible | No published value | No published value found |  |
 
-(†) The cumulative constraint of this organ already allows for recovery, so entering more recovery counts it twice.
+(†) Keep 0% with the RadComp constraint. For rectum, sigmoid, colon, small bowel and bladder, the constraint (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
