@@ -23,6 +23,11 @@ export interface Constraint {
   min_interval_months?: number;
   /** false when the interval is a precaution of RadComp and not a value of the source. */
   interval_from_source?: boolean;
+  /** Conditions of each course with which the re-irradiation limit was published. */
+  course_conditions?: {
+    max_course_bed: number; max_course_bed_source: string;
+    sbrt_max_fractions: number; sbrt_max_eqd2: number; sbrt_max_share: number; sbrt_source: string;
+  };
   /** Degree of agreement behind the limit. */
   evidence: string;
   /** Date of the last literature review, YYYY-MM-DD. */

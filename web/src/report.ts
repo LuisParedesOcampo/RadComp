@@ -2,7 +2,7 @@
  * Contents of the re-irradiation report (ESTRO-EORTC / ReCOG). Port of pdf_report.py:
  * tests/app.test.ts checks that every text is the same as in the Streamlit PDF.
  */
-import { lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
+import { type Analysis, type CaseInput, type CourseResult } from "./analysis";
 import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
 import { fixed } from "./format";
 
@@ -43,6 +43,8 @@ const VERDICTS = {
   within: "Within the limit in use (model-based)",
   borderline: "Borderline cumulative dose – caution advised",
   above: "Above the limit in use – high risk",
+  course: "Planned course above the normal limit – high risk",
+  conditions: "Conditions of the limit not met – caution advised",
   category: "Not evaluated: cumulative assessment not required for this category.",
   interval: "Not evaluated: the months from the last course that irradiated the organ are missing.",
   order: "Not evaluated: the months of the previous courses are not possible.",
@@ -70,7 +72,6 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
   const { courses, comparison: cmp } = analysis;
   const previous = courses.slice(0, -1);
   const planned = courses[courses.length - 1];
-  const lqlAb = lqlAlphaBeta(organ, ab);
   const abSource = ab === organs[organ].ab ? organs[organ].source : "custom value entered by the user";
   const category = reirradiationTypes[type];
   const constraint = cmp?.constraint;
@@ -78,7 +79,6 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
 
   const model = (c: CourseResult) => {
     if (c.useLql && c.dosePerFraction > 2 * ab) return `LQL (dT = ${fixed(2 * ab, 1)} Gy)`;
-    if (c.useLql && c.dosePerFraction > 2 * lqlAb) return `LQ (LQL for constraint, dT = ${fixed(2 * lqlAb, 1)} Gy)`;
     return "LQ";
   };
   const models = courses.map(model);
@@ -155,14 +155,15 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
         ["Constraint source", cmp.constraint.source],
         ["Constraint evidence", cmp.constraint.evidence],
         ["Literature reviewed", cmp.constraint.reviewed],
-        ["EQD2 compared", `${gy(cmp.eqd2)} (alpha/beta = ${decimal(cmp.constraint.ab)} Gy)`],
+        ["EQD2 compared", `${gy(cmp.eqd2)} (LQ, alpha/beta = ${decimal(cmp.constraint.ab)} Gy)`],
         ["Ratio to constraint", fixed(cmp.ratio)],
       ] as [string, string][] : []),
-      ["Assessment", VERDICTS[cmp?.ratioClass ?? analysis.notEvaluated!]],
+      ["Assessment", VERDICTS[cmp?.cause ?? cmp?.ratioClass ?? analysis.notEvaluated!]],
     ],
   });
   const limitText = analysis.limitNotice;
   if (limitText) blocks.push({ kind: "paragraph", text: limitText, style: "bold" });
+  for (const text of cmp?.courseNotices ?? []) blocks.push({ kind: "paragraph", text, style: "bold" });
   if (constraint) blocks.push({ kind: "paragraph", text: `Note: ${constraint.note}`, style: "italic" });
 
   if (cmp) {

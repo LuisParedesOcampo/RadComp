@@ -2,7 +2,7 @@
 import { compareSchedules, scheduleName, type ScheduleResult } from "./analysis";
 import { MAX_COURSES, MIN_COURSES, type CaseForm } from "./case-io";
 import { ComparisonChart } from "./Chart";
-import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
+import { Field, LqlOption, readAb, readDose, readFractions, Results, shownError, thresholdReason } from "./components";
 import { COURSE_COLORS } from "./config";
 import { fixed } from "./format";
 
@@ -29,7 +29,7 @@ export function ComparisonCards({ form, results, update }: {
         <h2>Schedules</h2>
         <div>
           <button type="button" disabled={schedules.length >= MAX_COURSES}
-            onClick={() => update({ schedules: [...schedules, { dose: "20", fractions: "5", lql: false }] })}>Add schedule</button>
+            onClick={() => update({ schedules: [...schedules, { dose: "", fractions: "", lql: false }] })}>Add schedule</button>
           <button type="button" disabled={schedules.length <= MIN_COURSES}
             onClick={() => update({ schedules: schedules.slice(0, -1) })}>Remove last</button>
         </div>
@@ -46,9 +46,9 @@ export function ComparisonCards({ form, results, update }: {
             <article key={i} style={{ "--course": COURSE_COLORS[i] }}>
               <h3>{name} <span>{i === 0 ? "Reference" : "Alternative"}</span></h3>
               <div class="pair">
-                <Field id={`schedule-dose-${name}`} label="Total dose" unit="Gy" value={s.dose} error={dose.error}
+                <Field id={`schedule-dose-${name}`} label="Total dose" unit="Gy" value={s.dose} error={shownError(s.dose, dose.error)}
                   onChange={(v) => change(i, { dose: v })} />
-                <Field id={`schedule-fractions-${name}`} label="Fractions" value={s.fractions} error={fractions.error}
+                <Field id={`schedule-fractions-${name}`} label="Fractions" value={s.fractions} error={shownError(s.fractions, fractions.error)}
                   onChange={(v) => change(i, { fractions: v })} />
               </div>
               {offered && (
@@ -93,7 +93,7 @@ export function ComparisonResults({ results }: { results: ScheduleResult[] | nul
           ) : (
             <>
               <h2>No result</h2>
-              <p>Correct the fields marked in the form to see the comparison.</p>
+              <p>Enter the dose and the fractions of every schedule to see the comparison.</p>
             </>
           )}
         </div>

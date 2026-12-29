@@ -7,7 +7,27 @@ from streamlit.testing.v1 import AppTest
 APP = os.path.join(os.path.dirname(__file__), "..", "main.py")
 
 
+def _fill(at):
+    """Doses in the empty fields: the app opens without them and clears them with the organ."""
+    for suffix, dose, fractions in (
+            [("a", 45.0, 25), ("b", 30.0, 10), *((str(n), 20.0, 5) for n in range(3, 7))]):
+        for key, value in ((f"dose_{suffix}", dose), (f"frac_{suffix}", fractions)):
+            field = next((n for n in at.number_input if n.key == key), None)
+            if field is not None and field.value is None:
+                field.set_value(value)
+    return at.run()
+
+
 def _run():
+    return _fill(_open())
+
+
+def _organ(at, name):
+    at.sidebar.selectbox[0].set_value(name).run()
+    return _fill(at)
+
+
+def _open():
     at = AppTest.from_file(APP, default_timeout=60)
     at.secrets["GOOGLE_ANALYTICS_ID"] = ""
     return at.run()
@@ -28,9 +48,33 @@ def test_opens_in_reirradiation_without_errors():
     assert at.sidebar.radio[0].value == "Re-irradiation"
 
 
+def test_no_result_until_the_doses_are_entered():
+    for mode in ("Re-irradiation", "Standard Comparison"):
+        at = _open()
+        at.sidebar.radio[0].set_value(mode).run()
+        assert at.number_input(key="dose_a").value is None
+        assert any("Enter the dose and the fractions" in i.value for i in at.info)
+        assert not any("EQD2" in m.label for m in at.metric)
+        assert any("Disclaimer" in h.value for h in at.subheader)
+        assert not at.exception
+
+
+def test_changing_organ_clears_the_doses_and_keeps_the_rest():
+    at = _run()
+    _organ(at, "Spinal Cord")
+    at.number_input(key="months_1_of_2").set_value(12).run()
+    at.text_input(key="case_id").set_value("case-7").run()
+    at.sidebar.selectbox[0].set_value("Rectum").run()
+    assert not at.exception
+    assert [at.number_input(key=k).value for k in ("dose_a", "dose_b", "frac_a", "months_1_of_2")] == [None, None, 25, 12]
+    assert not any("EQD2" in m.label for m in at.metric)
+    _fill(at)
+    assert at.text_input(key="case_id").value == "case-7"
+
+
 def test_abstract_case_in_app():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    _organ(at, "Spinal Cord")
     at.number_input(key="dose_a").set_value(30.0).run()
     at.number_input(key="frac_a").set_value(10).run()
     at.number_input(key="dose_b").set_value(14.0).run()
@@ -43,8 +87,8 @@ def test_abstract_case_in_app():
 
 def test_three_courses_and_pdf():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    at.button(key="add_n_courses").click().run()
+    _organ(at, "Spinal Cord")
+    _fill(at.button(key="add_n_courses").click().run())
     at.number_input(key="recovery_1").set_value(25).run()
     assert not at.exception
     titles = [h.value for h in at.subheader if "Course" in h.value]
@@ -57,7 +101,7 @@ def test_standard_comparison(extra):
     at = _run()
     at.sidebar.radio[0].set_value("Standard Comparison").run()
     for _ in range(extra):
-        at.button(key="add_n_schedules").click().run()
+        _fill(at.button(key="add_n_schedules").click().run())
     assert not at.exception
     assert len([h for h in at.subheader if h.value.startswith("Schedule")]) == 2 + extra
 
@@ -85,25 +129,25 @@ def test_short_interval_warning_with_recovery():
     assert any("shorter than 6 months" in w.value for w in at.warning)
 
 
-def test_lql_offered_for_constraint_ab():
-    # Cerebro: α/β 3 en la tabla general, 2 en el límite de reirradiación.
-    # 5 Gy/fx no supera dT = 6 Gy (α/β 3) pero sí dT = 4 Gy (α/β 2).
+def test_lql_does_not_change_the_comparison_with_the_limit():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Brain (Healthy Tissue)").run()
-    at.number_input(key="dose_b").set_value(25.0).run()
-    at.number_input(key="frac_b").set_value(5).run()
-    assert not at.exception
-    before = _metric(at, "Cumulative EQD2")
+    _organ(at, "Spinal Cord")
+    at.number_input(key="dose_b").set_value(10.0).run()
+    at.number_input(key="frac_b").set_value(1).run()
+    at.number_input(key="months_1_of_2").set_value(12).run()
+    before = _limit_metric(at)
+    assert before.delta.startswith("Ratio 1.07")
+    budget = at.dataframe[0].value
     at.checkbox(key="lql_b").check().run()
     assert not at.exception
-    # La EQD2 del curso con α/β 3 no cambia (sigue LQ)
-    assert _metric(at, "Cumulative EQD2") == before
-    assert any("re-irradiation constraint" in c.value for c in at.caption)
+    assert _metric(at, "Cumulative EQD2") == "63.75 Gy"
+    assert _limit_metric(at).delta == before.delta
+    assert at.dataframe[0].value.equals(budget)
 
 
 def test_lql_not_offered_below_both_thresholds():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Brain (Healthy Tissue)").run()
+    _organ(at, "Brain (Healthy Tissue)")
     at.number_input(key="dose_b").set_value(30.0).run()
     at.number_input(key="frac_b").set_value(10).run()
     assert not [c for c in at.checkbox if c.key == "lql_b"]
@@ -112,16 +156,16 @@ def test_lql_not_offered_below_both_thresholds():
 def test_volume_limit_caption_in_comparison():
     at = _run()
     at.sidebar.radio[0].set_value("Standard Comparison").run()
-    at.sidebar.selectbox[0].set_value("Lung (Healthy Tissue)").run()
+    _organ(at, "Lung (Healthy Tissue)")
     captions = [c.value for c in at.sidebar.caption]
     assert any("V20 ≤ 30% of the organ volume" in c for c in captions)
-    at.sidebar.selectbox[0].set_value("OARs (General)").run()
+    _organ(at, "OARs (General)")
     assert not any("None" in c.value for c in at.sidebar.caption)
 
 
 def test_published_recovery_shown_for_spinal_cord():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    _organ(at, "Spinal Cord")
     assert any("Enter the months to see" in c.value for c in at.main.caption)
     at.number_input(key="months_1_of_2").set_value(14).run()
     assert not at.exception
@@ -133,14 +177,14 @@ def test_published_recovery_shown_for_spinal_cord():
 
 def test_no_suggestion_without_consensus():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Rectum").run()
+    _organ(at, "Rectum")
     assert not any("Published values for" in c.value for c in at.main.caption)
     assert any("No published consensus" in m.value for m in at.main.markdown)
 
 
 def test_recovery_only_in_previous_courses():
     at = _run()
-    at.button(key="add_n_courses").click().run()
+    _fill(at.button(key="add_n_courses").click().run())
     assert not at.exception
     keys = [n.key for n in at.main.number_input if (n.key or "").startswith("recovery_")]
     assert keys == ["recovery_1", "recovery_2"]
@@ -167,7 +211,7 @@ def test_load_case_restores_inputs():
     loaded = parse_case(build_case(state, "Re-irradiation", "Spinal Cord", 2),
                         clinical_data, reirradiation_types)
     at = _run()
-    for key, value in loaded.items():
+    for key, value in {**loaded, "_dose_organ": loaded["organ"]}.items():
         at.session_state[key] = value
     at.run()
     assert not at.exception
@@ -190,7 +234,7 @@ def _limit_metric(at):
 
 def test_limit_shown_next_to_cumulative_eqd2():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    _organ(at, "Spinal Cord")
     at.number_input(key="dose_a").set_value(30.0).run()
     at.number_input(key="frac_a").set_value(10).run()
     at.number_input(key="dose_b").set_value(14.0).run()
@@ -210,21 +254,21 @@ def test_mean_dose_limit_is_pointed_out():
     mean = [o for o, c in reirradiation_constraints.items() if c["metric"] == "Dmean"]
     assert mean == ["Liver"]
     at = _run()
-    at.sidebar.selectbox[0].set_value("Liver").run()
+    _organ(at, "Liver")
     assert not at.exception
     assert any(MEAN_DOSE_NOTICE in i.value for i in at.info)
     assert _limit_metric(at).label == "Re-irradiation limit (Dmean, MEAN dose)"
     assert "MEAN" in at.number_input(key="dose_a").label
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    _organ(at, "Spinal Cord")
     assert not any(MEAN_DOSE_NOTICE in i.value for i in at.info)
     assert "MEAN" not in at.number_input(key="dose_a").label
 
 
 def test_limit_not_shown_without_constraint():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Tumor (General)").run()
+    _organ(at, "Tumor (General)")
     assert _limit_metric(at) is None
-    at.sidebar.selectbox[0].set_value("OARs (General)").run()
+    _organ(at, "OARs (General)")
     assert _limit_metric(at) is None
 
 
@@ -232,7 +276,7 @@ def test_limit_not_shown_when_category_does_not_require_it():
     from clinical_data import reirradiation_types
     no_cumulative = next(k for k, v in reirradiation_types.items() if not v["cumulative"])
     at = _run()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    _organ(at, "Spinal Cord")
     at.sidebar.selectbox(key="reirradiation_type").set_value(no_cumulative).run()
     assert not at.exception
     assert _limit_metric(at) is None
@@ -262,7 +306,7 @@ def test_six_colored_columns(mode, add_key):
     at = _run()
     at.sidebar.radio[0].set_value(mode).run()
     for _ in range(4):
-        at.button(key=add_key).click().run()
+        _fill(at.button(key=add_key).click().run())
     assert not at.exception
     styles = next(h.proto.body for h in at.get("html") if "course_card_1" in h.proto.body)
     assert "course_card_6" in styles
@@ -280,7 +324,7 @@ def _limit(at):
 ])
 def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiation):
     at = _run()
-    at.sidebar.selectbox[0].set_value(organ).run()
+    _organ(at, organ)
     # Sin meses no hay semáforo; la advertencia se ve antes de escribir el %
     assert _limit(at) is None and not at.dataframe
     assert any("Enter the months from the last course" in w.value for w in at.warning)
@@ -293,14 +337,14 @@ def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiat
     assert normal in _limit(at)[1]
     assert any("count it twice" in i.value for i in at.info)
     # Con otro curso cambia el tratamiento planificado: los meses se piden de nuevo
-    at.button(key="add_n_courses").click().run()
+    _fill(at.button(key="add_n_courses").click().run())
     assert at.number_input(key="months_1_of_3").value is None and _limit(at) is None
     assert not at.exception
 
 
 def test_organ_without_a_normal_limit_keeps_its_constraint():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Carotid Artery").run()
+    _organ(at, "Carotid Artery")
     assert "[125 Gy" in _limit(at)[1]
     at.number_input(key="recovery_1").set_value(25).run()
     assert "[125 Gy" in _limit(at)[1]
@@ -310,15 +354,15 @@ def test_organ_without_a_normal_limit_keeps_its_constraint():
 def test_short_interval_note_in_every_organ():
     at = _run()
     for organ in ("Spinal Cord", "Rectum", "Heart"):
-        at.sidebar.selectbox[0].set_value(organ).run()
+        _organ(at, organ)
         assert any("If less than 6 months" in c.value for c in at.main.caption), organ
 
 
 def test_impossible_months_are_not_compared():
     for organ in ("Spinal Cord", "Carotid Artery"):
         at = _run()
-        at.sidebar.selectbox[0].set_value(organ).run()
-        at.button(key="add_n_courses").click().run()
+        _organ(at, organ)
+        _fill(at.button(key="add_n_courses").click().run())
         at.number_input(key="months_1_of_3").set_value(12).run()
         at.number_input(key="months_2_of_3").set_value(13).run()
         assert not at.exception
@@ -326,3 +370,27 @@ def test_impossible_months_are_not_compared():
         assert any("RT2 > RT1" in e.value for e in at.main.error)
         at.number_input(key="months_2_of_3").set_value(12).run()
         assert _limit(at) is not None and not any("RT2 > RT1" in e.value for e in at.main.error)
+
+
+@pytest.mark.parametrize("organ, first, planned, expected", [
+    # (dosis, fracciones): curso planificado por encima del límite normal, con la suma en verde
+    ("Esophagus", (5, 5), (80, 40), "Planned course above the normal limit"),
+    ("Small Bowel", (5, 5), (75, 38), "Planned course above the normal limit"),
+    ("Spinal Cord", (5, 5), (56, 28), "Planned course above the normal limit"),
+    # Condiciones de la médula: curso previo > 98 Gy₂ y SBRT > 25 Gy EQD2
+    ("Spinal Cord", (50, 25), (5, 5), "Conditions of the limit not met"),
+    ("Spinal Cord", (8, 1), (18, 3), "Conditions of the limit not met"),
+    ("Spinal Cord", (30, 10), (12, 5), "Within the limit in use"),
+])
+def test_what_the_sum_does_not_show(organ, first, planned, expected):
+    at = _run()
+    _organ(at, organ)
+    for suffix, (dose, fractions) in (("a", first), ("b", planned)):
+        at.number_input(key=f"dose_{suffix}").set_value(float(dose))
+        at.number_input(key=f"frac_{suffix}").set_value(fractions)
+    at.number_input(key="months_1_of_2").set_value(14)
+    at.run()
+    assert not at.exception
+    ratio = float(_limit_metric(at).delta.split()[1])
+    assert ratio < 0.9
+    assert any(expected in b.value for b in [*at.success, *at.warning, *at.error])

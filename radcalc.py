@@ -130,12 +130,14 @@ def floor2(value: float) -> float:
 
 
 def dose_budget(previous_courses, constraint_eqd2: float, constraint_ab: float,
-                fractions_list, use_lql_planned: bool = False):
+                fractions_list, use_lql_planned: bool = False, caps=None):
     """
     Margen restante para el curso planificado, con el α/β del límite.
 
     Devuelve previous_eqd2, budget_eqd2 y, para cada número de fracciones, la dosis
     física máxima para quedar en verde (< 0.9) y por debajo del límite (< 1.0).
+    `caps(n_fx, previous_eqd2)`: topes de dosis física (verde, límite) del propio curso
+    planificado, ver planned_dose_caps en clinical_data.py.
     """
     previous_eqd2 = cumulative_eqd2(previous_courses, constraint_ab)
     budget_eqd2 = constraint_eqd2 - previous_eqd2
@@ -148,6 +150,9 @@ def dose_budget(previous_courses, constraint_eqd2: float, constraint_ab: float,
                                           n_fx, constraint_ab, use_lql_planned)
             max_limit = max_physical_dose(budget_eqd2 * factor,
                                           n_fx, constraint_ab, use_lql_planned)
+            if caps:
+                cap_green, cap_limit = caps(n_fx, previous_eqd2)
+                max_green, max_limit = min(max_green, cap_green), min(max_limit, cap_limit)
             rows.append({
                 "fractions": n_fx,
                 "max_green": floor2(max_green),
