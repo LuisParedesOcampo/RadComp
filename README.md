@@ -33,7 +33,7 @@
   - **Multiple re-irradiations:** add as many courses as needed (RT1, RT2, RT3… up to 6), each shown in its own column; the cumulative BED/EQD2 sums all of them.
   - User-defined, organ-specific biological recovery for each previous course (% of its BED recovered before the planned course).
   - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), with an in-app explanation of each category.
-  - Re-irradiation-specific cumulative EQD2 constraints for 20 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
+  - Re-irradiation-specific cumulative EQD2 constraints for 21 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
   - Automatic recalculation of the cumulative EQD2 with the $\alpha/\beta$ used to derive each constraint.
   - Cumulative dose assessment with dynamic stacked charts, constraint lines and a traffic-light verdict.
   - **Dose budget** for the planned course: remaining EQD2 and the maximum physical dose that keeps the cumulative dose within the constraint.
@@ -68,7 +68,7 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 ## 🔁 Re-irradiation Workflow
 
 0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last** removes it. The last course is always the planned one.
-1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc), not the prescription dose.
+1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc, or Dmean for the liver), not the prescription dose.
 2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered in the report, as reference only; they are never filled in automatically. For other organs no value is suggested, because there is no consensus (Willmann et al., Radiother Oncol 2023). RadComp also warns that most cumulative constraints were derived without a recovery discount, so adding recovery on top is less conservative.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
 
@@ -112,6 +112,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Small Bowel | 90 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Stomach | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
 | Duodenum | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
+| Liver (minus GTV) | 30 Gy | **Dmean (mean dose)** | 3 | Day et al. 2025 (single center, no consensus) |
 | Bladder | 110 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
@@ -119,7 +120,9 @@ The app and the PDF report also show, for each constraint, its level of evidence
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
-Heart, lung, liver, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
+The liver limit is the only one of **mean dose**: enter the mean dose of each course. Mean doses are added for the same organ volume, instead of the peak-to-peak sum. The app and the PDF report point this out.
+
+Heart, lung, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
 
 ### 📄 PDF Report (ReCOG)
 

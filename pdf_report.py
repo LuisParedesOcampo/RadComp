@@ -118,7 +118,11 @@ def build_reirradiation_pdf(data: dict) -> bytes:
     ])
 
     # 3. Courses
-    _section(pdf, "3. Treatment courses (dose to the organ at risk)")
+    mean_dose_notice = data.get("mean_dose_notice")
+    dose_name = "mean dose" if mean_dose_notice else "dose"
+    _section(pdf, f"3. Treatment courses ({dose_name} to the organ at risk)")
+    if mean_dose_notice:
+        _paragraph(pdf, mean_dose_notice, style="B")
     pdf.set_font("Helvetica", "", 9)
     with pdf.table(col_widths=(14, 18, 13, 10, 12, 20, 13, 13),
                    text_align="CENTER", line_height=5.5) as table:
@@ -144,9 +148,12 @@ def build_reirradiation_pdf(data: dict) -> bytes:
     previous_names = ", ".join(c["name"] for c in previous)
     rows = [
         ("alpha/beta used", f"{data['ab']:.2f} Gy ({data['ab_source']})"),
-        ("Summation method", f"Peak-to-peak: {previous_names} (each after recovery) + "
-                             f"{planned['name']}, assuming the maximum doses of all "
-                             "courses coincide."),
+        ("Summation method",
+         f"Sum of mean doses: {previous_names} (each after recovery) + "
+         f"{planned['name']}, for the same organ volume in all courses."
+         if mean_dose_notice else
+         f"Peak-to-peak: {previous_names} (each after recovery) + "
+         f"{planned['name']}, assuming the maximum doses of all courses coincide."),
         ("How recovery is applied", "Each percentage refers only to its own course, "
                                     f"is measured at the time of {planned['name']} and "
                                     "reduces only that course's BED. Recoveries are not "
@@ -176,7 +183,7 @@ def build_reirradiation_pdf(data: dict) -> bytes:
     constraint = data["constraint"]
     if constraint is not None:
         rows += [
-            ("Constraint", f"{constraint['metric']} <= {constraint['eqd2']} Gy EQD2 "
+            ("Constraint", f"{constraint['metric']}{' (MEAN DOSE)' if mean_dose_notice else ''} <= {constraint['eqd2']} Gy EQD2 "
                            f"(alpha/beta = {constraint['ab']} Gy)"),
             ("Constraint source", constraint["source"]),
             ("Constraint evidence", constraint["evidence"]),

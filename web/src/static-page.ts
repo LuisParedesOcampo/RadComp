@@ -4,7 +4,7 @@
  * index.html, with the limits taken from the same data as the calculator.
  */
 import { MAX_COURSES } from "./case-io";
-import { constraints, organs, reirradiationTypes } from "./clinical";
+import { constraints, limitText, organs, reirradiationTypes } from "./clinical";
 import { RADRESUME_URL, REPOSITORY_URL, SITE_URL } from "./config";
 import { limitPaper } from "./references";
 
@@ -16,7 +16,7 @@ const link = (url: string, text: string) =>
 
 const limitRows = Object.entries(constraints).map(([organ, c]) => {
   const paper = limitPaper(organ);
-  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(c!.metric)} ≤ ${c!.eqd2} Gy EQD2 (α/β = ${c!.ab} Gy)</td>` +
+  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(limitText(c!))}</td>` +
     `<td>${escape(c!.evidence)}</td><td class="date">${c!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : escape(c!.source)}</td></tr>`;
 }).join("\n");
@@ -37,7 +37,8 @@ const questions: [question: string, answer: string][] = [
     (${link("https://doi.org/10.1118/1.2969065", "Astrahan, Med Phys 2008")}). The user decides whether to apply it.</p>`],
   ["How is the cumulative re-irradiation dose calculated?", `
     <p>RadComp adds the BED received by the organ at risk in each course, from 2 to ${MAX_COURSES} courses, and converts the
-    sum to EQD2. It is a peak-to-peak sum: the maximum doses of all courses are assumed to coincide. It does not replace
+    sum to EQD2. It is a peak-to-peak sum: the maximum doses of all courses are assumed to coincide. For
+    limits of mean dose (liver), the mean doses are added instead. It does not replace
     DVH analysis or voxel-level dose accumulation.</p>
     <p>The user can enter a percentage of recovery for each previous course. The default is 0%, the most conservative option.</p>`],
   ["Which cumulative dose limits does it use for re-irradiation?", `

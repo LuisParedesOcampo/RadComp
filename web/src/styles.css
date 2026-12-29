@@ -171,3 +171,4 @@ aside .source { margin-top: 12px; }
 .limits { font-size: 15px; }
 .limits :is(th, td) { text-align: left; vertical-align: top; }
 .date { white-space: nowrap; }
+.mean-dose { padding: 12px 16px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 550; }

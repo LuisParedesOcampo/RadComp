@@ -271,6 +271,12 @@ DAY_NOTE = (
     "(objective) and 70 Gy (highest accepted). No recovery is assumed."
 )
 
+# Los límites de dosis media (metric == "Dmean") se destacan en toda la interfaz.
+MEAN_DOSE_NOTICE = (
+    "MEAN DOSE limit (Dmean), not maximum dose. For every course, enter the mean "
+    "dose to the organ, not the maximum dose or the prescription dose."
+)
+
 reirradiation_constraints = {
     "Spinal Cord": {
         "eqd2": 67.75, "metric": "Dmax", "ab": 2.0,
@@ -332,6 +338,19 @@ reirradiation_constraints = {
                "source": DAY_2025, "note": DAY_NOTE},
     "Duodenum": {"eqd2": 80.0, "metric": "D0.1cc", "ab": 3.0,
                 "source": DAY_2025, "note": DAY_NOTE},
+    # Único límite de dosis media (elegido por Luis, dic 2026, como guía sin consenso)
+    "Liver": {
+        "eqd2": 30.0, "metric": "Dmean", "ab": 3.0,
+        "source": DAY_2025,
+        "note": "Mean dose to the liver minus the GTV, using the same liver volume in "
+                "every course. Guide value from the experts of a single center, still "
+                "being evaluated in a prospective cohort, so not an established "
+                "tolerance. 30 Gy is the highest value they accept; their planning "
+                "objective is 25 Gy. They also limit D700cc to 18 Gy (objective) and "
+                "25 Gy (highest accepted). No recovery is assumed. EQD2 calculated "
+                "from the mean physical dose underestimates the true mean EQD2 when "
+                "the dose is not uniform.",
+    },
     "Bladder": {
         "eqd2": 110.0, "metric": "D0.5cc", "ab": 3.0,
         "source": SLEVIN_2021,
@@ -380,6 +399,7 @@ _EVIDENCE = {
     "Small Bowel": "No consensus (expert panel proposal)",
     "Stomach": "No consensus (experts of a single center)",
     "Duodenum": "No consensus (experts of a single center)",
+    "Liver": "No consensus (experts of a single center)",
     "Bladder": "Consensus (expert panel, 81% agreement)",
     "Sacral Plexus": "No consensus (single retrospective series)",
     **{organ: "No consensus (literature review)" for organ, c in

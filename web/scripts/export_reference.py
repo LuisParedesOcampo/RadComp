@@ -57,6 +57,7 @@ def clinical():
         "recoveryReferences": cd.recovery_references,
         "recoveryNoConsensus": cd.RECOVERY_NO_CONSENSUS,
         "recoveryConstraintCaution": cd.RECOVERY_CONSTRAINT_CAUTION,
+        "meanDoseNotice": cd.MEAN_DOSE_NOTICE,
     }
 
 
@@ -127,7 +128,8 @@ def app_inputs():
             })
     # Planned dose at the maximum given by the dose budget: borderline, next to the limit
     for organ, limit in cd.reirradiation_constraints.items():
-        first = {"total_dose": 45.0, "fractions": 25, "use_lql": False, "recovery_percentage": 0}
+        dose = 45.0 if limit["eqd2"] > 50 else 15.0  # must leave some budget (liver: 30 Gy mean)
+        first = {"total_dose": dose, "fractions": 25, "use_lql": False, "recovery_percentage": 0}
         budget = rc.dose_budget([first], limit["eqd2"], limit["ab"], [5])
         planned = {"total_dose": budget["rows"][0]["max_limit"], "fractions": 5,
                    "use_lql": False, "recovery_percentage": None}
