@@ -477,9 +477,10 @@
       "value": "25% from 6 months, 50% from 12 months",
       "evidence": "No consensus (clinical rule of thumb)",
       "source": "Doi et al., Strahlenther Onkol 2021",
-      "note": "Rule proposed by Nieder et al. 2018. The REPAIR trial allows at most 20%.",
+      "note": "Rule proposed by Nieder et al. 2018. The REPAIR trial allows at most 20%. With the Michigan percentages, Nieto et al. 2024 report one grade 2 myelopathy in 51 patients.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 50 Gy)"
     },
     "Brainstem": {
       "value": "25% from 6 months, 50% from 12 months",
@@ -487,7 +488,8 @@
       "source": "Price et al., Adv Radiat Oncol 2021",
       "note": "The DAHANCA 2025 guideline accepts 25% after 6 months, and Poh et al. 2021 assume 50% from 12 months, with a cumulative limit below 79 Gy, lower than the one in RadComp.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 64 Gy)"
     },
     "Brain (Healthy Tissue)": {
       "value": null,
@@ -495,7 +497,8 @@
       "source": null,
       "note": "Mayer & Sminia 2008 found no correlation between the interval and radionecrosis.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": null
     },
     "Optic Nerve / Chiasm": {
       "value": "25% from 6 months, 50% from 12 months",
@@ -503,7 +506,8 @@
       "source": "Price et al., Adv Radiat Oncol 2021",
       "note": "Poh et al. 2021 also assume 50% from 12 months, but other authors assume no recovery in the optic structures (Dionisi et al. 2019).",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 54 Gy)"
     },
     "Temporal Lobe": {
       "value": null,
@@ -511,7 +515,8 @@
       "source": null,
       "note": "",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": null
     },
     "Heart": {
       "value": "0%",
@@ -519,15 +524,17 @@
       "source": "Nieder et al., Semin Radiat Oncol 2000",
       "note": "Tolerance may even decrease with time.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy)"
     },
     "Lung (Healthy Tissue)": {
       "value": null,
-      "evidence": "No published value found",
+      "evidence": "No other published value found",
       "source": null,
       "note": "Partial recovery is described (Nieder et al. 2000), without an agreed percentage.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "25% from 6 months, 50% after 2 years (limit: set for each case)"
     },
     "Bronchial Tree / Trachea": {
       "value": "10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years",
@@ -535,7 +542,8 @@
       "source": "Murrell et al., BMC Cancer 2026",
       "note": "About 10% per year, common practice in many Canadian centres. The REPAIR trial is still testing it, together with its own cumulative limit (80 Gy). The RadComp limit is higher.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy)"
     },
     "Aorta": {
       "value": "10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years",
@@ -543,23 +551,26 @@
       "source": "Murrell et al., BMC Cancer 2026",
       "note": "About 10% per year, common practice in many Canadian centres. The REPAIR trial is still testing it, together with its own cumulative limit (144 Gy for the great vessels).",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 100 Gy)"
     },
     "Chest Wall / Skin": {
       "value": null,
-      "evidence": "No published value found",
+      "evidence": "No other published value found",
       "source": null,
       "note": "Partial recovery of the skin is described (Nieder et al. 2000), without an agreed percentage.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 100 Gy)"
     },
     "Liver": {
       "value": null,
-      "evidence": "No published value found",
+      "evidence": "No other published value found",
       "source": null,
       "note": "",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "50% from 6 months, 100% after 2 years (limit: based on NTCP)"
     },
     "Kidney": {
       "value": "0%",
@@ -567,7 +578,8 @@
       "source": "Nieder et al., Semin Radiat Oncol 2000",
       "note": "Tolerance may even decrease with time.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "0% up to 3 years (limit: as low as achievable)"
     },
     "Stomach": {
       "value": "0%",
@@ -575,7 +587,8 @@
       "source": "Andratschke et al., Clin Transl Radiat Oncol 2024",
       "note": "Stated for the gastrointestinal tract in general.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "25% from 6 months, 50% after 3 years (limit: 54 Gy)"
     },
     "Duodenum": {
       "value": "0%",
@@ -583,31 +596,35 @@
       "source": "Andratschke et al., Clin Transl Radiat Oncol 2024",
       "note": "Stated for the gastrointestinal tract in general.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 6 months, 25% from 12 months, 50% after 3 years (limit: 54 Gy)"
     },
     "Small Bowel": {
       "value": "30% from 6 to 18 months, 50% after 18 months",
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
-      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 25% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
+      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
       "limit_warning": "If you enter a recovery percentage, RadComp will use the 70 Gy limit, without recovery. The 90 Gy limit already allows for some recovery, so using both would count it twice.",
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "25% from 6 months, 50% after 3 years (limit: 54 Gy)"
     },
     "Sigmoid": {
       "value": "30% from 6 to 18 months, 50% after 18 months",
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
-      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
+      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
       "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 100 Gy limit already allows for some recovery, so using both would count it twice.",
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": null
     },
     "Colon": {
       "value": "30% from 6 to 18 months, 50% after 18 months",
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
-      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
+      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
       "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 100 Gy limit already allows for some recovery, so using both would count it twice.",
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy)"
     },
     "Esophagus": {
       "value": "10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years",
@@ -615,15 +632,17 @@
       "source": "Murrell et al., BMC Cancer 2026",
       "note": "About 10% per year, common practice in many Canadian centres. The REPAIR trial is still testing it, together with its own cumulative limit (70 Gy). The RadComp limit is higher.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy)"
     },
     "Rectum": {
       "value": "30% from 6 to 18 months, 50% after 18 months",
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
-      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
+      "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
       "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 100 Gy limit already allows for some recovery, so using both would count it twice.",
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 80 Gy)"
     },
     "Bladder": {
       "value": "0%",
@@ -631,7 +650,8 @@
       "source": "Nieder et al., Semin Radiat Oncol 2000",
       "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
       "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 110 Gy limit already allows for some recovery, so using both would count it twice.",
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 85 Gy)"
     },
     "Sacral Plexus": {
       "value": "30% from 6 to 18 months, 50% after 18 months",
@@ -639,7 +659,8 @@
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling.",
       "limit_warning": "Be careful with the RadComp limit: Smith et al. 2020 assumed recovery of up to one third for the sacral nerve roots, and it is not clear whether the limit already includes it. 0% is the safe choice.",
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy)"
     },
     "Parotid Glands": {
       "value": null,
@@ -647,7 +668,8 @@
       "source": null,
       "note": "",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": null
     },
     "Brachial Plexus": {
       "value": "25% from 6 months, 50% from 12 months",
@@ -655,7 +677,8 @@
       "source": "Price et al., Adv Radiat Oncol 2021",
       "note": "The REPAIR trial starts lower: 10% at 6 months and 15% at 12 months.",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": "10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy)"
     },
     "Carotid Artery": {
       "value": null,
@@ -663,7 +686,8 @@
       "source": null,
       "note": "",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": null
     },
     "Mandible": {
       "value": null,
@@ -671,11 +695,13 @@
       "source": null,
       "note": "",
       "limit_warning": null,
-      "reviewed": "2026-12-28"
+      "reviewed": "2026-12-28",
+      "michigan": null
     }
   },
   "recoveryGuideNotice": "Most of these values are assumptions used in practice, not measurements, and the sources disagree. RadComp never fills them in: the user decides, and 0% is the most conservative option. The months count from the end of the previous course to the planned course. For intervals shorter than those shown, assume no recovery.",
   "recoveryGuideTitle": "Guide only, not a recommendation. There is very little consensus on recovery, even less than on dose limits.",
+  "michiganNotice": "The Michigan template (Paradis et al. 2019) is one department's working form. Its authors say that some values are only institutional consensus and that it is not endorsed for use elsewhere. It pairs each percentage with its own cumulative limit (D0.1cc, α/β 2.5 Gy), shown in brackets and lower than most RadComp limits. Using its percentages with the RadComp limits is less conservative than the template.",
   "intervalQuestion": "Have 12 months or more passed since the last treatment that irradiated this organ?",
   "shortIntervalNote": "If less than 6 months have passed since the last treatment, evidence is very limited: clinical review is required even if the dose is within the limit.",
   "intervalPending": "Answer the question about the 12 months to choose the limit. Until then the cumulative dose is not compared.",

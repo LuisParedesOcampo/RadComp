@@ -34,6 +34,8 @@ export interface RecoveryGuide {
   note: string;
   /** Set when the cumulative limit of the organ already allows, or may allow, for recovery. */
   limit_warning: string | null;
+  /** Percentages of the Michigan template and its own limit; null when it does not include the organ. */
+  michigan: string | null;
   /** Date of the last literature review, YYYY-MM-DD. */
   reviewed: string;
 }
@@ -46,6 +48,9 @@ export const recoveryReferences: Record<string, { references: RecoveryReference[
 export const recoveryGuide: Record<string, RecoveryGuide | undefined> = data.recoveryGuide;
 export const RECOVERY_GUIDE_NOTICE = data.recoveryGuideNotice;
 export const RECOVERY_GUIDE_TITLE = data.recoveryGuideTitle;
+export const MICHIGAN_NOTICE = data.michiganNotice;
+export const recoveryText = (guide: RecoveryGuide) =>
+  guide.value ?? (guide.michigan ? "No other published value" : "No published value");
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
 export const INTERVAL_QUESTION = data.intervalQuestion;

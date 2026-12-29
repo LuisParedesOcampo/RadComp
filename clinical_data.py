@@ -633,6 +633,32 @@ RECOVERY_GUIDE_NOTICE = (
     "The months count from the end of the previous course to the planned course. For "
     "intervals shorter than those shown, assume no recovery."
 )
+# Anexo E2 de Paradis et al. 2019, consultado en el original (conjunto abierto de PMC, PMC6817723)
+MICHIGAN_2019 = "Paradis et al., Adv Radiat Oncol 2019"
+MICHIGAN_NOTICE = (
+    "The Michigan template (Paradis et al. 2019) is one department's working form. Its authors "
+    "say that some values are only institutional consensus and that it is not endorsed for use "
+    "elsewhere. It pairs each percentage with its own cumulative limit (D0.1cc, α/β 2.5 Gy), "
+    "shown in brackets and lower than most RadComp limits. Using its percentages with the "
+    "RadComp limits is less conservative than the template."
+)
+_MICHIGAN_COMMON = "10% from 3 months, 25% from 6 months, 50% from 12 months"
+_MICHIGAN_BOWEL = "25% from 6 months, 50% after 3 years"
+# Órgano: (porcentajes, límite acumulado de la propia plantilla)
+_MICHIGAN = {
+    **{organ: (_MICHIGAN_COMMON, f"{limit} Gy") for organ, limit in {
+        "Spinal Cord": 50, "Brainstem": 64, "Optic Nerve / Chiasm": 54, "Heart": 70,
+        "Bronchial Tree / Trachea": 70, "Aorta": 100, "Chest Wall / Skin": 100, "Colon": 70,
+        "Esophagus": 70, "Rectum": 80, "Bladder": 85, "Sacral Plexus": 70, "Brachial Plexus": 70,
+    }.items()},
+    "Small Bowel": (_MICHIGAN_BOWEL, "54 Gy"),
+    "Stomach": (_MICHIGAN_BOWEL, "54 Gy"),
+    "Duodenum": ("10% from 6 months, 25% from 12 months, 50% after 3 years", "54 Gy"),
+    "Kidney": ("0% up to 3 years", "as low as achievable"),
+    "Lung (Healthy Tissue)": ("25% from 6 months, 50% after 2 years", "set for each case"),
+    "Liver": ("50% from 6 months, 100% after 2 years", "based on NTCP"),
+}
+
 # Smith et al. 2020 no dicen si el límite ya incluye la recuperación que asumieron.
 _SMITH_LIMIT_WARNING = (
     "Be careful with the RadComp limit: Smith et al. 2020 assumed recovery of up to one "
@@ -655,8 +681,7 @@ _PELVIS = {
 }
 _BOWEL_NOTE = (
     "Pragmatic values for pelvic organs in general, based on spinal cord modelling. "
-    "Paradis et al. 2019 use {paradis} after 12 months (as cited by Slevin et al. 2021), "
-    "and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal "
+    "Andratschke et al. 2024 found no indication of recovery in the gastrointestinal "
     "tract."
 )
 _THORAX = {
@@ -675,7 +700,9 @@ recovery_guide = {
     "Spinal Cord": {
         "value": _NERVE_VALUE, "evidence": "No consensus (clinical rule of thumb)",
         "source": "Doi et al., Strahlenther Onkol 2021",
-        "note": "Rule proposed by Nieder et al. 2018. The REPAIR trial allows at most 20%.",
+        "note": "Rule proposed by Nieder et al. 2018. The REPAIR trial allows at most 20%. "
+                "With the Michigan percentages, Nieto et al. 2024 report one grade 2 myelopathy "
+                "in 51 patients.",
     },
     "Brainstem": {
         "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
@@ -716,13 +743,13 @@ recovery_guide = {
         "value": "0%", "evidence": "Review: no indication of recovery",
         "source": ANDRATSCHKE_2024, "note": "Stated for the gastrointestinal tract in general.",
     },
-    "Small Bowel": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="25%")},
-    "Sigmoid": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
-    "Colon": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
+    "Small Bowel": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Sigmoid": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Colon": {**_PELVIS, "note": _BOWEL_NOTE},
     "Esophagus": {
         **_THORAX, "note": _THORAX_NOTE.format(limit="70 Gy") + "The RadComp limit is higher.",
     },
-    "Rectum": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
+    "Rectum": {**_PELVIS, "note": _BOWEL_NOTE},
     "Bladder": {
         **_NO_RECOVERY,
         "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
@@ -749,3 +776,7 @@ _LIMIT_WARNINGS = {
 for _organ, _guide in recovery_guide.items():
     _guide["limit_warning"] = _LIMIT_WARNINGS.get(_organ)
     _guide["reviewed"] = RECOVERY_REVIEWED
+    # None si la plantilla de Michigan no incluye el órgano
+    _guide["michigan"] = "{} (limit: {})".format(*_MICHIGAN[_organ]) if _organ in _MICHIGAN else None
+    if _guide["value"] is None and _guide["michigan"]:
+        _guide["evidence"] = "No other published value found"

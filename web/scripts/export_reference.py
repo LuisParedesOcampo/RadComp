@@ -60,6 +60,7 @@ def clinical():
         "recoveryGuide": cd.recovery_guide,
         "recoveryGuideNotice": cd.RECOVERY_GUIDE_NOTICE,
         "recoveryGuideTitle": cd.RECOVERY_GUIDE_TITLE,
+        "michiganNotice": cd.MICHIGAN_NOTICE,
         "intervalQuestion": cd.INTERVAL_QUESTION,
         "shortIntervalNote": cd.SHORT_INTERVAL_NOTE,
         "intervalPending": cd.INTERVAL_PENDING,
