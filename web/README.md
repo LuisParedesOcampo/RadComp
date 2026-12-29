@@ -41,7 +41,7 @@ If the address of the site changes, update `src/config.ts`, `index.html`, `publi
 
 The site is published at https://radcomp.reirradiation.workers.dev/ by the Cloudflare Worker `radcomp`, connected to this repository. `wrangler.jsonc`, in the repository root, tells Cloudflare how to build `web/` and to serve `web/dist` as static files. The default settings of the Worker's build (**Settings > Build**) are enough: root directory empty (or `web`), no build command, deploy command `npx wrangler deploy`.
 
-Every push to `main` publishes the site. The donation button appears once `DONATION_URL` is set in `src/config.ts`.
+Every push to `main` publishes the site. The files in `dist/assets` keep the same name in every version: for some minutes after publishing, Cloudflare can still serve the previous page, which would open blank if the names changed. `version.txt` holds the build time, and an open page uses it to warn that a later version has been published. The donation button appears once `DONATION_URL` is set in `src/config.ts`.
 
 Visits to the published address are counted with Google Analytics (`ANALYTICS_ID` and `ANALYTICS_HOST` in the same file). Previews, forks and local runs are not counted, and nothing entered in the form is sent.
 

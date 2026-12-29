@@ -9,7 +9,7 @@ import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from ".
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
 import { buildReport, type Block } from "../src/report";
-import { packForm, pageVersion, unpackForm } from "../src/version";
+import { isNewer, packForm, unpackForm } from "../src/version";
 import { toCourse } from "./helpers";
 
 const load = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -35,9 +35,12 @@ describe("a new version of the page", () => {
     recovery: ["30"], months: [""], caseId: "", metric: defaultMetric("Aorta"), notes: "a note",
   };
 
-  it("is found by the name of the main file", () => {
-    expect(pageVersion('<script type="module" src="/assets/index-BxU5F9gg.js">')).toBe("/assets/index-BxU5F9gg.js");
-    expect(pageVersion('<script src="/src/main.tsx">')).toBeNull();
+  it("is found only when it is later than the open one", () => {
+    expect(isNewer("200", 100)).toBe(true);
+    expect(isNewer("100", 100)).toBe(false);
+    expect(isNewer("50", 100)).toBe(false);  // the previous version, still served for some minutes
+    expect(isNewer("<!doctype html>", 100)).toBe(false);
+    expect(isNewer("", 100)).toBe(false);
   });
 
   it("keeps the form, with fields still empty", () => {

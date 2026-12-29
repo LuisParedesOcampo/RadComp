@@ -205,8 +205,8 @@ function fileName(caseId: string, fallback: string): string {
 }
 
 /**
- * The PDF code is a separate file. main.tsx loads it right after the page, because each
- * new version of the site removes the files of the previous one and tabs stay open for hours.
+ * The PDF code is a separate file. main.tsx loads it right after the page, so that a tab left
+ * open for hours does not mix it with the file of a later version of the site.
  */
 export const loadPdf = () => import("./pdf");
 
