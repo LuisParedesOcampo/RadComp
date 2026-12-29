@@ -374,6 +374,8 @@ def test_impossible_months_are_not_compared():
     ("Spinal Cord", (50, 25), (5, 5), "Conditions of the limit not met"),
     ("Spinal Cord", (8, 1), (18, 3), "Conditions of the limit not met"),
     ("Spinal Cord", (30, 10), (12, 5), "Within the limit in use"),
+    # Suma por debajo del límite normal: las condiciones no aplican
+    ("Spinal Cord", (25, 25), (20, 5), "Within the limit in use"),
 ])
 def test_what_the_sum_does_not_show(organ, first, planned, expected):
     at = _run()

@@ -156,14 +156,16 @@ export function courseChecks(
   if (!rules) return { above, conditions: [] };
   const conditions: string[] = [];
   const results = courses.map((c) => biologyCalculation(c.totalDose, c.fractions, constraint.ab));
+  const plannedEqd2 = results[results.length - 1].eqd2;
+  const total = results.reduce((sum, r) => sum + r.eqd2, 0);
+  // The conditions belong to the re-irradiation limit, not needed while the sum is within the normal one
+  if (total <= normal.eqd2 + 1e-9) return { above, conditions: [] };
   const high = courses.flatMap((c, i) =>
     results[i].bed > rules.max_course_bed + 1e-9 ? [`${c.name} gives ${fixed(results[i].bed)} Gy₂`] : []);
   if (high.length) {
     conditions.push(`The re-irradiation limit was reported for courses of at most ${rules.max_course_bed} Gy₂ BED each ` +
       `(${rules.max_course_bed_source}): ${high.join(", ")}.`);
   }
-  const plannedEqd2 = results[results.length - 1].eqd2;
-  const total = results.reduce((sum, r) => sum + r.eqd2, 0);
   if (planned.fractions <= rules.sbrt_max_fractions &&
       (plannedEqd2 > rules.sbrt_max_eqd2 + 1e-9 || plannedEqd2 > rules.sbrt_max_share * total + 1e-9)) {
     conditions.push(`For SBRT re-irradiation (1 to ${rules.sbrt_max_fractions} fractions), the planned course should give ` +
@@ -180,12 +182,15 @@ function plannedDoseCaps(constraint: Constraint, choice: LimitChoice, previous: 
   return (fractions, previousEqd2) => {
     const limit = maxPhysicalDose(normal!.eqd2 * (1 + 2 / normal!.ab), fractions, normal!.ab);
     if (!rules) return [limit, limit];
-    if (previous.some((c) => biologyCalculation(c.totalDose, c.fractions, ab).bed > rules.max_course_bed + 1e-9)) return [0, limit];
     let bed = rules.max_course_bed;
-    if (fractions <= rules.sbrt_max_fractions) {
+    if (previous.some((c) => biologyCalculation(c.totalDose, c.fractions, ab).bed > bed + 1e-9)) {
+      bed = 0;
+    } else if (fractions <= rules.sbrt_max_fractions) {
       const share = rules.sbrt_max_share;
       bed = Math.min(bed, Math.min(rules.sbrt_max_eqd2, (previousEqd2 * share) / (1 - share)) * (1 + 2 / ab));
     }
+    // The conditions do not apply while the sum is within the normal limit
+    bed = Math.max(bed, (normal!.eqd2 - previousEqd2) * (1 + 2 / ab));
     return [Math.min(limit, maxPhysicalDose(bed, fractions, ab)), limit];
   };
 }

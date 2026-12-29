@@ -746,13 +746,17 @@ def course_checks(constraint, choice, courses):
     ab = constraint["ab"]
     conditions = []
     results = [biology_calculation(c["total_dose"], c["fractions"], ab)[:2] for c in courses]
+    planned_eqd2, total = results[-1][1], sum(eqd2 for _, eqd2 in results)
+    # Decisión de Luis (dic 2026): si la suma sin recuperación cabe en el límite normal, el límite
+    # de reirradiación no hace falta y sus condiciones no aplican. Es un criterio de RadComp.
+    if total <= normal["eqd2"] + 1e-9:
+        return above, []
     high = [f"{c['name']} gives {bed:.2f} Gy₂" for c, (bed, _) in zip(courses, results)
             if bed > rules["max_course_bed"] + 1e-9]
     if high:
         conditions.append(
             f"The re-irradiation limit was reported for courses of at most {rules['max_course_bed']:g} Gy₂ "
             f"BED each ({rules['max_course_bed_source']}): {', '.join(high)}.")
-    planned_eqd2, total = results[-1][1], sum(eqd2 for _, eqd2 in results)
     if planned["fractions"] <= rules["sbrt_max_fractions"] and (
             planned_eqd2 > rules["sbrt_max_eqd2"] + 1e-9
             or planned_eqd2 > rules["sbrt_max_share"] * total + 1e-9):
@@ -778,13 +782,15 @@ def planned_dose_caps(constraint, choice, previous):
         limit = max_physical_dose(normal["eqd2"] * (1 + 2 / normal["ab"]), fractions, normal["ab"])
         if not rules:
             return limit, limit
-        if any(biology_calculation(c["total_dose"], c["fractions"], ab)[0]
-               > rules["max_course_bed"] + 1e-9 for c in previous):
-            return 0.0, limit
         bed = rules["max_course_bed"]
-        if fractions <= rules["sbrt_max_fractions"]:
+        if any(biology_calculation(c["total_dose"], c["fractions"], ab)[0] > bed + 1e-9
+               for c in previous):
+            bed = 0.0
+        elif fractions <= rules["sbrt_max_fractions"]:
             share = rules["sbrt_max_share"]
             bed = min(bed, min(rules["sbrt_max_eqd2"], previous_eqd2 * share / (1 - share)) * (1 + 2 / ab))
+        # The conditions do not apply while the sum is within the normal limit
+        bed = max(bed, (normal["eqd2"] - previous_eqd2) * (1 + 2 / ab))
         return min(limit, max_physical_dose(bed, fractions, ab)), limit
 
     return caps
