@@ -4,14 +4,14 @@ import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCas
 import { Chart } from "./Chart";
 import {
   constraints, INTERVAL_PENDING, INTERVAL_QUESTION, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION,
-  RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, recoveryGuide, recoveryReferences, SHORT_INTERVAL_NOTE,
-  reirradiationTypes, type RecoveryGuide,
+  RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, MICHIGAN_NOTICE, recoveryGuide, recoveryReferences, recoveryText, SHORT_INTERVAL_NOTE,
+  reirradiationTypes,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
 import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
 import { fixed, parseNumber } from "./format";
-import { limitPaper, recoveryPaper } from "./references";
+import { limitPaper, michiganPaper, recoveryPaper } from "./references";
 import { buildReport } from "./report";
 
 const firstOrgan = Object.keys(organs)[0];
@@ -151,16 +151,15 @@ function LimitTable() {
   );
 }
 
-const recoveryText = (guide: RecoveryGuide) => guide.value ?? "No published value";
-
 function RecoveryTable({ selected }: { selected: string }) {
   return (
     <details>
       <summary>Guide to recovery values for all organs (very little consensus)</summary>
       <p class="notice warn"><b>{RECOVERY_GUIDE_TITLE}</b> {RECOVERY_GUIDE_NOTICE}</p>
+      <p class="hint">{MICHIGAN_NOTICE} <a href={michiganPaper.url} title={michiganPaper.title} target="_blank" rel="noopener">Paradis et al. 2019, Appendix E2</a></p>
       <div class="scroll">
         <table class="limits recovery">
-          <thead><tr><th scope="col">Organ</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
+          <thead><tr><th scope="col">Organ</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Michigan template</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
           <tbody>
             {Object.entries(recoveryGuide).map(([name, guide]) => {
               const paper = recoveryPaper(name);
@@ -169,6 +168,7 @@ function RecoveryTable({ selected }: { selected: string }) {
                   <th scope="row">{name}</th>
                   <td>{recoveryText(guide!)}</td>
                   <td>{guide!.evidence}</td>
+                  <td>{guide!.michigan ?? "Not included"}</td>
                   <td>{guide!.limit_warning && <b>{guide!.limit_warning} </b>}{guide!.note}</td>
                   <td class="date">{guide!.reviewed}</td>
                   <td>{paper && <a href={paper.url} title={paper.title} target="_blank" rel="noopener">{paper.name}</a>}</td>
@@ -427,6 +427,7 @@ export function App() {
                         <p class="hint">
                           {guide.limit_warning && !constraint?.min_interval_months && <><b>{guide.limit_warning}</b><br /></>}
                           Guide only, very little consensus: {recoveryText(guide)}.
+                          {guide.michigan && ` Michigan template: ${guide.michigan}.`}
                         </p>
                       )}
                       {references && months !== null && (

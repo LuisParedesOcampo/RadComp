@@ -1,7 +1,7 @@
 /** The text that search engines and AI assistants read without running JavaScript. */
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { constraints, limitText, recoveryGuide } from "../src/clinical";
+import { constraints, limitText, recoveryGuide, recoveryText } from "../src/clinical";
 import { ANALYTICS_HOST, SITE_URL } from "../src/config";
 import { biologyCalculation } from "../src/radcalc";
 import { staticPage, structuredData } from "../src/static-page";
@@ -17,7 +17,8 @@ test("lists every cumulative limit", () => {
 
 test("lists the recovery guide of every organ", () => {
   for (const [organ, guide] of Object.entries(recoveryGuide)) {
-    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${guide!.value ?? "No published value"}</td>`);
+    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${recoveryText(guide!)}</td>` +
+      `<td>${guide!.evidence}</td><td>${guide!.michigan ?? "Not included"}</td>`);
   }
 });
 

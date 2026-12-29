@@ -52,6 +52,10 @@ const PAPERS: Record<string, Paper> = {
     title: "Pelvic stereotactic ablative body radiotherapy (SABR) reirradiation: UK SABR consortium guidance for use in routine clinical care",
     url: "https://doi.org/10.1016/j.tipsro.2025.100326",
   },
+  "Paradis et al., Adv Radiat Oncol 2019": {
+    title: "The Special Medical Physics Consult Process for Reirradiation Patients (percentages in Appendix E2)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6817723/",
+  },
   "Murrell et al., BMC Cancer 2026": {
     title: "Re-evaluating previous dose and allowing increasing recovery (REPAIR): study protocol for a thoracic reirradiation phase I dose escalation trial",
     url: "https://doi.org/10.1186/s12885-026-15942-2",
@@ -65,4 +69,5 @@ function findPaper(source: string | null | undefined): (Paper & { name: string; 
 }
 
 export const limitPaper = (organ: string) => findPaper(constraints[organ]?.source);
+export const michiganPaper = PAPERS["Paradis et al., Adv Radiat Oncol 2019"];
 export const recoveryPaper = (organ: string) => findPaper(recoveryGuide[organ]?.source);

@@ -5,10 +5,10 @@
  */
 import { MAX_COURSES } from "./case-io";
 import {
-  constraints, limitText, organs, RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, recoveryGuide, reirradiationTypes,
+  constraints, limitText, organs, RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, MICHIGAN_NOTICE, recoveryGuide, recoveryText, reirradiationTypes,
 } from "./clinical";
 import { RADRESUME_URL, REPOSITORY_URL, SITE_URL } from "./config";
-import { limitPaper, recoveryPaper } from "./references";
+import { limitPaper, michiganPaper, recoveryPaper } from "./references";
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -26,8 +26,8 @@ const limitRows = Object.entries(constraints).map(([organ, c]) => {
 const recoveryRows = Object.entries(recoveryGuide).map(([organ, guide]) => {
   const paper = recoveryPaper(organ);
   const comment = [guide!.limit_warning, guide!.note].filter(Boolean).join(" ");
-  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(guide!.value ?? "No published value")}</td>` +
-    `<td>${escape(guide!.evidence)}</td><td>${escape(comment)}</td><td class="date">${guide!.reviewed}</td>` +
+  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(recoveryText(guide!))}</td>` +
+    `<td>${escape(guide!.evidence)}</td><td>${escape(guide!.michigan ?? "Not included")}</td><td>${escape(comment)}</td><td class="date">${guide!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : ""}</td></tr>`;
 }).join("\n");
 
@@ -63,8 +63,9 @@ ${limitRows}
     <p>No re-irradiation-specific cumulative limit is available in RadComp for: ${escape(withoutLimit.join(", "))}.</p>`],
   ["What percentage of recovery can be assumed for each organ?", `
     <p><b>${escape(RECOVERY_GUIDE_TITLE)}</b> ${escape(RECOVERY_GUIDE_NOTICE)}</p>
+    <p>${escape(MICHIGAN_NOTICE)} ${link(michiganPaper.url, "Paradis et al. 2019, Appendix E2")}</p>
     <div class="scroll"><table class="limits recovery">
-    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
+    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Michigan template</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
     <tbody>
 ${recoveryRows}
     </tbody></table></div>`],

@@ -125,33 +125,35 @@ The app and the PDF report also show, for each constraint, its level of evidence
 
 **Guide only, not a recommendation: there is very little consensus on recovery, even less than on dose constraints, and the sources disagree.** The web app shows this table to help the user choose a percentage. It is **never filled in automatically and does not enter the calculation**; 0% remains the default and the most conservative option. The values live in `recovery_guide` in `clinical_data.py`, and `RECOVERY_REVIEWED` holds the date of the last literature review.
 
-| Organ at risk | Guide value (interval to the planned course) | Evidence | Source |
-| :--- | :--- | :--- | :--- |
-| Spinal Cord | 25% from 6 months, 50% from 12 months | No consensus (clinical rule of thumb) | Doi et al., Strahlenther Onkol 2021 |
-| Brainstem | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 |
-| Brain (Healthy Tissue) | No published value | No published value found |  |
-| Optic Nerve / Chiasm | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 |
-| Temporal Lobe | No published value | No published value found |  |
-| Heart | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 |
-| Lung (Healthy Tissue) | No published value | No published value found |  |
-| Bronchial Tree / Trachea | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 |
-| Aorta | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 |
-| Chest Wall / Skin | No published value | No published value found |  |
-| Liver | No published value | No published value found |  |
-| Kidney | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 |
-| Stomach | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 |
-| Duodenum | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 |
-| Small Bowel | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
-| Sigmoid | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
-| Colon | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
-| Esophagus | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 |
-| Rectum | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
-| Bladder | 0% (†) | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 |
-| Sacral Plexus | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
-| Parotid Glands | No published value | No published value found |  |
-| Brachial Plexus | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 |
-| Carotid Artery | No published value | No published value found |  |
-| Mandible | No published value | No published value found |  |
+| Organ at risk | Guide value (interval to the planned course) | Evidence | Source | Michigan template (Paradis et al. 2019) |
+| :--- | :--- | :--- | :--- | :--- |
+| Spinal Cord | 25% from 6 months, 50% from 12 months | No consensus (clinical rule of thumb) | Doi et al., Strahlenther Onkol 2021 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 50 Gy) |
+| Brainstem | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 64 Gy) |
+| Brain (Healthy Tissue) | No published value | No published value found |  | Not included |
+| Optic Nerve / Chiasm | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 54 Gy) |
+| Temporal Lobe | No published value | No published value found |  | Not included |
+| Heart | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Lung (Healthy Tissue) | No other published value | No other published value found |  | 25% from 6 months, 50% after 2 years (limit: set for each case) |
+| Bronchial Tree / Trachea | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Aorta | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 100 Gy) |
+| Chest Wall / Skin | No other published value | No other published value found |  | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 100 Gy) |
+| Liver | No other published value | No other published value found |  | 50% from 6 months, 100% after 2 years (limit: based on NTCP) |
+| Kidney | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 | 0% up to 3 years (limit: as low as achievable) |
+| Stomach | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 | 25% from 6 months, 50% after 3 years (limit: 54 Gy) |
+| Duodenum | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 | 10% from 6 months, 25% from 12 months, 50% after 3 years (limit: 54 Gy) |
+| Small Bowel | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 25% from 6 months, 50% after 3 years (limit: 54 Gy) |
+| Sigmoid | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | Not included |
+| Colon | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Esophagus | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Rectum | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 80 Gy) |
+| Bladder | 0% (†) | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 85 Gy) |
+| Sacral Plexus | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Parotid Glands | No published value | No published value found |  | Not included |
+| Brachial Plexus | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 | 10% from 3 months, 25% from 6 months, 50% from 12 months (limit: 70 Gy) |
+| Carotid Artery | No published value | No published value found |  | Not included |
+| Mandible | No published value | No published value found |  | Not included |
+
+The Michigan template (Paradis et al. 2019) is one department's working form. Its authors say that some values are only institutional consensus and that it is not endorsed for use elsewhere. It pairs each percentage with its own cumulative limit (D0.1cc, α/β 2.5 Gy), shown in brackets and lower than most RadComp limits. Using its percentages with the RadComp limits is less conservative than the template. The values are in [Appendix E2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6817723/) of the paper.
 
 (†) For rectum, sigmoid, colon, small bowel and bladder, the constraint from 12 months (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. If a percentage is entered, RadComp uses the value without recovery instead. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
 

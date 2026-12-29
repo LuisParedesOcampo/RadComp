@@ -290,3 +290,17 @@ def test_recovery_guide_warns_about_limits_that_allow_for_recovery():
         note = constraint["note"].lower()
         includes = "allowing for recovery" in note or "assumed recovery" in note
         assert bool(recovery_guide[organ]["limit_warning"]) == includes, organ
+
+
+def test_michigan_template_matches_appendix_e2():
+    from clinical_data import recovery_guide
+    common = "10% from 3 months, 25% from 6 months, 50% from 12 months"
+    assert recovery_guide["Spinal Cord"]["michigan"] == f"{common} (limit: 50 Gy)"
+    assert recovery_guide["Rectum"]["michigan"] == f"{common} (limit: 80 Gy)"
+    # Organs with their own percentages in the original table
+    assert recovery_guide["Small Bowel"]["michigan"].startswith("25% from 6 months, 50% after 3 years")
+    assert recovery_guide["Duodenum"]["michigan"].startswith("10% from 6 months, 25% from 12 months")
+    assert recovery_guide["Kidney"]["michigan"].startswith("0%")
+    missing = {organ for organ, guide in recovery_guide.items() if guide["michigan"] is None}
+    assert missing == {"Brain (Healthy Tissue)", "Temporal Lobe", "Sigmoid", "Parotid Glands",
+                       "Carotid Artery", "Mandible"}
