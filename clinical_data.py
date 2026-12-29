@@ -570,10 +570,11 @@ def recovery_limit_note(constraint):
     """Warning to show before a recovery percentage is entered, or None."""
     if not constraint or "min_interval_months" not in constraint:
         return None
-    return (f"If you enter a recovery percentage, RadComp will use the normal limit, "
-            f"{constraint['normal_limit']['eqd2']:g} Gy. The re-irradiation limit, "
-            f"{constraint['eqd2']:g} Gy, already allows for some recovery, so using both would "
-            f"count it twice.")
+    return (f"If you enter a recovery percentage, the limit will be stricter: RadComp will use the "
+            f"normal limit, {constraint['normal_limit']['eqd2']:g} Gy, instead of the re-irradiation "
+            f"limit, {constraint['eqd2']:g} Gy, as it does when less than "
+            f"{constraint['min_interval_months']} months have passed. The re-irradiation limit "
+            f"already allows for some recovery, so using both would count it twice.")
 
 
 def limit_notice(constraint, choice, months):

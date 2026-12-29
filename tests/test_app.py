@@ -284,7 +284,7 @@ def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiat
     # Sin meses no hay semáforo; la advertencia se ve antes de escribir el %
     assert _limit(at) is None and not at.dataframe
     assert any("Enter the months from the last course" in w.value for w in at.warning)
-    assert any("If you enter a recovery percentage" in c.value for c in at.main.caption)
+    assert any("the limit will be stricter" in c.value for c in at.main.caption)
     at.number_input(key="months_1_of_2").set_value(minimum - 1).run()
     assert _limit(at)[0].startswith("Normal limit") and normal in _limit(at)[1]
     at.number_input(key="months_1_of_2").set_value(minimum).run()

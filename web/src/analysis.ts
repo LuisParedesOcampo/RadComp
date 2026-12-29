@@ -153,8 +153,10 @@ export function applicableConstraint(constraint: Constraint | undefined, choice:
 /** Warning to show before a recovery percentage is entered. Port of recovery_limit_note. */
 export function recoveryLimitNote(constraint: Constraint | undefined): string | null {
   if (!constraint?.min_interval_months) return null;
-  return `If you enter a recovery percentage, RadComp will use the normal limit, ${constraint.normal_limit!.eqd2} Gy. ` +
-    `The re-irradiation limit, ${constraint.eqd2} Gy, already allows for some recovery, so using both would count it twice.`;
+  return "If you enter a recovery percentage, the limit will be stricter: RadComp will use the normal limit, " +
+    `${constraint.normal_limit!.eqd2} Gy, instead of the re-irradiation limit, ${constraint.eqd2} Gy, as it does when less than ` +
+    `${constraint.min_interval_months} months have passed. The re-irradiation limit already allows for some recovery, ` +
+    "so using both would count it twice.";
 }
 
 /** Port of limit_notice in clinical_data.py. */
