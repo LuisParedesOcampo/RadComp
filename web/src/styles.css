@@ -110,6 +110,7 @@ article .main dd { font-weight: 650; }
 .notice { padding: 10px 14px; border-radius: 6px; background: var(--wash); font-size: 15px; }
 .notice.warn { background: #fff1c9; }
 .notice.bad { background: #fde3e1; }
+.notice.outdated { position: sticky; top: 8px; z-index: 1; }
 body > #app > .notice { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 12px; }
 @media (max-width: 1320px) { body > #app > .notice { margin-inline: var(--gutter); } }
 
