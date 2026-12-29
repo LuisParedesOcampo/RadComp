@@ -1,5 +1,5 @@
 /** Standard Comparison: up to 6 schedules side by side, each evaluated on its own. */
-import { compareSchedules, scheduleName, type ScheduleResult } from "./analysis";
+import { compareSchedules, courseBiology, scheduleName, type ScheduleResult } from "./analysis";
 import { MAX_COURSES, MIN_COURSES, type CaseForm } from "./case-io";
 import { ComparisonChart } from "./Chart";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, shownError, thresholdReason } from "./components";
@@ -16,8 +16,8 @@ export function readSchedules(form: CaseForm): ScheduleResult[] | null {
   return compareSchedules(schedules.map((s) => ({ ...s, totalDose: s.totalDose!, fractions: s.fractions! })), ab);
 }
 
-export function ComparisonCards({ form, results, update }: {
-  form: CaseForm; results: ScheduleResult[] | null; update: (patch: Partial<CaseForm>) => void;
+export function ComparisonCards({ form, update }: {
+  form: CaseForm; update: (patch: Partial<CaseForm>) => void;
 }) {
   const { schedules } = form;
   const ab = readAb(form.ab).value;
@@ -55,7 +55,7 @@ export function ComparisonCards({ form, results, update }: {
                 <LqlOption id={`schedule-lql-${name}`} checked={s.lql} reason={thresholdReason(2 * ab)}
                   onChange={(lql) => change(i, { lql })} />
               )}
-              <Results result={results?.[i]} ab={ab} />
+              <Results result={courseBiology(dose.value, fractions.value, s.lql, ab)} ab={ab} />
             </article>
           );
         })}

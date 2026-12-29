@@ -65,6 +65,12 @@ export function lqlOffered(totalDose: number, fractions: number, ab: number): bo
   return totalDose / fractions > 2 * ab;
 }
 
+/** BED and EQD2 of one course or schedule, or undefined while its own dose, fractions or α/β are missing. */
+export function courseBiology(totalDose: number | null, fractions: number | null, useLql: boolean, ab: number | null): Biology | undefined {
+  if (totalDose === null || fractions === null || ab === null) return undefined;
+  return biologyCalculation(totalDose, fractions, ab, useLql && lqlOffered(totalDose, fractions, ab));
+}
+
 export function publishedForInterval(organ: string, months: number) {
   return (recoveryReferences[organ]?.references ?? []).map((ref) => ({
     label: ref.label.split(" (")[0],

@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, compareSchedules, lqlOffered, publishedForInterval, suggestedLimit, usesNormalLimit, type CaseInput } from "../src/analysis";
+import { analyze, compareSchedules, courseBiology, lqlOffered, publishedForInterval, suggestedLimit, usesNormalLimit, type CaseInput } from "../src/analysis";
 import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
@@ -25,6 +25,25 @@ function reportTexts(block: Block): string[] {
     case "link": return [];
   }
 }
+
+describe("each course on its own", () => {
+  it("is the same as in the whole case, in every reference case", () => {
+    for (const { input } of reference.cases) {
+      const courses = input.courses.map(toCourse);
+      for (const c of analyze({ ...input, courses }).courses) {
+        expect(courseBiology(c.totalDose, c.fractions, c.useLql, input.ab))
+          .toEqual({ dosePerFraction: c.dosePerFraction, bed: c.bed, eqd2: c.eqd2 });
+      }
+    }
+  });
+
+  it("needs its own dose and fractions, and the α/β", () => {
+    expect(fixed(courseBiology(45, 25, false, 2)!.eqd2)).toBe("42.75");
+    expect(courseBiology(null, 25, false, 2)).toBeUndefined();
+    expect(courseBiology(45, null, false, 2)).toBeUndefined();
+    expect(courseBiology(45, 25, false, null)).toBeUndefined();
+  });
+});
 
 describe("against the Streamlit app", () => {
   it("has cases for every traffic-light state and every organ", () => {
