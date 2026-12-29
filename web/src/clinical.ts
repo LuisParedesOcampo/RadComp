@@ -30,3 +30,9 @@ export const recoveryReferences: Record<string, { references: RecoveryReference[
   data.recoveryReferences;
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
+export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
+
+/** Limits of mean dose are pointed out everywhere, because all the others are of maximum dose. */
+export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
+export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
+export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)`;

@@ -3,7 +3,7 @@
  * tests/app.test.ts checks that every text is the same as in the Streamlit PDF.
  */
 import { lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
-import { organs, reirradiationTypes } from "./clinical";
+import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
 import { fixed } from "./format";
 
 export const SLICER_EXTENSION_URL = "https://github.com/LuisParedesOcampo/SlicerRadReirradiation";
@@ -72,6 +72,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
   const abSource = ab === organs[organ].ab ? organs[organ].source : "custom value entered by the user";
   const category = reirradiationTypes[type];
   const constraint = cmp?.constraint;
+  const meanDose = isMeanDose(constraints[input.organ]);
 
   const model = (c: CourseResult) => {
     if (c.useLql && c.dosePerFraction > 2 * ab) return `LQL (dT = ${fixed(2 * ab, 1)} Gy)`;
@@ -104,7 +105,8 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
         ...input.intervals.map((m, i): [string, string] => [`Interval RT${i + 1} to RT${i + 2}`, `${m} months`]),
       ],
     },
-    { kind: "section", title: "3. Treatment courses (dose to the organ at risk)" },
+    { kind: "section", title: `3. Treatment courses (${meanDose ? "mean dose" : "dose"} to the organ at risk)` },
+    ...(meanDose ? [{ kind: "paragraph", text: MEAN_DOSE_NOTICE, style: "bold" } as const] : []),
     {
       kind: "table",
       widths: [14, 18, 13, 10, 12, 20, 13, 13],
@@ -119,8 +121,9 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       kind: "rows",
       rows: [
         ["alpha/beta used", `${gy(ab)} (${abSource})`],
-        ["Summation method", `Peak-to-peak: ${previous.map((c) => c.name).join(", ")} (each after recovery) + ` +
-          `${planned.name}, assuming the maximum doses of all courses coincide.`],
+        ["Summation method", `${meanDose ? "Sum of mean doses" : "Peak-to-peak"}: ` +
+          `${previous.map((c) => c.name).join(", ")} (each after recovery) + ${planned.name}, ` +
+          (meanDose ? "for the same organ volume in all courses." : "assuming the maximum doses of all courses coincide.")],
         ["How recovery is applied", "Each percentage refers only to its own course, is measured at the time of " +
           `${planned.name} and reduces only that course's BED. Recoveries are not chained between intervals; ` +
           `${planned.name} is counted at 100%.`],
@@ -146,7 +149,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ["Cumulative BED", gy(analysis.bed)],
       ["Cumulative EQD2", `${gy(analysis.eqd2)} (alpha/beta = ${gy(ab)})`],
       ...(cmp ? [
-        ["Constraint", `${cmp.constraint.metric} <= ${decimal(cmp.constraint.eqd2)} Gy EQD2 (alpha/beta = ${decimal(cmp.constraint.ab)} Gy)`],
+        ["Constraint", `${cmp.constraint.metric}${meanDose ? " (MEAN DOSE)" : ""} <= ${decimal(cmp.constraint.eqd2)} Gy EQD2 (alpha/beta = ${decimal(cmp.constraint.ab)} Gy)`],
         ["Constraint source", cmp.constraint.source],
         ["Constraint evidence", cmp.constraint.evidence],
         ["Literature reviewed", cmp.constraint.reviewed],

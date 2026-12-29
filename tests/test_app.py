@@ -211,6 +211,21 @@ def test_limit_shown_next_to_cumulative_eqd2():
     assert metric.proto.color == MetricProto.MetricColor.RED
 
 
+def test_mean_dose_limit_is_pointed_out():
+    from clinical_data import MEAN_DOSE_NOTICE, reirradiation_constraints
+    mean = [o for o, c in reirradiation_constraints.items() if c["metric"] == "Dmean"]
+    assert mean == ["Liver"]
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Liver").run()
+    assert not at.exception
+    assert any(MEAN_DOSE_NOTICE in i.value for i in at.info)
+    assert _limit_metric(at).label == "Re-irradiation limit (Dmean, MEAN dose)"
+    assert "MEAN" in at.number_input(key="dose_a").label
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    assert not any(MEAN_DOSE_NOTICE in i.value for i in at.info)
+    assert "MEAN" not in at.number_input(key="dose_a").label
+
+
 def test_limit_not_shown_without_constraint():
     at = _run()
     at.sidebar.selectbox[0].set_value("Tumor (General)").run()

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { analyze, compareSchedules, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
 import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
-import { constraints, organs } from "../src/clinical";
+import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
 import { buildReport, type Block } from "../src/report";
 import { toCourse } from "./helpers";
@@ -50,7 +50,7 @@ describe("against the Streamlit app", () => {
 
     const cmp = result.comparison;
     expect(cmp?.ratioClass ?? null).toBe(expected.class);
-    const limit = cmp && (metrics.get(`Re-irradiation limit (${cmp.constraint.metric})`) as any);
+    const limit = cmp && (metrics.get(`Re-irradiation limit (${isMeanDose(cmp.constraint) ? "Dmean, MEAN dose" : cmp.constraint.metric})`) as any);
     if (cmp) {
       const side = cmp.margin < 0 ? "below" : cmp.margin > 0 ? "above" : "at";
       expect(`Ratio ${fixed(cmp.ratio)} · ${fixed(Math.abs(cmp.margin))} Gy ${side} the limit`).toBe(limit.delta);

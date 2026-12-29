@@ -58,6 +58,7 @@ st.info(
 
 # Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
 from clinical_data import (
+    MEAN_DOSE_NOTICE,
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
     clinical_data,
@@ -162,10 +163,15 @@ with st.sidebar:
         st.info("The standard reference source no longer applies due to manual override.")
 
     reirr_constraint = reirradiation_constraints.get(selection)
+    # Los límites de dosis media se destacan, porque los demás son de dosis máxima
+    mean_dose_limit = (mode == "Re-irradiation" and reirr_constraint is not None
+                       and reirr_constraint["metric"] == "Dmean")
+    metric_name = (None if reirr_constraint is None else
+                   "Dmean, MEAN dose" if mean_dose_limit else reirr_constraint["metric"])
     if mode == "Re-irradiation":
         if reirr_constraint is not None:
             st.caption(
-                f"Re-irradiation cumulative constraint: {reirr_constraint['metric']} "
+                f"Re-irradiation cumulative constraint: {metric_name} "
                 f"≤ {reirr_constraint['eqd2']} Gy EQD2 "
                 f"(α/β = {reirr_constraint['ab']} Gy)"
             )
@@ -393,7 +399,8 @@ def render_course(index: int, title: str, short: str, recovery=None):
     # Valores por defecto en session_state (sin `value=`) para poder cargar casos
     st.session_state.setdefault(_course_key(index, "dose"), default_dose)
     st.session_state.setdefault(_course_key(index, "frac"), default_frac)
-    total_dose = st.number_input(f"Total Dose {short} (Gy)", min_value=0.0,
+    dose_label = "Total MEAN Dose" if mean_dose_limit else "Total Dose"
+    total_dose = st.number_input(f"{dose_label} {short} (Gy)", min_value=0.0,
                                  key=_course_key(index, "dose"))
     fractions = st.number_input(f"Number of Fractions {short}", min_value=1,
                                 key=_course_key(index, "frac"))
@@ -460,6 +467,8 @@ if mode == "Re-irradiation":
         "planned one; all previous courses are summed with their user-defined "
         "recovery.",
     )
+    if mean_dose_limit:
+        st.info(f"**{selection}: {MEAN_DOSE_NOTICE}**", icon="📏")
     course_titles = []
     for i in range(1, n_courses + 1):
         if i == 1:
@@ -579,7 +588,7 @@ if mode == "Re-irradiation":
                            "above": "red"}[ratio_class]
             position = "below" if margin < 0 else ("above" if margin > 0 else "at")
             st.metric(
-                f"Re-irradiation limit ({reirr_constraint['metric']})",
+                f"Re-irradiation limit ({metric_name})",
                 # Cifra del límite con el color del semáforo (Markdown de Streamlit)
                 f":{light_color}[{reirr_constraint['eqd2']:g} Gy EQD2]",
                 delta=f"Ratio {ratio:.2f} · {abs(margin):.2f} Gy {position} the limit",
@@ -641,7 +650,7 @@ if mode == "Re-irradiation":
 
         st.caption(
             f"⚠️ Comparison against the re-irradiation cumulative constraint for "
-            f"{selection}: {reirr_constraint['metric']} ≤ {reirr_constraint['eqd2']} Gy "
+            f"{selection}: {metric_name} ≤ {reirr_constraint['eqd2']} Gy "
             f"EQD2 (α/β = {constraint_ab} Gy). Source: {reirr_constraint['source']}."
         )
         st.caption(
@@ -653,7 +662,7 @@ if mode == "Re-irradiation":
             st.caption(f"⚠️ {RECOVERY_CONSTRAINT_CAUTION}")
         st.caption(
             f"Enter, for each course, the dose to the organ at risk for this metric "
-            f"({reirr_constraint['metric']}), not the prescription dose."
+            f"({metric_name}), not the prescription dose."
         )
 
         if ratio_class == "within":
@@ -722,7 +731,9 @@ if mode == "Re-irradiation":
                                for k in budget_rows[0] if k != "Fractions"},
             )
             st.caption(
-                "Maximum physical dose to the organ at risk for the planned course, "
+                ("Highest physical MEAN dose" if mean_dose_limit else
+                 "Maximum physical dose")
+                + " to the organ at risk for the planned course, "
                 f"with the recovery you entered for the previous courses and α/β = "
                 f"{constraint_ab} Gy. "
                 + ("LQL is applied when the dose per fraction exceeds dT, as enabled "
@@ -938,6 +949,7 @@ if mode == "Re-irradiation":
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
+        "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
         "dose_budget": dose_budget,

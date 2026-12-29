@@ -336,6 +336,15 @@
       "evidence": "No consensus (experts of a single center)",
       "reviewed": "2026-12-28"
     },
+    "Liver": {
+      "eqd2": 30.0,
+      "metric": "Dmean",
+      "ab": 3.0,
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025 (in-house expert consensus, University Hospital Zurich)",
+      "note": "Mean dose to the liver minus the GTV, using the same liver volume in every course. Guide value from the experts of a single center, still being evaluated in a prospective cohort, so not an established tolerance. 30 Gy is the highest value they accept; their planning objective is 25 Gy. They also limit D700cc to 18 Gy (objective) and 25 Gy (highest accepted). No recovery is assumed. EQD2 calculated from the mean physical dose underestimates the true mean EQD2 when the dose is not uniform.",
+      "evidence": "No consensus (experts of a single center)",
+      "reviewed": "2026-12-28"
+    },
     "Bladder": {
       "eqd2": 110.0,
       "metric": "D0.5cc",
@@ -432,5 +441,6 @@
     }
   },
   "recoveryNoConsensus": "No published consensus on recovery for this organ. In an international ESTRO-EORTC survey, centres were split between assuming no recovery and assuming partial recovery, with no agreed values (Willmann et al., Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option.",
-  "recoveryConstraintCaution": "Most published cumulative constraints, including those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. Entering recovery on top of it is less conservative."
+  "recoveryConstraintCaution": "Most published cumulative constraints, including those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. Entering recovery on top of it is less conservative.",
+  "meanDoseNotice": "MEAN DOSE limit (Dmean), not maximum dose. For every course, enter the mean dose to the organ, not the maximum dose or the prescription dose."
 }

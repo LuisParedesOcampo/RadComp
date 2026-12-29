@@ -3,7 +3,7 @@ import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, suggestedLimit
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
-  constraints, organs, RECOVERY_CONSTRAINT_CAUTION, RECOVERY_NO_CONSENSUS, recoveryReferences,
+  constraints, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION, RECOVERY_NO_CONSENSUS, recoveryReferences,
   reirradiationTypes,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
@@ -81,7 +81,7 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
     <dl>
       <div><dt>Cumulative EQD2</dt><dd>{fixed(analysis.eqd2)} Gy</dd></div>
       <div><dt>Cumulative BED</dt><dd>{fixed(analysis.bed)} Gy</dd></div>
-      {cmp && <div><dt>Limit ({cmp.constraint.metric})</dt><dd>{cmp.constraint.eqd2} Gy EQD2</dd></div>}
+      {cmp && <div><dt>Limit ({metricName(cmp.constraint)})</dt><dd>{cmp.constraint.eqd2} Gy EQD2</dd></div>}
       {cmp && !cmp.sameAb && (
         <div><dt>EQD2 compared (α/β {cmp.constraint.ab})</dt><dd>{fixed(cmp.eqd2)} Gy</dd></div>
       )}
@@ -103,7 +103,7 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
       <div class="lights" aria-hidden="true"><i /><i /><i /></div>
       <p class="organ">{organ}</p>
       <h2>{VERDICT[cmp.ratioClass].title}</h2>
-      <p class="ratio"><b>{fixed(cmp.ratio)}</b> of the limit</p>
+      <p class="ratio"><b>{fixed(cmp.ratio)}</b> of the {isMeanDose(cmp.constraint) ? "mean dose limit" : "limit"}</p>
       <p><strong>{fixed(Math.abs(cmp.margin))} Gy {side} the limit.</strong> {VERDICT[cmp.ratioClass].advice}</p>
       {totals}
     </div>
@@ -133,7 +133,7 @@ function LimitTable() {
             {Object.entries(constraints).map(([name, c]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
-                <td>{c!.metric} ≤ {c!.eqd2} Gy EQD2 (α/β = {c!.ab} Gy)</td>
+                <td>{limitText(c!)}</td>
                 <td>{c!.evidence}</td>
                 <td class="date">{c!.reviewed}</td>
                 <td><LimitSource organ={name} short /></td>
@@ -195,6 +195,7 @@ export function App() {
   const last = `RT${count}`;
   const organ = organs[form.organ];
   const constraint = constraints[form.organ];
+  const meanDose = isMeanDose(constraint);
   const ab = readAb(form.ab);
   const type = reirradiationTypes[form.type];
   const references = recoveryReferences[form.organ];
@@ -295,7 +296,7 @@ export function App() {
             </select>
             <p class="hint">
               {comparing ? suggestedLimit(organ) : constraint
-                ? `Cumulative limit: ${constraint.metric} ≤ ${constraint.eqd2} Gy EQD2 (α/β = ${constraint.ab} Gy)`
+                ? `Cumulative limit: ${limitText(constraint)}`
                 : "No re-irradiation-specific cumulative limit available."}
             </p>
           </div>
@@ -335,9 +336,10 @@ export function App() {
             </div>
           </div>
           <p class="hint">
-            Enter the dose received by the organ{constraint ? ` (${constraint.metric})` : ""}, not the prescription
+            Enter the dose received by the organ{constraint ? ` (${metricName(constraint)})` : ""}, not the prescription
             dose. The last course, {last}, is the planned one.
           </p>
+          {meanDose && <p class="mean-dose"><b>{form.organ}:</b> {MEAN_DOSE_NOTICE}</p>}
           <div class="cards">
             {form.courses.map((c, i) => {
               const dose = readDose(c.dose);
@@ -353,7 +355,7 @@ export function App() {
                 <article key={i} style={{ "--course": COURSE_COLORS[i] }}>
                   <h3>RT{i + 1} <span>{courseTitle(i, count)}</span></h3>
                   <div class="pair">
-                    <Field id={`dose-${i + 1}`} label="Total dose" unit="Gy" value={c.dose} error={dose.error}
+                    <Field id={`dose-${i + 1}`} label={meanDose ? "Total MEAN dose" : "Total dose"} unit="Gy" value={c.dose} error={dose.error}
                       onChange={(v) => updateCourse(i, { dose: v })} />
                     <Field id={`fractions-${i + 1}`} label="Fractions" value={c.fractions} error={fractions.error}
                       onChange={(v) => updateCourse(i, { fractions: v })} />
@@ -444,7 +446,9 @@ export function App() {
               EQD2 = {fixed(analysis.bed)} / (1 + 2/{fixed(ab.value!)}) = <b>{fixed(analysis.eqd2)} Gy</b>
             </p>
             <p class="hint">
-              Peak-to-peak sum: the maximum doses of all courses are assumed to coincide. It does not replace DVH
+              {meanDose
+                ? "Sum of the mean doses of all courses, for the same organ volume."
+                : "Peak-to-peak sum: the maximum doses of all courses are assumed to coincide."} It does not replace DVH
               analysis or voxel-level dose accumulation.
             </p>
           </section>
@@ -455,7 +459,7 @@ export function App() {
           {constraint ? (
             <>
               <p>
-                <b>{form.organ}:</b> {constraint.metric} ≤ {constraint.eqd2} Gy EQD2 (α/β = {constraint.ab} Gy).{" "}
+                <b>{form.organ}:</b> {limitText(constraint)}.{" "}
                 <LimitSource organ={form.organ} />.
               </p>
               <p>
@@ -501,7 +505,7 @@ export function App() {
                 </div>
                 <p class="hint">
                   Previous courses use {fixed(budget.previousEqd2)} Gy EQD2 after recovery, which leaves{" "}
-                  {fixed(budget.budgetEqd2)} Gy EQD2 (α/β = {constraint!.ab} Gy). Maximum physical dose to the organ,
+                  {fixed(budget.budgetEqd2)} Gy EQD2 (α/β = {constraint!.ab} Gy). {meanDose ? "Highest physical MEAN dose" : "Maximum physical dose"} to the organ,
                   rounded down. {planned!.useLql ? "LQL is applied above dT." : "LQ model."}
                 </p>
               </>
