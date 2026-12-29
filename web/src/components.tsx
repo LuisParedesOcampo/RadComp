@@ -5,6 +5,9 @@ export const readAb = (text: string) => parseNumber(text, { min: 0.5, max: 20 })
 export const readDose = (text: string) => parseNumber(text, { min: 0 });
 export const readFractions = (text: string) => parseNumber(text, { min: 1, integer: true });
 
+/** Error to show in a field: none while it is empty, as when the page opens. */
+export const shownError = (text: string, error: string | null) => (text.trim() === "" ? null : error);
+
 export function Field(props: {
   id: string; label: string; value: string; unit?: string; error?: string | null;
   text?: boolean; onChange: (value: string) => void; children?: ComponentChildren;
@@ -27,9 +30,9 @@ export function Field(props: {
 
 /** LQL checkbox, for a dose per fraction above dT. */
 export function LqlOption(props: {
-  id: string; checked: boolean; reason: string; onChange: (checked: boolean) => void;
+  id: string; checked: boolean; reason: string; informative?: boolean; onChange: (checked: boolean) => void;
 }) {
-  const { id, checked, reason, onChange } = props;
+  const { id, checked, reason, informative, onChange } = props;
   return (
     <div class="lql">
       <label>
@@ -38,6 +41,7 @@ export function LqlOption(props: {
       </label>
       <p class="hint">
         {reason}
+        {informative && " LQL is for information: the comparison with the limit and the dose budget always use LQ, the more conservative model."}
         {checked && " LQL gives lower BED and EQD2 than LQ. Do not escalate dose based on this reduction alone."}
       </p>
     </div>

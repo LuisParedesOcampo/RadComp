@@ -6,7 +6,9 @@ Run with:  python -m pytest
 from datetime import date
 import pytest
 
-from clinical_data import clinical_data, reirradiation_constraints, reirradiation_types
+from clinical_data import (
+    clinical_data, course_checks, planned_dose_caps, reirradiation_constraints, reirradiation_types,
+)
 from radcalc import (
     biology_calculation,
     classify_ratio,
@@ -364,3 +366,38 @@ def test_alpha_beta_approved_from_references():
     ab = {organ: data["ab"] for organ, data in clinical_data.items()}
     assert (ab["Brainstem"], ab["Optic Nerve / Chiasm"], ab["Breast (Tumor)"]) == (2.0, 2.0, 3.5)
     assert not any("QUANTEC" in d["source"] or "Late-effect" in d["source"] for d in clinical_data.values())
+
+
+@pytest.mark.parametrize("organ", [o for o, c in reirradiation_constraints.items()
+                                   if "min_interval_months" in c])
+@pytest.mark.parametrize("first", [(5, 5), (8, 1), (30, 10), (45, 25), (50, 25)])
+def test_dose_budget_agrees_with_the_traffic_light(organ, first):
+    """The maximum doses never give a worse light than the one they are shown for."""
+    limit = reirradiation_constraints[organ]
+    previous = [{"name": "RT1", **course(*first, recovery=0)}]
+    caps = planned_dose_caps(limit, "reirradiation", previous)
+    result = dose_budget(previous, limit["eqd2"], limit["ab"], [1, 3, 5, 10, 25, 40], caps=caps)
+    for row in result["rows"]:
+        for field in ("max_green", "max_limit"):
+            planned = {"name": "RT2", **course(row[field], row["fractions"])}
+            above, conditions = course_checks(limit, "reirradiation", [*previous, planned])
+            assert above is None
+            if field == "max_green" and row[field] > 0:
+                assert conditions == []
+        assert row["max_green"] <= row["max_limit"]
+
+
+def test_cord_conditions_at_their_boundary():
+    cord = reirradiation_constraints["Spinal Cord"]
+
+    def conditions(*courses):
+        named = [{"name": f"RT{i}", **course(*c)} for i, c in enumerate(courses, start=1)]
+        return course_checks(cord, "reirradiation", named)[1]
+
+    assert conditions((49, 24.5), (10, 10)) == []           # 98 Gy₂ exactos
+    assert "RT1 gives 100.00 Gy₂" in conditions((50, 25), (10, 10))[0]
+    assert conditions((8, 1), (8, 1)) == []                 # 50% exacto
+    assert "36.00 Gy, 64.3%" in conditions((8, 1), (18, 3))[0]
+    assert conditions((45, 25), (30, 10)) == []             # más de 5 fracciones: no es SBRT
+    assert course_checks(cord, "short", [{"name": "RT1", **course(60, 30)},
+                                         {"name": "RT2", **course(60, 30)}]) == (None, [])

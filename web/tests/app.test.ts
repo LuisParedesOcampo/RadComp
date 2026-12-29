@@ -62,7 +62,7 @@ describe("against the Streamlit app", () => {
     expect((cmp?.budget.rows ?? []).map((r) => Object.values(r))).toEqual(expected.budgetRows);
 
     expect(result.courses.flatMap((c, i) =>
-      lqlOffered(c.totalDose, c.fractions, input.organ, input.ab) ? [i + 1] : [])).toEqual(expected.lqlOffered);
+      lqlOffered(c.totalDose, c.fractions, input.ab) ? [i + 1] : [])).toEqual(expected.lqlOffered);
     expect(result.orderIssues.length > 0).toBe(expected.orderWarning);
     if (expected.shortIntervalWarning === null) expect(result.shortIntervals).toEqual([]);
     else {
@@ -72,6 +72,7 @@ describe("against the Streamlit app", () => {
     // Streamlit shows the notice only next to a comparison, which is always the case when there is one
     expect(result.limitNotice).toEqual(expected.limitNotice);
     expect(result.monthsWarning).toEqual(expected.monthsWarning);
+    expect(cmp?.courseNotices ?? []).toEqual(expected.courseNotices);
     const published = input.months.flatMap((m) => {
       const values = m === null ? [] : publishedForInterval(input.organ, m);
       return values.length === 0 ? [] : [`Published values for ${m} months (reference only): ` + values

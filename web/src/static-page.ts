@@ -46,7 +46,8 @@ const questions: [question: string, answer: string][] = [
   ["What changes at high doses per fraction (SBRT and SRS)?", `
     <p>The LQ model can overestimate the effect of large fractions. Above dT = 2 × α/β, RadComp offers the
     linear-quadratic-linear (LQL) model, in which BED grows linearly with dose per fraction
-    (${link("https://doi.org/10.1118/1.2969065", "Astrahan, Med Phys 2008")}). The user decides whether to apply it.</p>`],
+    (${link("https://doi.org/10.1118/1.2969065", "Astrahan, Med Phys 2008")}). The user decides whether to apply it. In re-irradiation it is for information only: the comparison with the limits
+    always uses LQ, the more conservative model.</p>`],
   ["How is the cumulative re-irradiation dose calculated?", `
     <p>RadComp adds the BED received by the organ at risk in each course, from 2 to ${MAX_COURSES} courses, and converts the
     sum to EQD2. It is a peak-to-peak sum: the maximum doses of all courses are assumed to coincide. For
@@ -59,7 +60,8 @@ const questions: [question: string, answer: string][] = [
     reviewed for each one.</p>
     <p>Each limit applies to the sum of all courses. The re-irradiation limit already allows for some recovery, so
     RadComp uses it only from a minimum interval and with 0% recovery. For shorter intervals, or if a percentage of
-    recovery is entered, it uses the normal limit, that of a single course, so that recovery is not counted twice.</p>
+    recovery is entered, it uses the normal limit, that of a single course, so that recovery is not counted twice. The planned course on its
+    own must also stay within the normal limit.</p>
     <div class="scroll"><table class="limits">
     <thead><tr><th scope="col">Organ at risk</th><th scope="col">Normal limit</th><th scope="col">Re-irradiation limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
     <tbody>

@@ -1,9 +1,10 @@
 /** Everything the re-irradiation screen shows for a case. Port of the logic in main.py. */
 import { constraints, recoveryReferences, reirradiationTypes, type Constraint, type Organ } from "./clinical";
+import { fixed } from "./format";
 import {
   biologyCalculation, classifyRatio, cumulativeBed, cumulativeEqd2, doseBudget, effectiveBed,
-  eqd2FromBed, publishedRecovery, recoveryOrderIssues,
-  type Biology, type Course, type DoseBudget, type RatioClass,
+  eqd2FromBed, maxPhysicalDose, publishedRecovery, recoveryOrderIssues,
+  type Biology, type Course, type DoseBudget, type DoseCaps, type RatioClass,
 } from "./radcalc";
 
 const BUDGET_FRACTIONS = [1, 3, 5, 10, 15, 25];
@@ -29,12 +30,17 @@ export type LimitChoice = "pending" | "order" | "first" | "short" | "recovery" |
 
 export interface Comparison {
   constraint: Constraint;
-  /** Cumulative EQD2 with the α/β of the constraint. */
+  /** Cumulative EQD2 with LQ and the α/β of the constraint. */
   eqd2: number;
   ratio: number;
+  /** Traffic light: that of the ratio, or a worse one because of `cause`. */
   ratioClass: RatioClass;
+  /** What the sum does not show and changes the light: the planned course alone, or the conditions of the limit. */
+  cause: "course" | "conditions" | null;
+  courseNotices: string[];
   margin: number;
-  sameAb: boolean;
+  /** false when `eqd2` is not the cumulative EQD2 shown, because of another α/β or LQL. */
+  sameSum: boolean;
   budget: DoseBudget;
 }
 
@@ -54,15 +60,9 @@ export interface Analysis {
   shortIntervals: { name: string; months: number }[];
 }
 
-/** α/β that decides when LQL is offered: the lowest of the organ's and those of its limits. */
-export function lqlAlphaBeta(organ: string, ab: number): number {
-  const constraint = constraints[organ];
-  return Math.min(ab, constraint?.ab ?? ab, constraint?.normal_limit?.ab ?? ab);
-}
-
 /** LQL is offered when the dose per fraction exceeds dT = 2·α/β. */
-export function lqlOffered(totalDose: number, fractions: number, organ: string, ab: number): boolean {
-  return totalDose / fractions > 2 * lqlAlphaBeta(organ, ab);
+export function lqlOffered(totalDose: number, fractions: number, ab: number): boolean {
+  return totalDose / fractions > 2 * ab;
 }
 
 export function publishedForInterval(organ: string, months: number) {
@@ -75,7 +75,7 @@ export function publishedForInterval(organ: string, months: number) {
 export function analyze(input: CaseInput): Analysis {
   const { organ, ab } = input;
   const courses = input.courses.map((c, i): CourseResult => {
-    const useLql = c.useLql && lqlOffered(c.totalDose, c.fractions, organ, ab);
+    const useLql = c.useLql && lqlOffered(c.totalDose, c.fractions, ab);
     const biology = biologyCalculation(c.totalDose, c.fractions, ab, useLql);
     const remaining = effectiveBed(biology.bed, c.recovery);
     return {
@@ -102,15 +102,22 @@ export function analyze(input: CaseInput): Analysis {
   } else if (!constraint) {
     notEvaluated = organ.includes("Tumor") ? "target" : "no-constraint";
   } else {
-    // A constraint derived with another α/β is compared with the sum for that α/β
-    const sameAb = Math.abs(constraint.ab - ab) <= 1e-9;
-    const compared = sameAb ? eqd2 : cumulativeEqd2(courses, constraint.ab);
+    // Always with LQ, the more conservative model, and the α/β of the constraint
+    const lqCourses = courses.map((c) => ({ ...c, useLql: false }));
+    const compared = cumulativeEqd2(lqCourses, constraint.ab);
+    const sameSum = Math.abs(constraint.ab - ab) <= 1e-9 && !courses.some((c) => c.useLql);
     const ratio = compared / constraint.eqd2;
     const fractions = [...new Set([...BUDGET_FRACTIONS, planned.fractions])].sort((a, b) => a - b);
+    const { above, conditions } = courseChecks(constraint, choice, courses);
+    const sumClass = classifyRatio(ratio);
+    const cause = above && sumClass !== "above" ? "course" : conditions.length && sumClass === "within" ? "conditions" : null;
     comparison = {
-      constraint, eqd2: compared, ratio, ratioClass: classifyRatio(ratio),
-      margin: compared - constraint.eqd2, sameAb,
-      budget: doseBudget(previous, constraint.eqd2, constraint.ab, fractions, planned.useLql),
+      constraint, eqd2: compared, ratio, cause,
+      ratioClass: cause === "course" ? "above" : cause === "conditions" ? "borderline" : sumClass,
+      courseNotices: above ? [above, ...conditions] : conditions,
+      margin: compared - constraint.eqd2, sameSum,
+      budget: doseBudget(lqCourses.slice(0, -1), constraint.eqd2, constraint.ab, fractions, false,
+        plannedDoseCaps(constraint, choice, previous)),
     };
   }
 
@@ -123,6 +130,57 @@ export function analyze(input: CaseInput): Analysis {
       const months = input.months[i];
       return (c.recovery ?? 0) > 0 && months !== null && months < 6 ? [{ name: c.name, months }] : [];
     }),
+  };
+}
+
+/** Port of course_checks: what the sum cannot show when the re-irradiation limit is in use. Always LQ. */
+export function courseChecks(
+  constraint: Constraint, choice: LimitChoice, courses: (Course & { name: string })[],
+): { above: string | null; conditions: string[] } {
+  if (choice !== "reirradiation") return { above: null, conditions: [] };
+  const planned = courses[courses.length - 1];
+  const normal = constraint.normal_limit!;
+  const { eqd2 } = biologyCalculation(planned.totalDose, planned.fractions, normal.ab);
+  const above = eqd2 > normal.eqd2 + 1e-9
+    ? `${planned.name} on its own gives ${fixed(eqd2)} Gy EQD2 (α/β = ${normal.ab} Gy), above the normal limit, ` +
+      `${normal.eqd2} Gy. The planned course must stay within the normal limit, even when the sum is below the ` +
+      "re-irradiation limit."
+    : null;
+  const rules = constraint.course_conditions;
+  if (!rules) return { above, conditions: [] };
+  const conditions: string[] = [];
+  const results = courses.map((c) => biologyCalculation(c.totalDose, c.fractions, constraint.ab));
+  const high = courses.flatMap((c, i) =>
+    results[i].bed > rules.max_course_bed + 1e-9 ? [`${c.name} gives ${fixed(results[i].bed)} Gy₂`] : []);
+  if (high.length) {
+    conditions.push(`The re-irradiation limit was reported for courses of at most ${rules.max_course_bed} Gy₂ BED each ` +
+      `(${rules.max_course_bed_source}): ${high.join(", ")}.`);
+  }
+  const plannedEqd2 = results[results.length - 1].eqd2;
+  const total = results.reduce((sum, r) => sum + r.eqd2, 0);
+  if (planned.fractions <= rules.sbrt_max_fractions &&
+      (plannedEqd2 > rules.sbrt_max_eqd2 + 1e-9 || plannedEqd2 > rules.sbrt_max_share * total + 1e-9)) {
+    conditions.push(`For SBRT re-irradiation (1 to ${rules.sbrt_max_fractions} fractions), the planned course should give ` +
+      `at most ${rules.sbrt_max_eqd2} Gy EQD2 and at most ${100 * rules.sbrt_max_share}% of the total ` +
+      `(${rules.sbrt_source}): ${planned.name} gives ${fixed(plannedEqd2)} Gy, ${fixed((100 * plannedEqd2) / total, 1)}%.`);
+  }
+  return { above, conditions };
+}
+
+/** Port of planned_dose_caps: the rules of courseChecks for the dose budget. */
+function plannedDoseCaps(constraint: Constraint, choice: LimitChoice, previous: Course[]): DoseCaps | null {
+  if (choice !== "reirradiation") return null;
+  const { ab, normal_limit: normal, course_conditions: rules } = constraint;
+  return (fractions, previousEqd2) => {
+    const limit = maxPhysicalDose(normal!.eqd2 * (1 + 2 / normal!.ab), fractions, normal!.ab);
+    if (!rules) return [limit, limit];
+    if (previous.some((c) => biologyCalculation(c.totalDose, c.fractions, ab).bed > rules.max_course_bed + 1e-9)) return [0, limit];
+    let bed = rules.max_course_bed;
+    if (fractions <= rules.sbrt_max_fractions) {
+      const share = rules.sbrt_max_share;
+      bed = Math.min(bed, Math.min(rules.sbrt_max_eqd2, (previousEqd2 * share) / (1 - share)) * (1 + 2 / ab));
+    }
+    return [Math.min(limit, maxPhysicalDose(bed, fractions, ab)), limit];
   };
 }
 

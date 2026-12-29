@@ -65,11 +65,12 @@ from clinical_data import (
     RECOVERY_NO_CONSENSUS,
     applicable_constraint,
     clinical_data,
+    course_checks,
     last_interval,
     limit_choice,
     limit_notice as compute_limit_notice,
-    lql_alpha_beta,
     months_order_warning,
+    planned_dose_caps,
     recovery_limit_note,
     recovery_references,
     reirradiation_constraints,
@@ -126,6 +127,7 @@ with st.sidebar:
             else:
                 for state_key, state_value in loaded_state.items():
                     st.session_state[state_key] = state_value
+                st.session_state["_dose_organ"] = loaded_state["organ"]
                 st.session_state["_case_message"] = (
                     "success", f"Case loaded from {uploaded_case.name}.")
         case_message = st.session_state.get("_case_message")
@@ -143,6 +145,14 @@ with st.sidebar:
         list(clinical_data.keys()),
         key="organ",
     )
+
+    # Las dosis son del órgano elegido: al cambiar de órgano en reirradiación se borran
+    if mode == "Re-irradiation":
+        if st.session_state.get("_dose_organ", selection) != selection:
+            for i in range(1, 7):
+                if _course_key(i, "dose") in st.session_state:
+                    st.session_state[_course_key(i, "dose")] = None
+        st.session_state["_dose_organ"] = selection
 
     # Default values from the database
     ab_default = clinical_data[selection]["ab"]
@@ -242,19 +252,11 @@ with st.sidebar:
             "The classification and cumulative estimates are model-based and do not "
             "replace volumetric dose evaluation or clinical judgment."
         )
-# En reirradiación con límite, la suma se recalcula con el α/β del límite; la casilla LQL
-# debe ofrecerse cuando d supera dT para cualquiera de los dos α/β (el más bajo).
-lql_ab = lql_alpha_beta(selection, ab) if mode == "Re-irradiation" else ab
-
 MAX_COURSES = 6
 # One identity color per course/schedule, shared by its column and its chart bars.
 # Only blue, cyan, violet and magenta hues: green, amber and red are reserved for the
 # traffic light. The order keeps neighbors distinguishable with color vision deficiency.
 COURSE_COLORS = ['#4b78ff', '#a50f87', '#4ba5d2', '#693cc3', '#b478f0', '#0069a5']
-# Valores por defecto: RT1 y RT2 como antes; cursos adicionales más cortos
-COURSE_DEFAULTS = {1: (45.0, 25), 2: (30.0, 10)}
-EXTRA_COURSE_DEFAULT = (20.0, 5)
-
 
 def _add_course(counter_key: str):
     # counter_key: "n_courses" (reirradiación) o "n_schedules" (comparación)
@@ -418,38 +420,34 @@ def render_course(index: int, title: str, short: str, recovery=None):
     recovery: función que dibuja el campo de recuperación (cursos previos) o None.
     """
     st.subheader(title)
-    default_dose, default_frac = COURSE_DEFAULTS.get(index, EXTRA_COURSE_DEFAULT)
-    # Valores por defecto en session_state (sin `value=`) para poder cargar casos
-    st.session_state.setdefault(_course_key(index, "dose"), default_dose)
-    st.session_state.setdefault(_course_key(index, "frac"), default_frac)
+    # Vacíos al abrir: unas dosis de ejemplo darían un semáforo que nadie ha pedido.
+    # En session_state (sin `value=`) para poder cargar casos
+    st.session_state.setdefault(_course_key(index, "dose"), None)
+    st.session_state.setdefault(_course_key(index, "frac"), None)
     dose_label = "Total MEAN Dose" if mean_dose_limit else "Total Dose"
     total_dose = st.number_input(f"{dose_label} {short} (Gy)", min_value=0.0,
-                                 key=_course_key(index, "dose"))
-    fractions = st.number_input(f"Number of Fractions {short}", min_value=1,
-                                key=_course_key(index, "frac"))
+                                 placeholder="Required", key=_course_key(index, "dose"))
+    fractions = st.number_input(f"Number of Fractions {short}", min_value=1, step=1,
+                                placeholder="Required", key=_course_key(index, "frac"))
     recovery_percentage, months = recovery() if recovery else (None, None)
     if mode == "Re-irradiation" and recovery is None:
         st.caption("Planned course: always counted at 100%.")
 
+    if total_dose is None or fractions is None:
+        return None
+
     # --- LOGICA DUAL DE UMBRAL INTELIGENTE ---
-    d_check = total_dose / fractions if fractions > 0 else 0
-    astrahan_threshold = 2 * lql_ab  # Umbral dinámico dT
+    d_check = total_dose / fractions
+    astrahan_threshold = 2 * ab  # Umbral dinámico dT
     use_lql = False
 
     if d_check > astrahan_threshold:
-        if d_check > 2 * ab:
-            st.caption(
-                f"⚠️ High Dose/Fx: Exceeds LQ validity for **{selection}**. "
-                f"Consider enabling the LQL correction for improved accuracy."
-            )
-        else:
-            st.caption(
-                f"⚠️ High Dose/Fx: Exceeds LQ validity (dT = {astrahan_threshold:.1f} Gy) "
-                f"for the α/β of the re-irradiation constraint "
-                f"({lql_ab} Gy). LQL, if enabled, applies to the "
-                f"cumulative comparison and dose budget; the BED/EQD2 of this course "
-                f"with α/β = {ab:.2f} Gy stays LQ."
-            )
+        st.caption(
+            f"⚠️ High Dose/Fx: Exceeds LQ validity for **{selection}**. "
+            f"The LQL correction can be shown for information."
+            + (" The comparison with the limit and the dose budget always use LQ, "
+               "the more conservative model." if mode == "Re-irradiation" else "")
+        )
         st.session_state.setdefault(_course_key(index, "lql"), False)
         use_lql = st.checkbox(
             "Enable LQL Correction (Astrahan 2008)",
@@ -525,6 +523,54 @@ for course_col, (index, (title, short)) in zip(st.columns(n_courses),
             recovery = partial(recovery_field, index, n_courses)
         courses.append(render_course(index, title, short, recovery))
 
+
+def page_footer():
+    """Disclaimer and contact, also shown while there are doses missing."""
+    st.divider()
+    st.subheader("⚠️ Disclaimer & Terms of Use")
+
+    st.markdown("""
+<div style="background-color: #f8f9fa; padding: 20px; border-radius: 10px; border: 1px solid #dee2e6;">
+    <p style="color: #6c757d; font-size: 0.9em;">
+        <strong>Notice:</strong> This software is intended for <strong>educational and research purposes only</strong>. 
+        It is not a medical device and has not been cleared by any regulatory body (FDA, CE, etc.) for clinical use.
+    </p>
+    <ul style="color: #6c757d; font-size: 0.85em;">
+        <li><strong>Responsibility:</strong> The user assumes all responsibility for the interpretation and clinical application of the results provided by this tool.</li>
+        <li><strong>Verification:</strong> Calculations must be independently verified by a certified Medical Physicist or Radiation Oncologist before any clinical decision.</li>
+        <li><strong>Liability:</strong> The developers of RadComp shall not be held liable for any damages, clinical errors, or consequences arising from the use or misuse of this software.</li>
+    </ul>
+    <p style="color: #6c757d; font-size: 0.85em; font-style: italic;">
+        By using this application, you acknowledge and agree to these terms.
+    </p>
+</div>
+""", unsafe_allow_html=True)
+    # Contact & Collaboration Section
+    st.write("")  # Espacio en blanco
+    st.subheader("Contact & Feedback")
+    st.markdown("""
+Are you interested in new features or have suggestions for future developments? 
+I am open to collaborations and professional opportunities in Medical Physics and Software Development.
+
+- **LinkedIn:** [Luis Fernando Paredes ](https://www.linkedin.com/in/lfparedes1/)
+- **GitHub:** [Project Repository](https://github.com/LuisParedesOcampo/RadComp.git)
+- **Email:** luisfernandoparedes2@gmail.com
+
+*Developed by a Clinical Medical Physicist*
+""")
+
+
+if any(c is None for c in courses):
+    st.info("✏️ Enter the dose and the fractions of every "
+            + ("course to see the cumulative dose." if mode == "Re-irradiation" else
+               "schedule to see the comparison."))
+    # Streamlit olvida los campos que no se dibujan: se conservan los del informe
+    for state_key in list(st.session_state):
+        if str(state_key).startswith(("case_id", "clinical_notes", "technique_", "dose_metric_")):
+            st.session_state[state_key] = st.session_state[state_key]
+    page_footer()
+    st.stop()
+
 # -------------------------------------------------------------------------
 # Re-irradiation Analysis
 # -------------------------------------------------------------------------
@@ -599,6 +645,7 @@ if mode == "Re-irradiation":
     eqd2_cumulative = eqd2_from_bed(bed_cumulative, ab)
 
     report_constraint = None
+    course_notices = []
     eqd2_compare = None
     ratio = None
     dose_budget = None
@@ -608,13 +655,24 @@ if mode == "Re-irradiation":
                          and not interval_pending)
     if constraint_active:
         constraint_ab = reirr_constraint["ab"]
-        if abs(constraint_ab - ab) > 1e-9:
-            # El límite se derivó con otro α/β: se recalcula la suma con ese α/β
-            eqd2_compare = cumulative_eqd2(courses, constraint_ab)
-        else:
-            eqd2_compare = eqd2_cumulative
+        # Siempre con LQ, el modelo más conservador, y con el α/β del límite
+        lq_courses = [{**c, "use_lql": False} for c in courses]
+        eqd2_compare = cumulative_eqd2(lq_courses, constraint_ab)
+        same_sum = abs(constraint_ab - ab) <= 1e-9 and not any(c["use_lql"] for c in courses)
         ratio = eqd2_compare / reirr_constraint["eqd2"]
         ratio_class = classify_ratio(ratio)
+        # Lo que la suma no muestra: el curso planificado por sí solo y las condiciones del límite
+        course_above, course_conditions = course_checks(reirr_constraint, choice, courses)
+        course_notices = [*([course_above] if course_above else []), *course_conditions]
+        verdict = {"within": "Within the limit in use (model-based)",
+                   "borderline": "Borderline cumulative dose – caution advised",
+                   "above": "Above the limit in use – high risk"}[ratio_class]
+        if course_above and ratio_class != "above":
+            ratio_class = "above"
+            verdict = "Planned course above the normal limit – high risk"
+        elif course_conditions and ratio_class == "within":
+            ratio_class = "borderline"
+            verdict = "Conditions of the limit not met – caution advised"
 
     if constraint_active:
         # Límite junto al EQD2 acumulado, con el color del semáforo
@@ -638,9 +696,8 @@ if mode == "Re-irradiation":
                 border=True,
                 help=(f"Cumulative EQD2 constraint for {selection} "
                       f"(α/β = {constraint_ab} Gy). Source: {reirr_constraint['source']}. "
-                      + (f"Compared with the cumulative EQD2 recalculated with "
-                         f"α/β = {constraint_ab} Gy: {eqd2_compare:.2f} Gy."
-                         if abs(constraint_ab - ab) > 1e-9 else "")),
+                      + ("" if same_sum else f"Compared with the cumulative EQD2 recalculated with "
+                         f"LQ and α/β = {constraint_ab} Gy: {eqd2_compare:.2f} Gy.")),
             )
     else:
         col3, col4 = st.columns(2)
@@ -687,10 +744,10 @@ if mode == "Re-irradiation":
                 f"**{selection}**. Cumulative dose comparison is not performed."
             )
     else:
-        if abs(constraint_ab - ab) > 1e-9:
+        if not same_sum:
             st.caption(
-                f"The constraint was derived with α/β = {constraint_ab} Gy. For the "
-                f"comparison, cumulative EQD2 is recalculated with that value: "
+                f"For the comparison, cumulative EQD2 is recalculated with LQ and the α/β of the "
+                f"constraint, {constraint_ab} Gy: "
                 f"**{eqd2_compare:.2f} Gy**."
             )
         report_constraint = reirr_constraint
@@ -716,25 +773,19 @@ if mode == "Re-irradiation":
             f"({metric_name}), not the prescription dose."
         )
 
-        if ratio_class == "within":
-            verdict = "Within the limit in use (model-based)"
-            st.success(verdict)
-        elif ratio_class == "borderline":
-            verdict = "Borderline cumulative dose – caution advised"
-            st.warning(verdict)
-        else:
-            verdict = "Above the limit in use – high risk"
-            st.error(verdict)
+        {"within": st.success, "borderline": st.warning, "above": st.error}[ratio_class](verdict)
+        for notice in course_notices:
+            st.warning(f"⚠️ {notice}")
 
         # --- Margen restante y dosis máxima para el curso planificado ---
         # Se calcula con el α/β del límite, igual que la comparación.
         budget_fx = sorted({1, 3, 5, 10, 15, 25, planned_course["fractions"]})
-        budget = compute_dose_budget(previous_courses, reirr_constraint["eqd2"], constraint_ab,
-                                     budget_fx, planned_course["use_lql"])
+        budget = compute_dose_budget(
+            lq_courses[:-1], reirr_constraint["eqd2"], constraint_ab, budget_fx,
+            caps=planned_dose_caps(reirr_constraint, choice, previous_courses))
         previous_eqd2_c = budget["previous_eqd2"]
         budget_eqd2 = budget["budget_eqd2"]
         planned_name = planned_course["name"]
-        planned_lql = planned_course["use_lql"]
 
         st.markdown(f"#### 🎯 Dose budget for {planned_name}")
         if budget_eqd2 <= 0:
@@ -787,10 +838,11 @@ if mode == "Re-irradiation":
                 + " to the organ at risk for the planned course, "
                 f"with the recovery you entered for the previous courses and α/β = "
                 f"{constraint_ab} Gy. "
-                + ("LQL is applied when the dose per fraction exceeds dT, as enabled "
-                   f"for {planned_name}." if planned_lql else
-                   "Standard LQ model (enable LQL in the planned course to apply it "
-                   "above dT).")
+                "LQ model."
+                + (f" {planned_name} on its own is also kept within the normal limit"
+                   + (" and, for green, within the conditions of the re-irradiation limit"
+                      if "course_conditions" in reirr_constraint else "") + "."
+                   if choice == "reirradiation" else "")
             )
         dose_budget = {
             "previous_eqd2": previous_eqd2_c,
@@ -858,8 +910,7 @@ fig.update_layout(
 if mode == "Re-irradiation" and ratio is not None and ratio > 0:
     # Si el límite usa otro α/β, la línea se escala para conservar la razón dosis/límite
     line_y = eqd2_cumulative / ratio
-    same_ab = abs(report_constraint["ab"] - ab) < 1e-9
-    line_label = (f"Constraint {report_constraint['eqd2']} Gy EQD2" if same_ab else
+    line_label = (f"Constraint {report_constraint['eqd2']} Gy EQD2" if same_sum else
                   f"Constraint (ratio 1.0, α/β = {report_constraint['ab']} Gy)")
     # White halo so that the red and amber lines stand out over any course color
     for halo_y, halo_width in ((line_y, 5), (0.9 * line_y, 4)):
@@ -879,11 +930,11 @@ if mode == "Re-irradiation" and ratio is not None and ratio > 0:
                        font=dict(color="#e6a700"))
     fig.update_yaxes(range=[0, max(line_y, eqd2_cumulative, bed_cumulative) * 1.1])
     fig.update_layout(margin=dict(l=20, r=180, t=60, b=20))
-    if not same_ab:
+    if not same_sum:
         st.caption(
-            f"The constraint line on the EQD2 bar is scaled to the α/β shown "
+            f"The constraint line on the EQD2 bar is scaled to the model and α/β shown "
             f"({ab:.2f} Gy) so that the bar-to-line proportion equals the ratio "
-            f"computed with α/β = {report_constraint['ab']} Gy ({ratio:.2f})."
+            f"computed with LQ and α/β = {report_constraint['ab']} Gy ({ratio:.2f})."
         )
 
 st.plotly_chart(fig, width="stretch")
@@ -954,8 +1005,6 @@ if mode == "Re-irradiation":
     def _model_label(use_lql, dose_per_frac):
         if use_lql and dose_per_frac > 2 * ab:
             return f"LQL (dT = {2 * ab:.1f} Gy)"
-        if use_lql and dose_per_frac > 2 * lql_ab:
-            return f"LQ (LQL for constraint, dT = {2 * lql_ab:.1f} Gy)"
         return "LQ"
 
     report_data = {
@@ -984,6 +1033,7 @@ if mode == "Re-irradiation":
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
         "limit_notice": limit_notice or "",
+        "course_notices": course_notices,
         "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
@@ -1027,37 +1077,4 @@ with case_box:
         "Use an anonymized case identifier."
     )
 
-# Legal Disclaimer Section
-
-st.divider()
-st.subheader("⚠️ Disclaimer & Terms of Use")
-
-st.markdown("""
-<div style="background-color: #f8f9fa; padding: 20px; border-radius: 10px; border: 1px solid #dee2e6;">
-    <p style="color: #6c757d; font-size: 0.9em;">
-        <strong>Notice:</strong> This software is intended for <strong>educational and research purposes only</strong>. 
-        It is not a medical device and has not been cleared by any regulatory body (FDA, CE, etc.) for clinical use.
-    </p>
-    <ul style="color: #6c757d; font-size: 0.85em;">
-        <li><strong>Responsibility:</strong> The user assumes all responsibility for the interpretation and clinical application of the results provided by this tool.</li>
-        <li><strong>Verification:</strong> Calculations must be independently verified by a certified Medical Physicist or Radiation Oncologist before any clinical decision.</li>
-        <li><strong>Liability:</strong> The developers of RadComp shall not be held liable for any damages, clinical errors, or consequences arising from the use or misuse of this software.</li>
-    </ul>
-    <p style="color: #6c757d; font-size: 0.85em; font-style: italic;">
-        By using this application, you acknowledge and agree to these terms.
-    </p>
-</div>
-""", unsafe_allow_html=True)
-# Contact & Collaboration Section
-st.write("")  # Espacio en blanco
-st.subheader("Contact & Feedback")
-st.markdown("""
-Are you interested in new features or have suggestions for future developments? 
-I am open to collaborations and professional opportunities in Medical Physics and Software Development.
-
-- **LinkedIn:** [Luis Fernando Paredes ](https://www.linkedin.com/in/lfparedes1/)
-- **GitHub:** [Project Repository](https://github.com/LuisParedesOcampo/RadComp.git)
-- **Email:** luisfernandoparedes2@gmail.com
-
-*Developed by a Clinical Medical Physicist*
-""")
+page_footer()

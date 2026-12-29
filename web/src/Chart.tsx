@@ -56,7 +56,7 @@ function Axis({ x, ticks, bottom, width }: { x: (v: number) => number; ticks: nu
 export function Chart({ analysis }: { analysis: Analysis }) {
   const { box, width } = useWidth();
   const { courses, comparison } = analysis;
-  // With another α/β the line is scaled so that bar / line equals the ratio
+  // With another α/β or LQL the line is scaled so that bar / line equals the ratio
   const limit = comparison && comparison.ratio > 0 ? analysis.eqd2 / comparison.ratio : null;
   const max = Math.max(analysis.bed, analysis.eqd2, limit ?? 0, 1) * 1.04;
   const { x, ticks } = scale(max, width);
@@ -120,7 +120,7 @@ export function Chart({ analysis }: { analysis: Analysis }) {
             {line(GREEN_RATIO * limit, "warn")}
             {line(limit, "limit")}
             <text x={x(limit)} y={top - 6} text-anchor={anchor(limit)} class="label">
-              {comparison!.sameAb ? `Limit ${comparison!.constraint.eqd2} Gy` : "Limit (ratio 1.0)"}
+              {comparison!.sameSum ? `Limit ${comparison!.constraint.eqd2} Gy` : "Limit (ratio 1.0)"}
             </text>
             <text x={x(GREEN_RATIO * limit)} y={bottom + 13} text-anchor={anchor(GREEN_RATIO * limit)} class="label">
               0.9 × limit
@@ -128,10 +128,10 @@ export function Chart({ analysis }: { analysis: Analysis }) {
           </>
         )}
       </svg>
-      {comparison && !comparison.sameAb && (
+      {comparison && !comparison.sameSum && (
         <p class="hint">
-          The limit line is scaled to the α/β shown so that the bar-to-line proportion equals the
-          ratio computed with α/β = {comparison.constraint.ab} Gy ({fixed(comparison.ratio)}).
+          The limit line is scaled to the model and α/β shown so that the bar-to-line proportion equals the
+          ratio computed with LQ and α/β = {comparison.constraint.ab} Gy ({fixed(comparison.ratio)}).
         </p>
       )}
     </div>

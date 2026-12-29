@@ -4,6 +4,8 @@ re-irradiation cumulative constraints and the ESTRO-EORTC classification.
 
 Kept separate from the UI so it can be tested and reviewed on its own.
 """
+from radcalc import biology_calculation, max_physical_dose
+
 
 # 2. International Clinical Database (QUANTEC & Global References)
 # ===============================================================
@@ -657,12 +659,80 @@ def months_order_warning(pairs):
             f"compared and the PDF report is not available.")
 
 
-def lql_alpha_beta(organ, ab):
-    """Lowest α/β among the organ's and those of its limits: it decides when LQL is offered."""
-    constraint = reirradiation_constraints.get(organ)
-    if constraint is None:
-        return ab
-    return min(ab, constraint["ab"], constraint.get("normal_limit", constraint)["ab"])
+# Condiciones de cada curso con las que se publicó el límite de reirradiación de la médula.
+# Nieder 2006: riesgo bajo hasta 135.5 Gy₂ si cada curso es ≤ 98 Gy₂ (y ≥ 6 meses).
+# Sahgal 2021 (HyTEC), SBRT en 1-5 fracciones: ≤ 25 Gy EQD2 y ≤ 50% del total.
+reirradiation_constraints["Spinal Cord"]["course_conditions"] = {
+    "max_course_bed": 98, "max_course_bed_source": "Nieder et al. 2006",
+    "sbrt_max_fractions": 5, "sbrt_max_eqd2": 25, "sbrt_max_share": 0.5,
+    "sbrt_source": "Sahgal et al. 2021",
+}
+
+
+def course_checks(constraint, choice, courses):
+    """What the sum cannot show when the re-irradiation limit is in use.
+
+    `courses`: dicts with name, total_dose and fractions; the last one is planned. Always LQ.
+    Returns (above, conditions): `above` explains that the planned course alone is over the
+    normal limit, or None; `conditions` lists the conditions of the limit that are not met."""
+    if choice != "reirradiation":
+        return None, []
+    planned = courses[-1]
+    normal = constraint["normal_limit"]
+    _, eqd2, _ = biology_calculation(planned["total_dose"], planned["fractions"], normal["ab"])
+    above = None
+    if eqd2 > normal["eqd2"] + 1e-9:
+        above = (f"{planned['name']} on its own gives {eqd2:.2f} Gy EQD2 (α/β = {normal['ab']:g} Gy), "
+                 f"above the normal limit, {normal['eqd2']:g} Gy. The planned course must stay within "
+                 f"the normal limit, even when the sum is below the re-irradiation limit.")
+    rules = constraint.get("course_conditions")
+    if not rules:
+        return above, []
+    ab = constraint["ab"]
+    conditions = []
+    results = [biology_calculation(c["total_dose"], c["fractions"], ab)[:2] for c in courses]
+    high = [f"{c['name']} gives {bed:.2f} Gy₂" for c, (bed, _) in zip(courses, results)
+            if bed > rules["max_course_bed"] + 1e-9]
+    if high:
+        conditions.append(
+            f"The re-irradiation limit was reported for courses of at most {rules['max_course_bed']:g} Gy₂ "
+            f"BED each ({rules['max_course_bed_source']}): {', '.join(high)}.")
+    planned_eqd2, total = results[-1][1], sum(eqd2 for _, eqd2 in results)
+    if planned["fractions"] <= rules["sbrt_max_fractions"] and (
+            planned_eqd2 > rules["sbrt_max_eqd2"] + 1e-9
+            or planned_eqd2 > rules["sbrt_max_share"] * total + 1e-9):
+        conditions.append(
+            f"For SBRT re-irradiation (1 to {rules['sbrt_max_fractions']} fractions), the planned course "
+            f"should give at most {rules['sbrt_max_eqd2']:g} Gy EQD2 and at most "
+            f"{100 * rules['sbrt_max_share']:g}% of the total ({rules['sbrt_source']}): "
+            f"{planned['name']} gives {planned_eqd2:.2f} Gy, {100 * planned_eqd2 / total:.1f}%.")
+    return above, conditions
+
+
+def planned_dose_caps(constraint, choice, previous):
+    """Same rules as course_checks for the dose budget: function (fractions, previous EQD2) ->
+    highest physical dose of the planned course (to stay green, to stay below the limit).
+    None when they do not apply."""
+    if choice != "reirradiation":
+        return None
+    normal = constraint["normal_limit"]
+    rules = constraint.get("course_conditions")
+    ab = constraint["ab"]
+
+    def caps(fractions, previous_eqd2):
+        limit = max_physical_dose(normal["eqd2"] * (1 + 2 / normal["ab"]), fractions, normal["ab"])
+        if not rules:
+            return limit, limit
+        if any(biology_calculation(c["total_dose"], c["fractions"], ab)[0]
+               > rules["max_course_bed"] + 1e-9 for c in previous):
+            return 0.0, limit
+        bed = rules["max_course_bed"]
+        if fractions <= rules["sbrt_max_fractions"]:
+            share = rules["sbrt_max_share"]
+            bed = min(bed, min(rules["sbrt_max_eqd2"], previous_eqd2 * share / (1 - share)) * (1 + 2 / ab))
+        return min(limit, max_physical_dose(bed, fractions, ab)), limit
+
+    return caps
 
 
 for _organ, _constraint in reirradiation_constraints.items():

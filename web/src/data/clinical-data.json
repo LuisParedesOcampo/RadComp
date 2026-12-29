@@ -220,6 +220,14 @@
       },
       "min_interval_months": 6,
       "interval_from_source": true,
+      "course_conditions": {
+        "max_course_bed": 98,
+        "max_course_bed_source": "Nieder et al. 2006",
+        "sbrt_max_fractions": 5,
+        "sbrt_max_eqd2": 25,
+        "sbrt_max_share": 0.5,
+        "sbrt_source": "Sahgal et al. 2021"
+      },
       "evidence": "No consensus (retrospective data)",
       "reviewed": "2026-12-28"
     },

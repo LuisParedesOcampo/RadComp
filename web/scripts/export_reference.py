@@ -32,6 +32,8 @@ VERDICTS = {
     "Within the limit in use (model-based)": "within",
     "Borderline cumulative dose – caution advised": "borderline",
     "Above the limit in use – high risk": "above",
+    "Planned course above the normal limit – high risk": "above",
+    "Conditions of the limit not met – caution advised": "borderline",
 }
 BUDGET_FX = [1, 3, 5, 10, 15, 25]
 
@@ -151,6 +153,19 @@ def app_inputs():
                    "use_lql": False, "recovery_percentage": None}
         inputs.append({"organ": organ, "ab": cd.clinical_data[organ]["ab"], "type": types[0],
                        "months": [12], "courses": [first, planned]})
+    # What the sum does not show: the planned course on its own and the conditions of the cord limit
+    for organ, first, planned in [
+        ("Esophagus", (5, 5), (80, 40)), ("Small Bowel", (5, 5), (75, 38)),
+        ("Brain (Healthy Tissue)", (5, 5), (70, 35)), ("Spinal Cord", (5, 5), (56, 28)),
+        ("Spinal Cord", (60, 30), (5, 5)), ("Spinal Cord", (8, 1), (18, 3)),
+        ("Spinal Cord", (8, 1), (8, 1)), ("Spinal Cord", (45, 25), (10, 1)),
+        ("Spinal Cord", (20, 5), (20, 5)), ("Spinal Cord", (45, 25), (10, 10)),
+    ]:
+        inputs.append({"organ": organ, "ab": cd.clinical_data[organ]["ab"], "type": types[0],
+                       "months": [14], "courses": [
+                           {"total_dose": float(dose), "fractions": fractions, "use_lql": True,
+                            "recovery_percentage": recovery}
+                           for (dose, fractions), recovery in ((first, 0), (planned, None))]})
     return inputs
 
 
@@ -291,6 +306,9 @@ def run_app(case):
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
         "limitNotice": next((e.value for e in at.info if e.value.startswith("Limit in use:")), None),
+        "courseNotices": [w.replace("⚠️ ", "") for w in warnings
+                          if " on its own gives " in w or "The re-irradiation limit was reported" in w
+                          or "For SBRT re-irradiation (1 to" in w],
         "monthsWarning": next((e.value.replace("⛔ ", "") for e in at.error if "Check the months:" in e.value), None),
         "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],

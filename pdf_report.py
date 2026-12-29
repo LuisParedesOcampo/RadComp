@@ -189,13 +189,15 @@ def build_reirradiation_pdf(data: dict) -> bytes:
             ("Constraint evidence", constraint["evidence"]),
             ("Literature reviewed", constraint["reviewed"]),
             ("EQD2 compared", f"{data['eqd2_compare']:.2f} Gy "
-                              f"(alpha/beta = {constraint['ab']} Gy)"),
+                              f"(LQ, alpha/beta = {constraint['ab']} Gy)"),
             ("Ratio to constraint", f"{data['ratio']:.2f}"),
         ]
     rows.append(("Assessment", data["verdict"]))
     _rows(pdf, rows)
     if data.get("limit_notice"):
         _paragraph(pdf, data["limit_notice"], style="B")
+    for notice in data.get("course_notices", []):
+        _paragraph(pdf, notice, style="B")
     if constraint is not None and constraint.get("note"):
         _paragraph(pdf, f"Note: {constraint['note']}", style="I")
 

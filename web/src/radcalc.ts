@@ -111,18 +111,22 @@ export interface DoseBudget {
   rows: BudgetRow[];
 }
 
+/** Highest physical dose of the planned course on its own: [to stay green, to stay below the limit]. */
+export type DoseCaps = (fractions: number, previousEqd2: number) => [number, number];
+
 /** Remaining margin for the planned course, with the α/β of the constraint. */
 export function doseBudget(
   previous: Course[], limitEqd2: number, limitAb: number,
-  fractionsList: number[], useLqlPlanned = false,
+  fractionsList: number[], useLqlPlanned = false, caps: DoseCaps | null = null,
 ): DoseBudget {
   const previousEqd2 = cumulativeEqd2(previous, limitAb);
   const budgetEqd2 = limitEqd2 - previousEqd2;
   const greenEqd2 = GREEN_RATIO * limitEqd2 - previousEqd2;
   const factor = 1 + 2 / limitAb;
   const rows = budgetEqd2 <= 0 ? [] : fractionsList.map((fractions) => {
-    const green = maxPhysicalDose(Math.max(greenEqd2, 0) * factor, fractions, limitAb, useLqlPlanned);
-    const limit = maxPhysicalDose(budgetEqd2 * factor, fractions, limitAb, useLqlPlanned);
+    const [capGreen, capLimit] = caps?.(fractions, previousEqd2) ?? [Infinity, Infinity];
+    const green = Math.min(maxPhysicalDose(Math.max(greenEqd2, 0) * factor, fractions, limitAb, useLqlPlanned), capGreen);
+    const limit = Math.min(maxPhysicalDose(budgetEqd2 * factor, fractions, limitAb, useLqlPlanned), capLimit);
     return {
       fractions,
       maxGreen: floor2(green),

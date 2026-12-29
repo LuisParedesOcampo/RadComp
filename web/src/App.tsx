@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, applicableConstraint, lqlAlphaBeta, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
+import { analyze, applicableConstraint, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
@@ -8,7 +8,7 @@ import {
   reirradiationTypes, type Constraint,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
-import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
+import { Field, LqlOption, readAb, readDose, readFractions, Results, shownError, thresholdReason } from "./components";
 import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
 import { fixed, parseNumber } from "./format";
 import { michiganPaper, recoveryPaper, sourcePaper } from "./references";
@@ -18,13 +18,14 @@ const firstOrgan = Object.keys(organs)[0];
 
 const initialForm: CaseForm = {
   mode: "Re-irradiation",
-  schedules: [{ dose: "45", fractions: "25", lql: false }, { dose: "30", fractions: "10", lql: false }],
+  // Empty: example doses would give a traffic light that nobody has asked for
+  schedules: [{ dose: "", fractions: "", lql: false }, { dose: "", fractions: "", lql: false }],
   organ: firstOrgan,
   ab: String(organs[firstOrgan].ab),
   type: Object.keys(reirradiationTypes)[0],
   courses: [
-    { dose: "45", fractions: "25", lql: false, technique: "" },
-    { dose: "30", fractions: "10", lql: false, technique: "" },
+    { dose: "", fractions: "", lql: false, technique: "" },
+    { dose: "", fractions: "", lql: false, technique: "" },
   ],
   recovery: ["0"],
   months: [""],
@@ -60,6 +61,8 @@ const VERDICT = {
   within: { title: "Within limit", advice: "Model-based estimate." },
   borderline: { title: "Borderline", advice: "Caution advised." },
   above: { title: "Above limit", advice: "High risk." },
+  course: { title: "Planned course too high", advice: "High risk." },
+  conditions: { title: "Conditions not met", advice: "Caution advised." },
 };
 
 const NOT_EVALUATED = {
@@ -69,12 +72,13 @@ const NOT_EVALUATED = {
   "no-constraint": "No re-irradiation-specific cumulative constraint is available for this organ, so the cumulative dose is not compared.",
 };
 
-function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string }) {
+function Verdict({ analysis, organ, empty }: { analysis: Analysis | null; organ: string; empty: boolean }) {
   if (!analysis) {
     return (
       <div class="verdict none">
-        <h2>No result</h2>
-        <p>Correct the fields marked in the form to see the cumulative dose.</p>
+        <h2>{empty ? "Enter the doses" : "No result"}</h2>
+        <p>{empty ? "Enter the dose to the organ and the fractions of every course to see the cumulative dose."
+          : "Correct the fields marked in the form to see the cumulative dose."}</p>
       </div>
     );
   }
@@ -84,8 +88,8 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
       <div><dt>Cumulative EQD2</dt><dd>{fixed(analysis.eqd2)} Gy</dd></div>
       <div><dt>Cumulative BED</dt><dd>{fixed(analysis.bed)} Gy</dd></div>
       {cmp && <div><dt>{usesNormalLimit(analysis.choice) ? "Normal limit" : "Re-irradiation limit"} ({metricName(cmp.constraint)})</dt><dd>{cmp.constraint.eqd2} Gy EQD2</dd></div>}
-      {cmp && !cmp.sameAb && (
-        <div><dt>EQD2 compared (α/β {cmp.constraint.ab})</dt><dd>{fixed(cmp.eqd2)} Gy</dd></div>
+      {cmp && !cmp.sameSum && (
+        <div><dt>EQD2 compared (LQ, α/β {cmp.constraint.ab})</dt><dd>{fixed(cmp.eqd2)} Gy</dd></div>
       )}
     </dl>
   );
@@ -99,14 +103,20 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
       </div>
     );
   }
+  const verdict = VERDICT[cmp.cause ?? cmp.ratioClass];
   const side = cmp.margin < 0 ? "below" : cmp.margin > 0 ? "above" : "at";
   return (
     <div class={`verdict ${cmp.ratioClass}`}>
       <div class="lights" aria-hidden="true"><i /><i /><i /></div>
       <p class="organ">{organ}</p>
-      <h2>{VERDICT[cmp.ratioClass].title}</h2>
+      <h2>{verdict.title}</h2>
       <p class="ratio"><b>{fixed(cmp.ratio)}</b> of the {isMeanDose(cmp.constraint) ? "mean dose limit" : "limit"}</p>
-      <p><strong>{fixed(Math.abs(cmp.margin))} Gy {side} the limit.</strong> {VERDICT[cmp.ratioClass].advice}</p>
+      <p>
+        <strong>{cmp.cause && "The sum is "}{fixed(Math.abs(cmp.margin))} Gy {side} the limit{cmp.cause ? ", but:" : "."}</strong>
+        {!cmp.cause && ` ${verdict.advice}`}
+      </p>
+      {cmp.courseNotices.map((notice) => <p key={notice}>{notice}</p>)}
+      {cmp.cause && <p>{verdict.advice}</p>}
       {totals}
     </div>
   );
@@ -251,12 +261,15 @@ export function App() {
   const budget = analysis?.comparison?.budget;
   const currentRow = budget?.rows.find((r) => r.fractions === planned!.fractions);
 
-  const chooseOrgan = (name: string) =>
-    update({ organ: name, ab: String(organs[name].ab), metric: defaultMetric(name) });
+  // The doses are those received by the chosen organ, so they do not carry over to another one
+  const chooseOrgan = (name: string) => update({
+    organ: name, ab: String(organs[name].ab), metric: defaultMetric(name),
+    ...(comparing ? {} : { courses: form.courses.map((c) => ({ ...c, dose: "", lql: false })) }),
+  });
 
   const addCourse = () => setForm((f) => ({
     ...f,
-    courses: [...f.courses, { dose: "20", fractions: "5", lql: false, technique: "" }],
+    courses: [...f.courses, { dose: "", fractions: "", lql: false, technique: "" }],
     recovery: [...f.recovery, "0"],
     // The planned course is another one, so the months are asked again
     months: f.courses.map(() => ""),
@@ -398,17 +411,15 @@ export function App() {
               const result = analysis?.courses[i];
               const isPlanned = i === count - 1;
               const offered = ab.value !== null && dose.value !== null && fractions.value !== null &&
-                lqlOffered(dose.value, fractions.value, form.organ, ab.value);
-              const dt = ab.value === null ? 0 : 2 * lqlAlphaBeta(form.organ, ab.value);
-              const onlyConstraint = offered && dose.value! / fractions.value! <= 2 * ab.value!;
+                lqlOffered(dose.value, fractions.value, ab.value);
               const months = isPlanned ? null : readMonths(form.months[i]).value;
               return (
                 <article key={i} style={{ "--course": COURSE_COLORS[i] }}>
                   <h3>RT{i + 1} <span>{courseTitle(i, count)}</span></h3>
                   <div class="pair">
-                    <Field id={`dose-${i + 1}`} label={meanDose ? "Total MEAN dose" : "Total dose"} unit="Gy" value={c.dose} error={dose.error}
+                    <Field id={`dose-${i + 1}`} label={meanDose ? "Total MEAN dose" : "Total dose"} unit="Gy" value={c.dose} error={shownError(c.dose, dose.error)}
                       onChange={(v) => updateCourse(i, { dose: v })} />
-                    <Field id={`fractions-${i + 1}`} label="Fractions" value={c.fractions} error={fractions.error}
+                    <Field id={`fractions-${i + 1}`} label="Fractions" value={c.fractions} error={shownError(c.fractions, fractions.error)}
                       onChange={(v) => updateCourse(i, { fractions: v })} />
                   </div>
                   {isPlanned ? (
@@ -440,9 +451,7 @@ export function App() {
                   )}
                   {offered && (
                     <LqlOption id={`lql-${i + 1}`} checked={c.lql} onChange={(lql) => updateCourse(i, { lql })}
-                      reason={onlyConstraint
-                        ? `Dose per fraction exceeds dT = ${fixed(dt, 1)} Gy for the α/β of the limit (${lqlAlphaBeta(form.organ, ab.value!)} Gy). LQL applies to the comparison and dose budget only.`
-                        : thresholdReason(dt)} />
+                      reason={thresholdReason(2 * ab.value!)} informative />
                   )}
                   <Results result={result} ab={ab.value} />
                 </article>
@@ -488,7 +497,7 @@ export function App() {
 
         <aside>
           {limitNotice && <p class="notice interval" role="status">{limitNotice}</p>}
-          <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
+          <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} empty={form.courses.some((c) => c.dose.trim() === "" || c.fractions.trim() === "")} /></div>
           <p class="short-interval">{SHORT_INTERVAL_NOTE}</p>
           {constraint && (
             <p class="hint source">
@@ -573,7 +582,9 @@ export function App() {
                 <p class="hint">
                   Previous courses use {fixed(budget.previousEqd2)} Gy EQD2 after recovery, which leaves{" "}
                   {fixed(budget.budgetEqd2)} Gy EQD2 (α/β = {constraint!.ab} Gy). {meanDose ? "Highest physical MEAN dose" : "Maximum physical dose"} to the organ,
-                  rounded down. {planned!.useLql ? "LQL is applied above dT." : "LQ model."}
+                  rounded down. LQ model.
+                  {analysis!.choice === "reirradiation" && ` ${last} on its own is also kept within the normal limit${
+                    constraint!.course_conditions ? " and, for green, within the conditions of the re-irradiation limit" : ""}.`}
                 </p>
               </>
             )}
@@ -604,7 +615,7 @@ export function App() {
               <p class="hint">
                 {analysis?.monthsWarning ? "Correct the months marked in the form to create the PDF."
                   : analysis ? "Enter the months of every previous course, below its recovery percentage, to create the PDF."
-                  : "Correct the fields marked in the form to create the PDF."}
+                  : "Complete the dose and the fractions of every course, and correct any field marked in the form, to create the PDF."}
               </p>
             )}
           </div>
