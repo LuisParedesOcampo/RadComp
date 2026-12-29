@@ -312,3 +312,17 @@ def test_short_interval_note_in_every_organ():
     for organ in ("Spinal Cord", "Rectum", "Heart"):
         at.sidebar.selectbox[0].set_value(organ).run()
         assert any("If less than 6 months" in c.value for c in at.main.caption), organ
+
+
+def test_impossible_months_are_not_compared():
+    for organ in ("Spinal Cord", "Carotid Artery"):
+        at = _run()
+        at.sidebar.selectbox[0].set_value(organ).run()
+        at.button(key="add_n_courses").click().run()
+        at.number_input(key="months_1_of_3").set_value(12).run()
+        at.number_input(key="months_2_of_3").set_value(13).run()
+        assert not at.exception
+        assert _limit(at) is None
+        assert any("RT2 > RT1" in e.value for e in at.main.error)
+        at.number_input(key="months_2_of_3").set_value(12).run()
+        assert _limit(at) is not None and not any("RT2 > RT1" in e.value for e in at.main.error)

@@ -314,7 +314,10 @@ def test_normal_limits():
     ([(45, 24, 0), (0, 3, 50)], "reirradiation"),  # no dose to the organ: does not count
     ([(45, 24, 0), (30, None, 0)], "pending"),
     ([(45, None, 0), (30, 8, 0)], "reirradiation"),
-    ([(45, 3, 0), (30, 8, 0)], "short"),           # wrong order: the shortest one
+    ([(45, 12, 0), (30, 13, 0)], "order"),         # impossible: the most recent one is further
+    ([(45, 12, 0), (0, 13, 0)], "order"),          # also without dose to the organ
+    ([(45, 12, 0), (30, None, 0), (20, 13, 0)], "order"),
+    ([(45, 12, 0), (30, 12, 0)], "reirradiation"),
 ])
 def test_limit_choice(previous, expected):
     from clinical_data import applicable_constraint, last_interval, limit_choice, limit_notice
@@ -322,7 +325,7 @@ def test_limit_choice(previous, expected):
     choice = limit_choice(cord, previous)
     assert choice == expected
     limit = applicable_constraint(cord, choice)
-    value = {"pending": None, "reirradiation": 67.75}.get(expected, 50.0)
+    value = {"pending": None, "order": None, "reirradiation": 67.75}.get(expected, 50.0)
     assert (limit and limit["eqd2"]) == value
     notice = limit_notice(cord, choice, last_interval(previous))
     assert notice is None if value is None else f"Limit in use: {value:g} Gy" in notice

@@ -291,7 +291,7 @@ def run_app(case):
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
         "limitNotice": next((e.value for e in at.info if e.value.startswith("Limit in use:")), None),
-        "monthsWarning": next((w.replace("⚠️ ", "") for w in warnings if "Check the months:" in w), None),
+        "monthsWarning": next((e.value.replace("⛔ ", "") for e in at.error if "Check the months:" in e.value), None),
         "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],
         "report": record_report(reports[0]) if reports else None,

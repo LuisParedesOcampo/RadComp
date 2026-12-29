@@ -25,7 +25,7 @@ export interface CourseResult extends Biology, Course {
 }
 
 /** Which of the two limits applies and why; null when the organ does not have two different ones. */
-export type LimitChoice = "pending" | "first" | "short" | "recovery" | "reirradiation" | null;
+export type LimitChoice = "pending" | "order" | "first" | "short" | "recovery" | "reirradiation" | null;
 
 export interface Comparison {
   constraint: Constraint;
@@ -47,7 +47,7 @@ export interface Analysis {
   /** Which limit is in use and why, or null if there is nothing to say. */
   limitNotice: string | null;
   /** Why there is no comparison with a constraint. */
-  notEvaluated: "category" | "interval" | "target" | "no-constraint" | null;
+  notEvaluated: "category" | "interval" | "order" | "target" | "no-constraint" | null;
   orderIssues: [number, number][];
   monthsWarning: string | null;
   /** Previous courses with recovery assumed less than 6 months before the planned one. */
@@ -97,6 +97,8 @@ export function analyze(input: CaseInput): Analysis {
     notEvaluated = "category";
   } else if (choice === "pending") {
     notEvaluated = "interval";
+  } else if (choice === "order") {
+    notEvaluated = "order";
   } else if (!constraint) {
     notEvaluated = organ.includes("Tumor") ? "target" : "no-constraint";
   } else {
@@ -128,7 +130,9 @@ export function analyze(input: CaseInput): Analysis {
 export function limitChoice(
   constraint: Constraint | undefined, previous: Course[], months: (number | null)[],
 ): LimitChoice {
-  if (!constraint?.min_interval_months) return null;
+  if (!constraint) return null;
+  if (recoveryOrderIssues(months).length) return "order";
+  if (!constraint.min_interval_months) return null;
   const last = previous.map((c) => c.totalDose > 0).lastIndexOf(true);
   if (last < 0) return "first";
   if (months[last] === null) return "pending";
@@ -144,9 +148,9 @@ export function lastInterval(previous: Course[], months: (number | null)[]): num
 
 export const usesNormalLimit = (choice: LimitChoice) => choice === "first" || choice === "short" || choice === "recovery";
 
-/** The limit to compare with, or undefined while the choice is pending. */
+/** The limit to compare with, or undefined while the months are missing or impossible. */
 export function applicableConstraint(constraint: Constraint | undefined, choice: LimitChoice): Constraint | undefined {
-  if (choice === "pending") return undefined;
+  if (choice === "pending" || choice === "order") return undefined;
   return usesNormalLimit(choice) ? { ...constraint!, ...constraint!.normal_limit! } : constraint;
 }
 
@@ -161,7 +165,7 @@ export function recoveryLimitNote(constraint: Constraint | undefined): string | 
 
 /** Port of limit_notice in clinical_data.py. */
 function limitNotice(constraint: Constraint | undefined, choice: LimitChoice, months: number | null): string | null {
-  if (choice === null || choice === "pending") return null;
+  if (choice === null || choice === "pending" || choice === "order") return null;
   const { min_interval_months: minimum, normal_limit: normalLimit, interval_from_source: fromSource, eqd2 } = constraint!;
   const normal = `Limit in use: ${normalLimit!.eqd2} Gy, the normal limit, because`;
   const reirradiation = `${eqd2} Gy`;
@@ -182,7 +186,19 @@ function limitNotice(constraint: Constraint | undefined, choice: LimitChoice, mo
 function monthsOrderWarning(pairs: [number, number][]): string | null {
   if (!pairs.length) return null;
   return "Check the months: a more recent course cannot be further from the planned course than an older one (" +
-    `${pairs.map(([i, j]) => `RT${j} > RT${i}`).join(", ")}).`;
+    `${pairs.map(([i, j]) => `RT${j} > RT${i}`).join(", ")}). Until this is corrected the cumulative dose is not ` +
+    "compared and the PDF report is not available.";
+}
+
+/** Error of each months field that is longer than the one of an older course. */
+export function monthsOrderErrors(months: (number | null)[], planned: string): (string | null)[] {
+  const issues = recoveryOrderIssues(months);
+  return months.map((_, k) => {
+    const older = issues.filter(([, j]) => j === k + 1).map(([i]) => i);
+    if (!older.length) return null;
+    const i = older.reduce((a, b) => (months[b - 1]! < months[a - 1]! ? b : a));
+    return `Cannot be longer than from RT${i} to ${planned} (${months[i - 1]}).`;
+  });
 }
 
 export interface Schedule { totalDose: number; fractions: number; useLql: boolean }

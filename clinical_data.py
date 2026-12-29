@@ -570,12 +570,19 @@ def limit_choice(constraint, previous):
 
     `previous`: (dose, months to the planned course or None, recovery %) of each previous
     course, oldest first. Courses with no dose to the organ do not count. Returns
+    - "order": the months are impossible, a more recent course is further from the planned one
     - None: the organ does not have two different limits
     - "pending": the months of the last course that irradiated the organ are missing
     - "first", "short", "recovery": normal limit (no previous dose, interval below the
       minimum, or recovery entered, which would be counted twice)
     - "reirradiation": re-irradiation limit"""
-    if not constraint or "min_interval_months" not in constraint:
+    if not constraint:
+        return None
+    # También los cursos sin dosis al órgano: el orden es temporal
+    known = [months for _, months, _ in previous if months is not None]
+    if known != sorted(known, reverse=True):
+        return "order"
+    if "min_interval_months" not in constraint:
         return None
     irradiated = [(months, recovery) for dose, months, recovery in previous if dose > 0]
     if not irradiated:
@@ -594,8 +601,8 @@ def last_interval(previous):
 
 
 def applicable_constraint(constraint, choice):
-    """The limit to compare with, or None while the choice is pending."""
-    if choice == "pending":
+    """The limit to compare with, or None while the months are missing or impossible."""
+    if choice in ("pending", "order"):
         return None
     if choice in ("first", "short", "recovery"):
         return {**constraint, **constraint["normal_limit"]}
@@ -618,7 +625,7 @@ def limit_notice(constraint, choice, months):
 
     `constraint`: entry of reirradiation_constraints, not the applicable one.
     `months`: result of last_interval."""
-    if choice in (None, "pending"):
+    if choice in (None, "pending", "order"):
         return None
     minimum = constraint["min_interval_months"]
     normal = f"Limit in use: {constraint['normal_limit']['eqd2']:g} Gy, the normal limit, because"
@@ -646,7 +653,8 @@ def months_order_warning(pairs):
         return None
     listed = ", ".join(f"RT{j} > RT{i}" for i, j in pairs)
     return (f"Check the months: a more recent course cannot be further from the planned course "
-            f"than an older one ({listed}).")
+            f"than an older one ({listed}). Until this is corrected the cumulative dose is not "
+            f"compared and the PDF report is not available.")
 
 
 def lql_alpha_beta(organ, ab):
