@@ -7,7 +7,7 @@ import { MAX_COURSES } from "./case-io";
 import {
   constraints, limitText, normalLimitText, organs, RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, MICHIGAN_NOTICE, recoveryGuide, recoveryText, reirradiationTypes,
 } from "./clinical";
-import { RADRESUME_URL, REPOSITORY_URL, SITE_URL } from "./config";
+import { RADRESUME_URL, REPOSITORY_URL, SITE_URL, SLICER_EXTENSION_URL } from "./config";
 import { limitPaper, michiganPaper, normalLimitPaper, recoveryPaper } from "./references";
 
 const escape = (text: string) =>
@@ -51,7 +51,7 @@ const questions: [question: string, answer: string][] = [
   ["How is the cumulative re-irradiation dose calculated?", `
     <p>RadComp adds the BED received by the organ at risk in each course, from 2 to ${MAX_COURSES} courses, and converts the
     sum to EQD2. It is a peak-to-peak sum: the maximum doses of all courses are assumed to coincide. For
-    limits of mean dose (liver), the mean doses are added instead. It does not replace
+    limits of mean dose (liver, heart and lungs), the mean doses are added instead. It does not replace
     DVH analysis or voxel-level dose accumulation.</p>
     <p>The user can enter a percentage of recovery for each previous course. The default is 0%, the most conservative option.</p>`],
   ["Which cumulative dose limits does it use for re-irradiation?", `
@@ -90,6 +90,11 @@ ${categories}
     <p>RadComp is free, needs no account and is open source (${link(REPOSITORY_URL, "code on GitHub")}). It is for educational
     and research use only and is not a medical device. A certified Medical Physicist or Radiation Oncologist must
     independently verify any result before a clinical decision.</p>`],
+  ["Can I do a voxel-based 3D analysis with DVH?", `
+    <p>Not in RadComp, which works with the dose at a point or the mean dose. For that, use the sister tool
+    ${link(SLICER_EXTENSION_URL, "RadReirradiation")}, a free and open-source extension of 3D Slicer. It registers the images of both
+    treatments, adds the EQD2 voxel by voxel and shows the DVH of each structure. It is installed from the Extensions
+    Manager of 3D Slicer and needs the SlicerRT extension.</p>`],
   ["What if a treatment was interrupted?", `
     <p>RadComp does not calculate the compensation of missed fractions. The sister tool ${link(RADRESUME_URL, "RadResume")} does.</p>`],
 ];
