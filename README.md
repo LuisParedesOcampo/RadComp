@@ -33,7 +33,7 @@
   - **Multiple re-irradiations:** add as many courses as needed (RT1, RT2, RT3… up to 6), each shown in its own column; the cumulative BED/EQD2 sums all of them.
   - User-defined, organ-specific biological recovery for each previous course (% of its BED recovered before the planned course).
   - Re-irradiation classification following the ESTRO-EORTC consensus (Type 1, Type 2, repeat organ irradiation, repeat irradiation), with an in-app explanation of each category.
-  - Re-irradiation-specific cumulative EQD2 constraints for 18 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
+  - Re-irradiation-specific cumulative EQD2 constraints for 20 organs at risk, each with its metric, $\alpha/\beta$ and literature source.
   - Automatic recalculation of the cumulative EQD2 with the $\alpha/\beta$ used to derive each constraint.
   - Cumulative dose assessment with dynamic stacked charts, constraint lines and a traffic-light verdict.
   - **Dose budget** for the planned course: remaining EQD2 and the maximum physical dose that keeps the cumulative dose within the constraint.
@@ -110,6 +110,8 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Sigmoid | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Colon | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Small Bowel | 90 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Stomach | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
+| Duodenum | 80 Gy | D0.1cc | 3 | Day et al. 2025 (single center, no consensus) |
 | Bladder | 110 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
@@ -246,6 +248,7 @@ npm run dev
 - Simone CB, et al. American Radium Society Appropriate Use Criteria systematic review and guidelines on reirradiation for non-small cell lung cancer. *Int J Radiat Oncol Biol Phys* 2025;123(1):204–220. doi:10.1016/j.ijrobp.2025.03.056
 - Slevin F, et al. An international Delphi consensus for pelvic stereotactic ablative radiotherapy re-irradiation. *Radiother Oncol* 2021. doi:10.1016/j.radonc.2021.09.010
 - Smith T, et al. Stereotactic body radiation therapy reirradiation for locally recurrent rectal cancer: outcomes and toxicity. *Adv Radiat Oncol* 2020;5(6):1311–1319.
+- Day M, et al. A standardised workflow to manage the complexity of reirradiation and radiotherapy retreatments in clinical practice. *Tech Innov Patient Support Radiat Oncol* 2025;35:100336. doi:10.1016/j.tipsro.2025.100336
 - Slevin F, et al. Dose accumulation for pelvic stereotactic ablative radiotherapy reirradiation. *Clin Oncol* 2025;43:103861.
 
 ## ⚠️ Disclaimer

@@ -85,6 +85,18 @@
       "limit": 18.0,
       "limit_type": "Dmean"
     },
+    "Stomach": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
+    "Duodenum": {
+      "ab": 3.0,
+      "source": "Late-effect convention",
+      "limit": null,
+      "limit_type": "None"
+    },
     "Small Bowel": {
       "ab": 3.0,
       "source": " QUANTEC",
@@ -304,6 +316,24 @@
       "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
       "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach consensus (41% agreement). Without recovery, the optimal value proposed was 70 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025).",
       "evidence": "No consensus (expert panel proposal)",
+      "reviewed": "2026-12-28"
+    },
+    "Stomach": {
+      "eqd2": 80.0,
+      "metric": "D0.1cc",
+      "ab": 3.0,
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025 (in-house expert consensus, University Hospital Zurich)",
+      "note": "Guide value from the experts of a single center, still being evaluated in a prospective cohort, so not an established tolerance. 80 Gy is the highest value they accept; their planning objective is 60 Gy. For D1cc they use 54 Gy (objective) and 70 Gy (highest accepted). No recovery is assumed.",
+      "evidence": "No consensus (experts of a single center)",
+      "reviewed": "2026-12-28"
+    },
+    "Duodenum": {
+      "eqd2": 80.0,
+      "metric": "D0.1cc",
+      "ab": 3.0,
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025 (in-house expert consensus, University Hospital Zurich)",
+      "note": "Guide value from the experts of a single center, still being evaluated in a prospective cohort, so not an established tolerance. 80 Gy is the highest value they accept; their planning objective is 60 Gy. For D1cc they use 54 Gy (objective) and 70 Gy (highest accepted). No recovery is assumed.",
+      "evidence": "No consensus (experts of a single center)",
       "reviewed": "2026-12-28"
     },
     "Bladder": {
