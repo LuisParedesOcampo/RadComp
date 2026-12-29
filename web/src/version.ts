@@ -8,19 +8,19 @@ import { organs, reirradiationTypes } from "./clinical";
 const CHECK_EVERY = 5 * 60_000;
 const KEY = "radcomp-form";
 
-/** The main file of a page: its name changes with the code and the clinical data. */
-export const pageVersion = (html: string) => html.match(/\/assets\/index-[\w-]+\.js/)?.[0] ?? null;
+/** Set by vite.config.ts, which also publishes it as version.txt. */
+declare const __BUILD_TIME__: number;
 
-/** Calls `found` once, when the published page is no longer this one. Returns how to stop. */
+/** Only a later version counts: for some minutes after publishing, the previous one can still be served. */
+export const isNewer = (published: string, current: number) => /^\d+$/.test(published.trim()) && Number(published) > current;
+
+/** Calls `found` once, when a later version has been published. Returns how to stop. */
 export function watchVersion(found: () => void): () => void {
-  const current = pageVersion([...document.scripts].map((s) => s.src).join(" "));
-  if (!current) return () => {};  // development server
   const check = async () => {
     if (document.hidden) return;
     try {
-      const response = await fetch("/", { cache: "no-store" });
-      const published = response.ok ? pageVersion(await response.text()) : null;
-      if (!published || published === current) return;
+      const response = await fetch("/version.txt", { cache: "no-store" });
+      if (!response.ok || !isNewer(await response.text(), __BUILD_TIME__)) return;
       stop();
       found();
     } catch { /* offline: tried again later */ }
