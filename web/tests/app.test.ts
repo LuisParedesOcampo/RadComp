@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, compareSchedules, intervalConflict, intervalNotice, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
+import { analyze, compareSchedules, hasRecovery, intervalConflict, intervalNotice, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
 import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
@@ -70,7 +70,7 @@ describe("against the Streamlit app", () => {
         result.shortIntervals.map((s) => `${s.name} (${s.months} months)`).join(", ") + ". Most");
     }
     const evaluated = result.notEvaluated !== "category";
-    expect(evaluated ? intervalNotice(input.organ, input.longInterval) : null).toEqual(expected.intervalNotice);
+    expect(evaluated ? intervalNotice(input.organ, input.longInterval, hasRecovery(input.courses)) : null).toEqual(expected.intervalNotice);
     expect(evaluated ? intervalConflict(input.organ, input.longInterval, input.intervals) : null).toEqual(expected.intervalConflict);
     const published = result.months.flatMap((m) => {
       const values = m === null ? [] : publishedForInterval(input.organ, m);

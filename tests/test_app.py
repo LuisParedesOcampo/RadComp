@@ -305,10 +305,22 @@ def test_pelvic_limit_depends_on_the_answer():
     assert not at.exception
 
 
-def test_pelvic_recovery_caution_only_with_the_maximum():
+def test_pelvic_maximum_is_not_combined_with_recovery():
     at = _run()
     at.sidebar.selectbox[0].set_value("Rectum").run()
+    # La advertencia se ve antes de escribir el %
+    assert any("If you enter a recovery percentage" in c.value and "80 Gy" in c.value for c in at.main.caption)
+    next(r for r in at.radio if r.key.startswith("long_interval_")).set_value("Yes").run()
+
+    def limit():
+        return next(m.value for m in at.metric if m.label.startswith("Re-irradiation limit"))
+
+    assert "[100 Gy" in limit()
     at.number_input(key="recovery_1").set_value(25).run()
-    for answer, shown in (("Yes", True), ("No", False)):
-        next(r for r in at.radio if r.key.startswith("long_interval_")).set_value(answer).run()
-        assert any("without a recovery discount" in c.value for c in at.main.caption) == shown
+    assert "[80 Gy" in limit()
+    assert any("count it twice" in i.value for i in at.info)
+    assert not any("without a recovery discount" in c.value for c in at.main.caption)
+    at.number_input(key="recovery_1").set_value(0).run()
+    assert "[100 Gy" in limit()
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    assert not any("If you enter a recovery percentage" in c.value for c in at.main.caption)

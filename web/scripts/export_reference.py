@@ -135,7 +135,7 @@ def app_inputs():
     for organ, limit in cd.reirradiation_constraints.items():
         dose = 45.0 if limit["eqd2"] > 50 else 15.0  # must leave some budget (liver: 30 Gy mean)
         first = {"total_dose": dose, "fractions": 25, "use_lql": False, "recovery_percentage": 0}
-        limit = cd.applicable_constraint(limit, True)
+        limit = cd.applicable_constraint(limit, True, False)
         budget = rc.dose_budget([first], limit["eqd2"], limit["ab"], [5])
         planned = {"total_dose": budget["rows"][0]["max_limit"], "fractions": 5,
                    "use_lql": False, "recovery_percentage": None}

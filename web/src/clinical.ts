@@ -56,4 +56,4 @@ export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
 export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
 export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)` +
-  (c.min_interval_months ? ` from ${c.min_interval_months} months, ≤ ${c.without_recovery!.eqd2} Gy for shorter intervals` : "");
+  (c.min_interval_months ? ` from ${c.min_interval_months} months and with 0% recovery, ≤ ${c.without_recovery!.eqd2} Gy otherwise` : "");

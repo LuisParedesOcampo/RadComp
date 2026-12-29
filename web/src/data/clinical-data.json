@@ -471,7 +471,7 @@
     }
   },
   "recoveryNoConsensus": "No published consensus on recovery for this organ. In an international ESTRO-EORTC survey, centres were split between assuming no recovery and assuming partial recovery, with no agreed values (Willmann et al., Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option.",
-  "recoveryConstraintCaution": "Most published cumulative constraints, including most of those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. The 12-month maximums for rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. Entering recovery on top of them is less conservative.",
+  "recoveryConstraintCaution": "Most published cumulative constraints, including most of those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. Entering recovery on top of it is less conservative.",
   "recoveryGuide": {
     "Spinal Cord": {
       "value": "25% from 6 months, 50% from 12 months",
@@ -590,7 +590,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 25% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "If you enter a recovery percentage, RadComp will use the 70 Gy limit, without recovery. The 90 Gy limit already allows for some recovery, so using both would count it twice.",
       "reviewed": "2026-12-28"
     },
     "Sigmoid": {
@@ -598,7 +598,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 100 Gy limit already allows for some recovery, so using both would count it twice.",
       "reviewed": "2026-12-28"
     },
     "Colon": {
@@ -606,7 +606,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 100 Gy limit already allows for some recovery, so using both would count it twice.",
       "reviewed": "2026-12-28"
     },
     "Esophagus": {
@@ -622,7 +622,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 100 Gy limit already allows for some recovery, so using both would count it twice.",
       "reviewed": "2026-12-28"
     },
     "Bladder": {
@@ -630,7 +630,7 @@
       "evidence": "Review: no long-term recovery",
       "source": "Nieder et al., Semin Radiat Oncol 2000",
       "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
-      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "If you enter a recovery percentage, RadComp will use the 80 Gy limit, without recovery. The 110 Gy limit already allows for some recovery, so using both would count it twice.",
       "reviewed": "2026-12-28"
     },
     "Sacral Plexus": {

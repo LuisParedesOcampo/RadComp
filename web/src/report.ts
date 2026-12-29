@@ -2,7 +2,7 @@
  * Contents of the re-irradiation report (ESTRO-EORTC / ReCOG). Port of pdf_report.py:
  * tests/app.test.ts checks that every text is the same as in the Streamlit PDF.
  */
-import { intervalConflict, intervalNotice, lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
+import { hasRecovery, intervalConflict, intervalNotice, lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
 import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
 import { fixed } from "./format";
 
@@ -161,7 +161,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
     ],
   });
   const interval = analysis.notEvaluated === "category" ? "" : [
-    intervalNotice(input.organ, input.longInterval),
+    intervalNotice(input.organ, input.longInterval, hasRecovery(input.courses)),
     intervalConflict(input.organ, input.longInterval, input.intervals),
   ].filter(Boolean).join(" ");
   if (interval) blocks.push({ kind: "paragraph", text: interval, style: "bold" });

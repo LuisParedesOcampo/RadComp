@@ -67,6 +67,7 @@ from clinical_data import (
     clinical_data,
     interval_conflict,
     interval_notice,
+    recovery_limit_note,
     recovery_references,
     reirradiation_constraints,
     reirradiation_types,
@@ -180,8 +181,8 @@ with st.sidebar:
                 f"Re-irradiation cumulative constraint: {metric_name} "
                 f"≤ {reirr_constraint['eqd2']} Gy EQD2 "
                 f"(α/β = {reirr_constraint['ab']} Gy)"
-                + (f" from {reirr_constraint['min_interval_months']} months, "
-                   f"≤ {reirr_constraint['without_recovery']['eqd2']} Gy for shorter intervals"
+                + (f" from {reirr_constraint['min_interval_months']} months and with 0% recovery, "
+                   f"≤ {reirr_constraint['without_recovery']['eqd2']} Gy otherwise"
                    if "min_interval_months" in reirr_constraint else "")
             )
         else:
@@ -511,11 +512,15 @@ if (mode == "Re-irradiation" and requires_cumulative and reirr_constraint is not
     st.session_state.setdefault(answer_key, None)
     long_interval = {"Yes": True, "No": False}.get(
         st.radio(f"⏱️ **{INTERVAL_QUESTION}**", ["Yes", "No"], horizontal=True, key=answer_key))
-    limit_notice = interval_notice(reirr_constraint, long_interval)
+    # Una sola vez y antes de los cursos: se lee antes de escribir cualquier %
+    st.caption(f"⚠️ {recovery_limit_note(reirr_constraint)}")
+    any_recovery = any(st.session_state.get(f"recovery_{i}") or 0 for i in range(1, n_courses))
+    limit_notice = interval_notice(reirr_constraint, long_interval, any_recovery)
     interval_warning = interval_conflict(reirr_constraint, long_interval,
                                          months_by_course[-1], n_courses)
     interval_pending = long_interval is None
-    reirr_constraint = applicable_constraint(reirr_constraint, long_interval) or reirr_constraint
+    reirr_constraint = (applicable_constraint(reirr_constraint, long_interval, any_recovery)
+                        or reirr_constraint)
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
                                                 enumerate(course_titles, start=1)):
@@ -690,9 +695,8 @@ if mode == "Re-irradiation":
             f"**Literature last reviewed:** {reirr_constraint['reviewed']}."
         )
         st.caption(reirr_constraint["note"])
-        # Los valores sin recuperación no la llevan incluida: ahí no se descuenta dos veces
-        if (any(rec_pct > 0 for rec_pct in recovery_percentages)
-                and not (limit_notice and not long_interval)):
+        # Con limit_notice ya se ha elegido el límite que no cuenta la recuperación dos veces
+        if any(rec_pct > 0 for rec_pct in recovery_percentages) and not limit_notice:
             st.caption(f"⚠️ {RECOVERY_CONSTRAINT_CAUTION}")
         st.caption(
             f"Enter, for each course, the dose to the organ at risk for this metric "

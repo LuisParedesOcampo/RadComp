@@ -230,13 +230,13 @@ export function App() {
   const last = `RT${count}`;
   const organ = organs[form.organ];
   // The limit in use. For some organs it depends on a question, asked again when the organ or the courses change
-  const constraint = applicableConstraint(constraints[form.organ], form.longInterval) ?? constraints[form.organ];
+  const anyRecovery = form.recovery.some((text) => (readRecovery(text).value ?? 0) > 0);
+  const constraint = applicableConstraint(constraints[form.organ], form.longInterval, anyRecovery) ?? constraints[form.organ];
   const meanDose = isMeanDose(constraint);
   const askInterval = constraint?.min_interval_months !== undefined && reirradiationTypes[form.type].cumulative;
-  const limitNotice = askInterval ? intervalNotice(form.organ, form.longInterval) : null;
+  const limitNotice = askInterval ? intervalNotice(form.organ, form.longInterval, anyRecovery) : null;
   const conflict = askInterval
     ? intervalConflict(form.organ, form.longInterval, form.intervals.map((text) => readMonths(text).value)) : null;
-  const usesMaximum = constraint === constraints[form.organ];
   const ab = readAb(form.ab);
   const type = reirradiationTypes[form.type];
   const references = recoveryReferences[form.organ];
@@ -244,7 +244,6 @@ export function App() {
   const planned = analysis?.courses.at(-1);
   const budget = analysis?.comparison?.budget;
   const currentRow = budget?.rows.find((r) => r.fractions === planned!.fractions);
-  const anyRecovery = analysis?.courses.some((c) => (c.recovery ?? 0) > 0);
 
   const chooseOrgan = (name: string) =>
     update({ organ: name, ab: String(organs[name].ab), metric: defaultMetric(name), longInterval: null });
@@ -394,6 +393,8 @@ export function App() {
                   {answer ? "Yes" : "No"}
                 </label>
               ))}
+              {/* Once, before the courses, so that it is read before any percentage is entered */}
+              <p class="notice warn">{guide!.limit_warning}</p>
             </fieldset>
           )}
           <div class="cards">
@@ -424,7 +425,7 @@ export function App() {
                       onChange={(v) => update({ recovery: replaceAt(form.recovery, i, v) })}>
                       {guide && (
                         <p class="hint">
-                          {guide.limit_warning && usesMaximum && <><b>{guide.limit_warning}</b><br /></>}
+                          {guide.limit_warning && !constraint?.min_interval_months && <><b>{guide.limit_warning}</b><br /></>}
                           Guide only, very little consensus: {recoveryText(guide)}.
                         </p>
                       )}
@@ -461,7 +462,7 @@ export function App() {
               re-irradiation guidelines assume little or no recovery for such short intervals.
             </p>
           )}
-          {anyRecovery && analysis!.comparison && usesMaximum && <p class="notice warn">{guide?.limit_warning ?? RECOVERY_CONSTRAINT_CAUTION}</p>}
+          {anyRecovery && analysis?.comparison && !limitNotice && <p class="notice warn">{guide?.limit_warning ?? RECOVERY_CONSTRAINT_CAUTION}</p>}
           <details>
             <summary>How recovery is applied, and published values</summary>
             <p>

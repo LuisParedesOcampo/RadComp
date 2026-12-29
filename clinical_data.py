@@ -439,17 +439,33 @@ INTERVAL_PENDING = (
 )
 
 
-def applicable_constraint(constraint, long_interval):
+def applicable_constraint(constraint, long_interval, any_recovery):
     """The constraint to compare with. `long_interval` is the answer to INTERVAL_QUESTION
-    (True, False or None). Returns None if the limit needs an answer that is missing."""
-    if not constraint or "min_interval_months" not in constraint or long_interval:
+    (True, False or None); `any_recovery`, whether a previous course has recovery above 0%.
+
+    The maximum already allows for recovery, so it is used only from 12 months and with 0%
+    in every course; otherwise recovery would be counted twice. Returns None if the limit
+    needs an answer that is missing."""
+    if not constraint or "min_interval_months" not in constraint:
         return constraint
     if long_interval is None:
         return None
+    if long_interval and not any_recovery:
+        return constraint
     return {**constraint, **constraint["without_recovery"]}
 
 
-def interval_notice(constraint, long_interval):
+def recovery_limit_note(constraint):
+    """Warning to show before a recovery percentage is entered, or None."""
+    if not constraint or "min_interval_months" not in constraint:
+        return None
+    lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
+    return (f"If you enter a recovery percentage, RadComp will use the {lower} limit, without recovery. "
+            f"The {constraint['eqd2']:g} Gy limit already allows for some recovery, so using "
+            f"both would count it twice.")
+
+
+def interval_notice(constraint, long_interval, any_recovery):
     """Which limit is in use and why, or None if there is nothing to say.
 
     `constraint`: entry of reirradiation_constraints, not the applicable one."""
@@ -458,13 +474,17 @@ def interval_notice(constraint, long_interval):
     minimum = constraint["min_interval_months"]
     lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
     maximum = f"{constraint['eqd2']:g} Gy"
-    if long_interval:
-        return (f"Limit in use: {maximum}, because {minimum} months or more have passed since "
-                f"the last treatment that irradiated this organ. With less time it would be "
-                f"{lower}, without recovery.")
-    return (f"Limit in use: {lower}, without recovery, because less than {minimum} months have "
-            f"passed since the last treatment that irradiated this organ. The {maximum} limit "
-            f"applies only from {minimum} months.")
+    if not long_interval:
+        return (f"Limit in use: {lower}, without recovery, because less than {minimum} months "
+                f"have passed since the last treatment that irradiated this organ. The "
+                f"{maximum} limit applies only from {minimum} months.")
+    if any_recovery:
+        return (f"Limit in use: {lower}, without recovery, because you entered a recovery "
+                f"percentage. The {maximum} limit already allows for some recovery, so using "
+                f"both would count it twice. It applies only with 0% in every previous course.")
+    return (f"Limit in use: {maximum}, because {minimum} months or more have passed since the "
+            f"last treatment that irradiated this organ and no recovery was entered. This limit "
+            f"already allows for some recovery.")
 
 
 def interval_conflict(constraint, long_interval, last_months, n_courses):
@@ -557,9 +577,8 @@ RECOVERY_NO_CONSENSUS = (
 RECOVERY_CONSTRAINT_CAUTION = (
     "Most published cumulative constraints, including most of those used in RadComp, "
     "were derived by adding the doses of the courses without a recovery discount, so "
-    "part of the recovery is already built into the constraint. The 12-month maximums "
-    "for rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. "
-    "Entering recovery on top of them is less conservative."
+    "part of the recovery is already built into the constraint. Entering "
+    "recovery on top of it is less conservative."
 )
 
 recovery_references = {
@@ -607,12 +626,6 @@ RECOVERY_GUIDE_NOTICE = (
     "conservative option. "
     "The months count from the end of the previous course to the planned course. For "
     "intervals shorter than those shown, assume no recovery."
-)
-# Slevin et al. 2021 promedian límites publicados con y sin recuperación (tabla 4),
-# así que el máximo no corresponde a ningún porcentaje concreto.
-_SLEVIN_LIMIT_WARNING = (
-    "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single "
-    "percentage, it averages published limits with and without recovery)."
 )
 # Smith et al. 2020 no dicen si el límite ya incluye la recuperación que asumieron.
 _SMITH_LIMIT_WARNING = (
@@ -722,7 +735,8 @@ recovery_guide = {
 }
 
 _LIMIT_WARNINGS = {
-    **dict.fromkeys(["Rectum", "Sigmoid", "Colon", "Small Bowel", "Bladder"], _SLEVIN_LIMIT_WARNING),
+    # Slevin et al. 2021 promedian límites publicados con y sin recuperación (tabla 4)
+    **{organ: recovery_limit_note(reirradiation_constraints[organ]) for organ in _WITHOUT_RECOVERY},
     "Sacral Plexus": _SMITH_LIMIT_WARNING,
 }
 

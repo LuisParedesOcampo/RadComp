@@ -116,7 +116,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Bladder | 110 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
-(‡) Only from 12 months. For these organs RadComp asks one question: *Have 12 months or more passed since the last treatment that irradiated this organ?* With **Yes** it uses the value of the table; with **No**, the value that Slevin et al. proposed without recovery, which has no consensus: 80 Gy (rectum, sigmoid, colon and bladder) or 70 Gy (small bowel). There is no default answer, and until it is answered the cumulative dose is not compared. It is asked again when the organ or the number of courses changes. Both apps and the PDF report state which limit is in use and why, and warn if the months of the report contradict the answer.
+(‡) Only from 12 months. For these organs RadComp asks one question: *Have 12 months or more passed since the last treatment that irradiated this organ?* With **Yes** and 0% recovery in every previous course it uses the value of the table. With **No**, or if any recovery percentage is entered, it uses the value that Slevin et al. proposed without recovery, which has no consensus: 80 Gy (rectum, sigmoid, colon and bladder) or 70 Gy (small bowel). The value of the table already allows for some recovery, so combining it with a percentage would count recovery twice; both apps say so above the courses. There is no default answer, and until it is answered the cumulative dose is not compared. It is asked again when the organ or the number of courses changes. Both apps and the PDF report state which limit is in use and why, and warn if the months of the report contradict the answer.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
 
@@ -152,7 +152,7 @@ The app and the PDF report also show, for each constraint, its level of evidence
 | Carotid Artery | No published value | No published value found |  |
 | Mandible | No published value | No published value found |  |
 
-(†) Keep 0% with the RadComp constraint from 12 months. For rectum, sigmoid, colon, small bowel and bladder, the constraint (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
+(†) For rectum, sigmoid, colon, small bowel and bladder, the constraint from 12 months (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. If a percentage is entered, RadComp uses the value without recovery instead. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
