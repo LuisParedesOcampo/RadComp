@@ -57,6 +57,9 @@ def clinical():
         "recoveryReferences": cd.recovery_references,
         "recoveryNoConsensus": cd.RECOVERY_NO_CONSENSUS,
         "recoveryConstraintCaution": cd.RECOVERY_CONSTRAINT_CAUTION,
+        "recoveryGuide": cd.recovery_guide,
+        "recoveryGuideNotice": cd.RECOVERY_GUIDE_NOTICE,
+        "recoveryInLimitNotice": cd.RECOVERY_IN_LIMIT_NOTICE,
         "meanDoseNotice": cd.MEAN_DOSE_NOTICE,
     }
 

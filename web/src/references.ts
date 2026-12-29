@@ -1,8 +1,8 @@
-import { constraints } from "./clinical";
+import { constraints, recoveryGuide } from "./clinical";
 
 export interface Paper { title: string; url: string }
 
-/** Papers behind the cumulative limits, by the start of the `source` text in clinical_data.py. */
+/** Papers behind the cumulative limits and the recovery guide, by the start of the `source` text in clinical_data.py. */
 const PAPERS: Record<string, Paper> = {
   "Nieder et al., IJROBP 2006": {
     title: "Update of human spinal cord reirradiation tolerance based on additional data from 38 patients",
@@ -32,11 +32,37 @@ const PAPERS: Record<string, Paper> = {
     title: "Reirradiation Tolerance of the Human Brain",
     url: "https://doi.org/10.1016/j.ijrobp.2007.08.015",
   },
+  "Doi et al., Strahlenther Onkol 2021": {
+    title: "New clinical data on human spinal cord re-irradiation tolerance",
+    url: "https://doi.org/10.1007/s00066-021-01772-7",
+  },
+  "Price et al., Adv Radiat Oncol 2021": {
+    title: "Practical Clinical Implementation of the Special Physics Consultation Process in the Re-irradiation Environment",
+    url: "https://doi.org/10.1016/j.adro.2020.09.027",
+  },
+  "Nieder et al., Semin Radiat Oncol 2000": {
+    title: "Tissue tolerance to reirradiation",
+    url: "https://doi.org/10.1053/srao.2000.6593",
+  },
+  "Andratschke et al., Clin Transl Radiat Oncol 2024": {
+    title: "Reirradiation − still navigating uncharted waters?",
+    url: "https://www.sciencedirect.com/science/article/pii/S2405630824001484",
+  },
+  "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025": {
+    title: "Pelvic stereotactic ablative body radiotherapy (SABR) reirradiation: UK SABR consortium guidance for use in routine clinical care",
+    url: "https://doi.org/10.1016/j.tipsro.2025.100326",
+  },
+  "Murrell et al., BMC Cancer 2026": {
+    title: "Re-evaluating previous dose and allowing increasing recovery (REPAIR): study protocol for a thoracic reirradiation phase I dose escalation trial",
+    url: "https://doi.org/10.1186/s12885-026-15942-2",
+  },
 };
 
-/** The paper of an organ's limit. `name` is how the source text cites it and `detail` is the rest of that text. */
-export function limitPaper(organ: string): (Paper & { name: string; detail: string }) | null {
-  const source = constraints[organ]?.source;
+/** The paper of a source text. `name` is how the text cites it and `detail` is the rest of that text. */
+function findPaper(source: string | null | undefined): (Paper & { name: string; detail: string }) | null {
   const name = source && Object.keys(PAPERS).find((key) => source.startsWith(key));
   return name ? { ...PAPERS[name], name, detail: source.slice(name.length) } : null;
 }
+
+export const limitPaper = (organ: string) => findPaper(constraints[organ]?.source);
+export const recoveryPaper = (organ: string) => findPaper(recoveryGuide[organ]?.source);

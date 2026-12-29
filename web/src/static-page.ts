@@ -4,9 +4,11 @@
  * index.html, with the limits taken from the same data as the calculator.
  */
 import { MAX_COURSES } from "./case-io";
-import { constraints, limitText, organs, reirradiationTypes } from "./clinical";
+import {
+  constraints, limitText, organs, RECOVERY_GUIDE_NOTICE, RECOVERY_IN_LIMIT_NOTICE, recoveryGuide, reirradiationTypes,
+} from "./clinical";
 import { RADRESUME_URL, REPOSITORY_URL, SITE_URL } from "./config";
-import { limitPaper } from "./references";
+import { limitPaper, recoveryPaper } from "./references";
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -19,6 +21,14 @@ const limitRows = Object.entries(constraints).map(([organ, c]) => {
   return `<tr><th scope="row">${escape(organ)}</th><td>${escape(limitText(c!))}</td>` +
     `<td>${escape(c!.evidence)}</td><td class="date">${c!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : escape(c!.source)}</td></tr>`;
+}).join("\n");
+
+const recoveryRows = Object.entries(recoveryGuide).map(([organ, guide]) => {
+  const paper = recoveryPaper(organ);
+  const comment = [guide!.limit_includes_recovery ? RECOVERY_IN_LIMIT_NOTICE : "", guide!.note].filter(Boolean).join(" ");
+  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(guide!.value ?? "No published value")}</td>` +
+    `<td>${escape(guide!.evidence)}</td><td>${escape(comment)}</td><td class="date">${guide!.reviewed}</td>` +
+    `<td>${paper ? link(paper.url, paper.name) : ""}</td></tr>`;
 }).join("\n");
 
 const withoutLimit = Object.keys(organs).filter((name) => !constraints[name] && !/Tumor|General|NSCLC/.test(name));
@@ -51,6 +61,13 @@ const questions: [question: string, answer: string][] = [
 ${limitRows}
     </tbody></table></div>
     <p>No re-irradiation-specific cumulative limit is available in RadComp for: ${escape(withoutLimit.join(", "))}.</p>`],
+  ["What percentage of recovery can be assumed for each organ?", `
+    <p>${escape(RECOVERY_GUIDE_NOTICE)}</p>
+    <div class="scroll"><table class="limits recovery">
+    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
+    <tbody>
+${recoveryRows}
+    </tbody></table></div>`],
   ["Which re-irradiation classification does it follow?", `
     <p>The ESTRO-EORTC consensus (Andratschke et al., Lancet Oncol 2022;23:e469-e478), with four categories:</p>
     <ul>

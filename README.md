@@ -69,7 +69,7 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
 0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last** removes it. The last course is always the planned one.
 1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc, or Dmean for the liver), not the prescription dose.
-2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered in the report, as reference only; they are never filled in automatically. For other organs no value is suggested, because there is no consensus (Willmann et al., Radiother Oncol 2023). RadComp also warns that most cumulative constraints were derived without a recovery discount, so adding recovery on top is less conservative.
+2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered in the report, as reference only; they are never filled in automatically. For the other organs there is no consensus (Willmann et al., Radiother Oncol 2023); the web app shows a [guide table](#recovery-guide-web-app) with the values found in the literature. RadComp also warns that most cumulative constraints were derived without a recovery discount, so adding recovery on top is less conservative.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
 
 | Category | Meaning | Cumulative assessment |
@@ -117,6 +117,40 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
+
+### Recovery guide (web app)
+
+Consensus on recovery is even scarcer than on dose constraints. The web app shows this table to help the user choose a percentage. It is **never filled in automatically and does not enter the calculation**; 0% remains the default and the most conservative option. The values live in `recovery_guide` in `clinical_data.py`, and `RECOVERY_REVIEWED` holds the date of the last literature review.
+
+| Organ at risk | Guide value (interval to the planned course) | Evidence | Source |
+| :--- | :--- | :--- | :--- |
+| Spinal Cord | 25% from 6 months, 50% from 12 months | No consensus (clinical rule of thumb) | Doi et al., Strahlenther Onkol 2021 |
+| Brainstem | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 |
+| Brain (Healthy Tissue) | No published value | No published value found |  |
+| Optic Nerve / Chiasm | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 |
+| Temporal Lobe | No published value | No published value found |  |
+| Heart | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 |
+| Lung (Healthy Tissue) | No published value | No published value found |  |
+| Bronchial Tree / Trachea | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 |
+| Aorta | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 |
+| Chest Wall / Skin | No published value | No published value found |  |
+| Liver | No published value | No published value found |  |
+| Kidney | 0% | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 |
+| Stomach | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 |
+| Duodenum | 0% | Review: no indication of recovery | Andratschke et al., Clin Transl Radiat Oncol 2024 |
+| Small Bowel | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
+| Sigmoid | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
+| Colon | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
+| Esophagus | 10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years | No consensus (starting level of a phase I trial) | Murrell et al., BMC Cancer 2026 |
+| Rectum | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
+| Bladder | 0% (†) | Review: no long-term recovery | Nieder et al., Semin Radiat Oncol 2000 |
+| Sacral Plexus | 30% from 6 to 18 months, 50% after 18 months (†) | No consensus (UK SABR Consortium guidance) | Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025 |
+| Parotid Glands | No published value | No published value found |  |
+| Brachial Plexus | 25% from 6 months, 50% from 12 months | No consensus (extrapolated from the spinal cord) | Price et al., Adv Radiat Oncol 2021 |
+| Carotid Artery | No published value | No published value found |  |
+| Mandible | No published value | No published value found |  |
+
+(†) The cumulative constraint of this organ already allows for recovery, so entering more recovery counts it twice.
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
@@ -252,6 +286,12 @@ npm run dev
 - Slevin F, et al. An international Delphi consensus for pelvic stereotactic ablative radiotherapy re-irradiation. *Radiother Oncol* 2021. doi:10.1016/j.radonc.2021.09.010
 - Smith T, et al. Stereotactic body radiation therapy reirradiation for locally recurrent rectal cancer: outcomes and toxicity. *Adv Radiat Oncol* 2020;5(6):1311–1319.
 - Day M, et al. A standardised workflow to manage the complexity of reirradiation and radiotherapy retreatments in clinical practice. *Tech Innov Patient Support Radiat Oncol* 2025;35:100336. doi:10.1016/j.tipsro.2025.100336
+- Price RA Jr, et al. Practical clinical implementation of the special physics consultation process in the re-irradiation environment. *Adv Radiat Oncol* 2021;6(1):100594. doi:10.1016/j.adro.2020.09.027
+- Nieder C, et al. Tissue tolerance to reirradiation. *Semin Radiat Oncol* 2000;10(3):200–209. doi:10.1053/srao.2000.6593
+- Andratschke N, et al. Reirradiation − still navigating uncharted waters? *Clin Transl Radiat Oncol* 2024;49:100871.
+- Moreno-Olmedo E, et al. Pelvic SABR reirradiation: UK SABR consortium guidance for use in routine clinical care. *Tech Innov Patient Support Radiat Oncol* 2025;35:100326. doi:10.1016/j.tipsro.2025.100326
+- Murrell DH, et al. Re-evaluating previous dose and allowing increasing recovery (REPAIR). *BMC Cancer* 2026;26:724. doi:10.1186/s12885-026-15942-2
+- Poh SS, et al. Retreatment in locally recurrent nasopharyngeal carcinoma: current status and perspectives. *Cancer Commun* 2021. doi:10.1002/cac2.12159
 - Slevin F, et al. Dose accumulation for pelvic stereotactic ablative radiotherapy reirradiation. *Clin Oncol* 2025;43:103861.
 
 ## ⚠️ Disclaimer

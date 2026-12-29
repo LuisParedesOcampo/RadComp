@@ -515,3 +515,127 @@ recovery_references = {
                 "of BED without recovery for intervals of at least 6 months.",
     },
 }
+
+# ---------------------------------------------------------------------------
+# Tabla guía de % de recuperación (petición de Luis, dic 2026; solo en la web)
+# ---------------------------------------------------------------------------
+# Orienta sobre qué valor introducir. Nunca rellena el campo ni entra en el cálculo.
+# "value" es None cuando no se ha encontrado ningún valor publicado.
+RECOVERY_REVIEWED = "2026-12-28"
+
+RECOVERY_GUIDE_NOTICE = (
+    "Guide only. There is even less consensus on recovery than on dose limits, and "
+    "most of these values are assumptions used in practice, not measurements. RadComp "
+    "never fills them in: the user decides, and 0% is the most conservative option. "
+    "The months count from the end of the previous course to the planned course. For "
+    "intervals shorter than those shown, assume no recovery."
+)
+RECOVERY_IN_LIMIT_NOTICE = (
+    "The RadComp limit for this organ already allows for recovery. Entering more "
+    "recovery counts it twice."
+)
+
+PRICE_2021 = "Price et al., Adv Radiat Oncol 2021"
+NIEDER_2000 = "Nieder et al., Semin Radiat Oncol 2000"
+ANDRATSCHKE_2024 = "Andratschke et al., Clin Transl Radiat Oncol 2024"
+UK_SABR_2025 = "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025"
+REPAIR_2026 = "Murrell et al., BMC Cancer 2026"
+
+_NERVE_VALUE = "25% from 6 months, 50% from 12 months"
+_NERVE_EVIDENCE = "No consensus (extrapolated from the spinal cord)"
+_PELVIS = {
+    "value": "30% from 6 to 18 months, 50% after 18 months",
+    "evidence": "No consensus (UK SABR Consortium guidance)",
+    "source": UK_SABR_2025,
+}
+_BOWEL_NOTE = (
+    "Pragmatic values for pelvic organs in general, based on spinal cord modelling. "
+    "Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract."
+)
+_THORAX = {
+    "value": "10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years",
+    "evidence": "No consensus (starting level of a phase I trial)",
+    "source": REPAIR_2026,
+}
+_THORAX_NOTE = (
+    "About 10% per year, common practice in many Canadian centres. The REPAIR trial is "
+    "still testing it, together with its own cumulative limit ({limit}). "
+)
+_NONE = {"value": None, "evidence": "No published value found", "source": None}
+_NO_RECOVERY = {"value": "0%", "evidence": "Review: no long-term recovery", "source": NIEDER_2000}
+
+recovery_guide = {
+    "Spinal Cord": {
+        "value": _NERVE_VALUE, "evidence": "No consensus (clinical rule of thumb)",
+        "source": "Doi et al., Strahlenther Onkol 2021",
+        "note": "Rule proposed by Nieder et al. 2018. The REPAIR trial allows at most 20%.",
+    },
+    "Brainstem": {
+        "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
+        "note": "The DAHANCA 2025 guideline accepts 25% after 6 months, and Poh et al. 2021 "
+                "assume 50% from 12 months, with a cumulative limit below 79 Gy, lower than "
+                "the one in RadComp.",
+    },
+    "Brain (Healthy Tissue)": {
+        **_NONE, "note": "Mayer & Sminia 2008 found no correlation between the interval and "
+                         "radionecrosis.",
+    },
+    "Optic Nerve / Chiasm": {
+        "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
+        "note": "Poh et al. 2021 also assume 50% from 12 months, but other authors assume no "
+                "recovery in the optic structures (Dionisi et al. 2019).",
+    },
+    "Temporal Lobe": {**_NONE, "note": ""},
+    "Heart": {**_NO_RECOVERY, "note": "Tolerance may even decrease with time."},
+    "Lung (Healthy Tissue)": {
+        **_NONE, "note": "Partial recovery is described (Nieder et al. 2000), without an "
+                         "agreed percentage.",
+    },
+    "Bronchial Tree / Trachea": {
+        **_THORAX, "note": _THORAX_NOTE.format(limit="80 Gy") + "The RadComp limit is higher.",
+    },
+    "Aorta": {**_THORAX, "note": _THORAX_NOTE.format(limit="144 Gy for the great vessels").strip()},
+    "Chest Wall / Skin": {
+        **_NONE, "note": "Partial recovery of the skin is described (Nieder et al. 2000), "
+                         "without an agreed percentage.",
+    },
+    "Liver": {**_NONE, "note": ""},
+    "Kidney": {**_NO_RECOVERY, "note": "Tolerance may even decrease with time."},
+    "Stomach": {
+        "value": "0%", "evidence": "Review: no indication of recovery",
+        "source": ANDRATSCHKE_2024, "note": "Stated for the gastrointestinal tract in general.",
+    },
+    "Duodenum": {
+        "value": "0%", "evidence": "Review: no indication of recovery",
+        "source": ANDRATSCHKE_2024, "note": "Stated for the gastrointestinal tract in general.",
+    },
+    "Small Bowel": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Sigmoid": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Colon": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Esophagus": {
+        **_THORAX, "note": _THORAX_NOTE.format(limit="70 Gy") + "The RadComp limit is higher.",
+    },
+    "Rectum": {**_PELVIS, "note": _BOWEL_NOTE},
+    "Bladder": {
+        **_NO_RECOVERY,
+        "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
+    },
+    "Sacral Plexus": {
+        **_PELVIS,
+        "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling.",
+    },
+    "Parotid Glands": {**_NONE, "note": ""},
+    "Brachial Plexus": {
+        "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
+        "note": "The REPAIR trial starts lower: 10% at 6 months and 15% at 12 months.",
+    },
+    "Carotid Artery": {**_NONE, "note": ""},
+    "Mandible": {**_NONE, "note": ""},
+}
+
+# Límites que ya cuentan con recuperación (Slevin et al. 2021; Smith et al. 2020)
+_LIMIT_INCLUDES_RECOVERY = {"Rectum", "Sigmoid", "Colon", "Small Bowel", "Bladder", "Sacral Plexus"}
+
+for _organ, _guide in recovery_guide.items():
+    _guide["limit_includes_recovery"] = _organ in _LIMIT_INCLUDES_RECOVERY
+    _guide["reviewed"] = RECOVERY_REVIEWED

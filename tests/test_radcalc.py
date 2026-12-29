@@ -272,3 +272,21 @@ def test_recovery_references_valid():
             assert ref["source"] and ref["points"]
             for months, pct in ref["points"]:
                 assert months > 0 and 0 <= pct <= 100
+
+
+def test_recovery_guide_covers_every_organ_at_risk():
+    from clinical_data import clinical_data, recovery_guide
+    not_organs = {"OARs (General)", "Tumor (General)", "Prostate (Tumor)", "Breast (Tumor)",
+                  "Lung (NSCLC)"}
+    assert set(recovery_guide) == set(clinical_data) - not_organs
+    for guide in recovery_guide.values():
+        assert (guide["value"] is None) == (guide["source"] is None)
+        assert guide["evidence"] and guide["reviewed"]
+
+
+def test_recovery_guide_flags_limits_that_include_recovery():
+    from clinical_data import recovery_guide, reirradiation_constraints
+    for organ, constraint in reirradiation_constraints.items():
+        note = constraint["note"].lower()
+        includes = "allowing for recovery" in note or "assumed recovery" in note
+        assert recovery_guide[organ]["limit_includes_recovery"] == includes, organ

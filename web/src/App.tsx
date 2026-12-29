@@ -3,14 +3,15 @@ import { analyze, lqlAlphaBeta, lqlOffered, publishedForInterval, suggestedLimit
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
-  constraints, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION, RECOVERY_NO_CONSENSUS, recoveryReferences,
-  reirradiationTypes,
+  constraints, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION,
+  RECOVERY_GUIDE_NOTICE, RECOVERY_IN_LIMIT_NOTICE, RECOVERY_NO_CONSENSUS, recoveryGuide, recoveryReferences,
+  reirradiationTypes, type RecoveryGuide,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, thresholdReason } from "./components";
 import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
 import { fixed, parseNumber } from "./format";
-import { limitPaper } from "./references";
+import { limitPaper, recoveryPaper } from "./references";
 import { buildReport } from "./report";
 
 const firstOrgan = Object.keys(organs)[0];
@@ -147,6 +148,37 @@ function LimitTable() {
   );
 }
 
+const recoveryText = (guide: RecoveryGuide) => guide.value ?? "No published value";
+
+function RecoveryTable({ selected }: { selected: string }) {
+  return (
+    <details>
+      <summary>Guide to recovery values for all organs</summary>
+      <p>{RECOVERY_GUIDE_NOTICE}</p>
+      <div class="scroll">
+        <table class="limits recovery">
+          <thead><tr><th scope="col">Organ</th><th scope="col">Guide value</th><th scope="col">Evidence</th><th scope="col">Comment</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
+          <tbody>
+            {Object.entries(recoveryGuide).map(([name, guide]) => {
+              const paper = recoveryPaper(name);
+              return (
+                <tr key={name} class={name === selected ? "selected" : ""}>
+                  <th scope="row">{name}</th>
+                  <td>{recoveryText(guide!)}</td>
+                  <td>{guide!.evidence}</td>
+                  <td>{guide!.limit_includes_recovery && <b>{RECOVERY_IN_LIMIT_NOTICE} </b>}{guide!.note}</td>
+                  <td class="date">{guide!.reviewed}</td>
+                  <td>{paper && <a href={paper.url} title={paper.title} target="_blank" rel="noopener">{paper.name}</a>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 function fileName(caseId: string, fallback: string): string {
   return caseId.replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || fallback;
 }
@@ -199,6 +231,7 @@ export function App() {
   const ab = readAb(form.ab);
   const type = reirradiationTypes[form.type];
   const references = recoveryReferences[form.organ];
+  const guide = recoveryGuide[form.organ];
   const planned = analysis?.courses.at(-1);
   const budget = analysis?.comparison?.budget;
   const currentRow = budget?.rows.find((r) => r.fractions === planned!.fractions);
@@ -366,11 +399,15 @@ export function App() {
                     <Field id={`recovery-${i + 1}`} label={`Recovery by the time of ${last}`} unit="%"
                       value={form.recovery[i]} error={readRecovery(form.recovery[i]).error}
                       onChange={(v) => update({ recovery: replaceAt(form.recovery, i, v) })}>
-                      {references && (
+                      {guide && (
                         <p class="hint">
-                          {months === null
-                            ? "Enter the intervals in the report section to see published values."
-                            : `Published for ${plural(months, "month")} (reference only): ` + publishedForInterval(form.organ, months)
+                          Guide, not applied: {recoveryText(guide)}.
+                          {guide.limit_includes_recovery && <b> {RECOVERY_IN_LIMIT_NOTICE}</b>}
+                        </p>
+                      )}
+                      {references && months !== null && (
+                        <p class="hint">
+                          {`Published for ${plural(months, "month")} (reference only): ` + publishedForInterval(form.organ, months)
                               .map((p) => `${p.label} ${p.percentage === null ? "no value" : `${p.percentage}%`}`).join("; ") + "."}
                         </p>
                       )}
@@ -401,7 +438,7 @@ export function App() {
               re-irradiation guidelines assume little or no recovery for such short intervals.
             </p>
           )}
-          {anyRecovery && analysis!.comparison && <p class="notice warn">{RECOVERY_CONSTRAINT_CAUTION}</p>}
+          {anyRecovery && analysis!.comparison && <p class="notice warn">{guide?.limit_includes_recovery ? RECOVERY_IN_LIMIT_NOTICE : RECOVERY_CONSTRAINT_CAUTION}</p>}
           <details>
             <summary>How recovery is applied, and published values</summary>
             <p>
@@ -421,6 +458,7 @@ export function App() {
               </>
             ) : <p>{RECOVERY_NO_CONSENSUS}</p>}
           </details>
+          <RecoveryTable selected={form.organ} />
         </section>
 
         <aside>
