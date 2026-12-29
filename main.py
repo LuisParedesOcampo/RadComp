@@ -207,9 +207,10 @@ with st.sidebar:
         elif limit_unit_ref == "%":
             # Métrica de volumen (p. ej. V20 ≤ 30%)
             st.caption(f"Suggested Limit: {limit_type_ref} ≤ {limit_ref:g}% of the organ volume "
-                       f"({limit_source_ref})")
+                       f"({limit_source_ref}). Last reviewed: {clinical_data[selection]['limit_reviewed']}.")
         else:
-            st.caption(f"Suggested Dose Limit: {limit_ref:g} Gy {limit_type_ref} ({limit_source_ref})")
+            st.caption(f"Suggested Dose Limit: {limit_ref:g} Gy {limit_type_ref} ({limit_source_ref}). "
+                       f"Last reviewed: {clinical_data[selection]['limit_reviewed']}.")
     ab = ab_user
 
     if mode == "Re-irradiation":

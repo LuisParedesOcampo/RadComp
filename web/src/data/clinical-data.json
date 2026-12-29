@@ -17,28 +17,32 @@
       "source": "Nieder et al., IJROBP 2006",
       "limit": 50.0,
       "limit_type": "Dmax",
-      "limit_source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)"
+      "limit_source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)",
+      "limit_reviewed": "2026-12-29"
     },
     "Brainstem": {
       "ab": 2.0,
       "source": "Lambrecht et al., Radiother Oncol 2018 (EPTN consensus)",
       "limit": 54.0,
       "limit_type": "Dmax",
-      "limit_source": "Mayo et al., IJROBP 2010 (QUANTEC)"
+      "limit_source": "Mayo et al., IJROBP 2010 (QUANTEC)",
+      "limit_reviewed": "2026-12-29"
     },
     "Brain (Healthy Tissue)": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 60.0,
       "limit_type": "Surrogate",
-      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)"
+      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
+      "limit_reviewed": "2026-12-29"
     },
     "Optic Nerve / Chiasm": {
       "ab": 2.0,
       "source": "Lambrecht et al., Radiother Oncol 2018 (EPTN consensus)",
       "limit": 52.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Temporal Lobe": {
       "ab": 3.0,
@@ -51,7 +55,8 @@
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 26,
       "limit_type": "Dmean",
-      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC), pericardium"
+      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC), pericardium",
+      "limit_reviewed": "2026-12-29"
     },
     "Lung (Healthy Tissue)": {
       "ab": 3.0,
@@ -59,119 +64,136 @@
       "limit": 30.0,
       "limit_type": "V20",
       "limit_unit": "%",
-      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)"
+      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
+      "limit_reviewed": "2026-12-29"
     },
     "Bronchial Tree / Trachea": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 69.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Aorta": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 76.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions, great vessels"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions, great vessels",
+      "limit_reviewed": "2026-12-29"
     },
     "Chest Wall / Skin": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 76.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions, skin"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions, skin",
+      "limit_reviewed": "2026-12-29"
     },
     "Liver": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 30.0,
       "limit_type": "Dmean",
-      "limit_source": "Pan et al., IJROBP 2010 (QUANTEC)"
+      "limit_source": "Pan et al., IJROBP 2010 (QUANTEC)",
+      "limit_reviewed": "2026-12-29"
     },
     "Kidney": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 18.0,
       "limit_type": "Dmean",
-      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)"
+      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
+      "limit_reviewed": "2026-12-29"
     },
     "Stomach": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 60.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Duodenum": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 60.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Small Bowel": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 54.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Sigmoid": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 70.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions, colon"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions, colon",
+      "limit_reviewed": "2026-12-29"
     },
     "Colon": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 70.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Esophagus": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 34.0,
       "limit_type": "Dmean",
-      "limit_source": "Werner-Wasik et al., IJROBP 2010 (QUANTEC), acute esophagitis"
+      "limit_source": "Werner-Wasik et al., IJROBP 2010 (QUANTEC), acute esophagitis",
+      "limit_reviewed": "2026-12-29"
     },
     "Rectum": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 79.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Bladder": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 79.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Sacral Plexus": {
       "ab": 2.0,
       "source": "Slevin et al. 2021 (neural tissue)",
       "limit": 60.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Parotid Glands": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 25.0,
       "limit_type": "Dmean",
-      "limit_source": "Deasy et al., IJROBP 2010 (QUANTEC), both glands"
+      "limit_source": "Deasy et al., IJROBP 2010 (QUANTEC), both glands",
+      "limit_reviewed": "2026-12-29"
     },
     "Brachial Plexus": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 66.0,
       "limit_type": "Dmax",
-      "limit_source": "Timmerman, IJROBP 2022, 30 fractions"
+      "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
+      "limit_reviewed": "2026-12-29"
     },
     "Carotid Artery": {
       "ab": 3.0,
@@ -216,7 +238,8 @@
         "ab": 2.0,
         "source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)",
         "evidence": "Review (QUANTEC)",
-        "note": "Customary limit at 2 Gy per fraction. The estimated risk of myelopathy is below 1% at 54 Gy."
+        "note": "Customary limit at 2 Gy per fraction. The estimated risk of myelopathy is below 1% at 54 Gy.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": true,
@@ -242,7 +265,8 @@
         "ab": 2.0,
         "source": "Lambrecht et al., Radiother Oncol 2018 (European Particle Therapy Network consensus)",
         "evidence": "Consensus (EPTN)",
-        "note": "D0.03cc of the interior of the brainstem; 60 Gy is accepted at its surface."
+        "note": "D0.03cc of the interior of the brainstem; 60 Gy is accepted at its surface.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -260,7 +284,8 @@
         "ab": 2.0,
         "source": "Lambrecht et al., Radiother Oncol 2018 (European Particle Therapy Network consensus)",
         "evidence": "Consensus (EPTN)",
-        "note": "D0.03cc of the chiasm and the optic nerves."
+        "note": "D0.03cc of the chiasm and the optic nerves.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -278,7 +303,8 @@
         "ab": 3.0,
         "source": "Lee et al., IJROBP 2019 (international guideline for nasopharyngeal carcinoma)",
         "evidence": "Guideline (expert panel)",
-        "note": "Desirable D0.03cc for early-stage tumors; 70 Gy for advanced stages and 72 Gy as the highest accepted. Doses given at about 2 Gy per fraction."
+        "note": "Desirable D0.03cc for early-stage tumors; 70 Gy for advanced stages and 72 Gy as the highest accepted. Doses given at about 2 Gy per fraction.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -296,7 +322,8 @@
         "ab": 3.0,
         "source": "Lee et al., IJROBP 2019 (international guideline for nasopharyngeal carcinoma)",
         "evidence": "Guideline (expert panel)",
-        "note": "Desirable D0.03cc; 70 Gy is the highest accepted. RTOG 0617 also used 66 Gy."
+        "note": "Desirable D0.03cc; 70 Gy is the highest accepted. RTOG 0617 also used 66 Gy.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -323,7 +350,8 @@
         "ab": 3.0,
         "source": "Lee et al., IJROBP 2019 (international guideline for nasopharyngeal carcinoma)",
         "evidence": "Guideline (expert panel)",
-        "note": "Given as D2%; comparing it with D0.03cc, as RadComp does, is slightly stricter. 75 Gy is the highest accepted."
+        "note": "Given as D2%; comparing it with D0.03cc, as RadComp does, is slightly stricter. 75 Gy is the highest accepted.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -341,7 +369,8 @@
         "ab": 3.0,
         "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": "Maximum point dose; the same table also limits D5cc to 51 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion."
+        "note": "Maximum point dose; the same table also limits D5cc to 51 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -359,7 +388,8 @@
         "ab": 3.0,
         "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": "Maximum point dose of the trachea and large bronchi; the same table also limits D5cc to 60 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion."
+        "note": "Maximum point dose of the trachea and large bronchi; the same table also limits D5cc to 60 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -377,7 +407,8 @@
         "ab": 3.0,
         "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": "Maximum point dose of the great vessels, compared here with D1cc; the same table also limits D10cc to 60 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion."
+        "note": "Maximum point dose of the great vessels, compared here with D1cc; the same table also limits D10cc to 60 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -395,7 +426,8 @@
         "ab": 3.0,
         "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": "Maximum point dose of the skin; the table gives no value for the chest wall. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion."
+        "note": "Maximum point dose of the skin; the table gives no value for the chest wall. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -413,7 +445,8 @@
         "ab": 3.0,
         "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
         "evidence": "No consensus (expert panel proposal)",
-        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus."
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 12,
       "interval_from_source": true,
@@ -431,7 +464,8 @@
         "ab": 3.0,
         "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
         "evidence": "No consensus (expert panel proposal)",
-        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus."
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 12,
       "interval_from_source": true,
@@ -449,7 +483,8 @@
         "ab": 3.0,
         "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
         "evidence": "No consensus (expert panel proposal)",
-        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus."
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 12,
       "interval_from_source": true,
@@ -467,7 +502,8 @@
         "ab": 3.0,
         "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
         "evidence": "No consensus (expert panel proposal)",
-        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus."
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 12,
       "interval_from_source": true,
@@ -485,7 +521,8 @@
         "ab": 3.0,
         "source": "Strauss et al., BMC Cancer 2019 (SCALOP-2 pancreatic cancer trial protocol)",
         "evidence": "No consensus (trial protocol)",
-        "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was 58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation."
+        "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was 58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -503,7 +540,8 @@
         "ab": 3.0,
         "source": "Strauss et al., BMC Cancer 2019 (SCALOP-2 pancreatic cancer trial protocol)",
         "evidence": "No consensus (trial protocol)",
-        "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was 58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation."
+        "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was 58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -521,7 +559,8 @@
         "ab": 3.0,
         "source": "Strauss et al., BMC Cancer 2019 (SCALOP-2 pancreatic cancer trial protocol)",
         "evidence": "No consensus (trial protocol)",
-        "note": "Highest mean dose allowed in one course; the optimal value was 28 Gy. It is the same as the re-irradiation limit."
+        "note": "Highest mean dose allowed in one course; the optimal value was 28 Gy. It is the same as the re-irradiation limit.",
+        "reviewed": "2026-12-29"
       },
       "evidence": "No consensus (experts of a single center)",
       "reviewed": "2026-12-28"
@@ -537,7 +576,8 @@
         "ab": 3.0,
         "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
         "evidence": "No consensus (expert panel proposal)",
-        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus."
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 12,
       "interval_from_source": true,
@@ -555,7 +595,8 @@
         "ab": 2.0,
         "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
         "evidence": "Consensus (expert panel, 79% agreement)",
-        "note": "Optimal value without recovery, based on the limit for a first SABR course used cumulatively."
+        "note": "Optimal value without recovery, based on the limit for a first SABR course used cumulatively.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": true,
@@ -573,7 +614,8 @@
         "ab": 3.0,
         "source": "Lawrence et al., IJROBP 2010 (QUANTEC)",
         "evidence": "Review (QUANTEC)",
-        "note": "Lower end of the 60 to 84 Gy range given for a 5% risk of radionecrosis, whose central estimate is 72 Gy."
+        "note": "Lower end of the 60 to 84 Gy range given for a 5% risk of radionecrosis, whose central estimate is 72 Gy.",
+        "reviewed": "2026-12-29"
       },
       "min_interval_months": 6,
       "interval_from_source": false,

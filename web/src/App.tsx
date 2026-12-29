@@ -147,7 +147,7 @@ function LimitTable() {
                 <th scope="row">{name}</th>
                 <td>
                   {normalLimitText(c!)}
-                  {c!.normal_limit && <><br /><LimitSource source={c!.normal_limit.source} short />. {c!.normal_limit.evidence}</>}
+                  {c!.normal_limit && <><br /><LimitSource source={c!.normal_limit.source} short />. {c!.normal_limit.evidence}. Last reviewed: <span class="date">{c!.normal_limit.reviewed}</span></>}
                 </td>
                 <td>{limitText(c!)}</td>
                 <td>{c!.evidence}</td>

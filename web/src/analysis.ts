@@ -274,8 +274,8 @@ export function compareSchedules(schedules: Schedule[], ab: number): ScheduleRes
 }
 
 /** First-course limit of the database, as shown in Standard Comparison. */
-export function suggestedLimit({ limit, limit_type, limit_unit, limit_source }: Organ): string {
+export function suggestedLimit({ limit, limit_type, limit_unit, limit_source, limit_reviewed }: Organ): string {
   if (limit === null) return "No suggested dose limit in the database for this selection.";
-  if (limit_unit === "%") return `Suggested Limit: ${limit_type} ≤ ${limit}% of the organ volume (${limit_source})`;
-  return `Suggested Dose Limit: ${limit} Gy ${limit_type} (${limit_source})`;
+  if (limit_unit === "%") return `Suggested Limit: ${limit_type} ≤ ${limit}% of the organ volume (${limit_source}). Last reviewed: ${limit_reviewed}.`;
+  return `Suggested Dose Limit: ${limit} Gy ${limit_type} (${limit_source}). Last reviewed: ${limit_reviewed}.`;
 }

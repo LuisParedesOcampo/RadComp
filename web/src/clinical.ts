@@ -10,6 +10,8 @@ export interface Organ {
   limit_unit?: string;
   /** Paper of the limit; `source` is the one of the α/β. */
   limit_source?: string;
+  /** Date of the last literature review of the limit, YYYY-MM-DD. */
+  limit_reviewed?: string;
 }
 export interface Constraint {
   eqd2: number;
@@ -18,7 +20,7 @@ export interface Constraint {
   source: string;
   note: string;
   /** Limit for a single course, compared with the same metric. Missing when no comparable one was found. */
-  normal_limit?: { eqd2: number; ab: number; source: string; evidence: string; note: string };
+  normal_limit?: { eqd2: number; ab: number; source: string; evidence: string; note: string; reviewed: string };
   /** From this interval on, and with 0% recovery, the re-irradiation limit replaces the normal one. */
   min_interval_months?: number;
   /** false when the interval is a precaution of RadComp and not a value of the source. */

@@ -20,7 +20,7 @@ const limitRows = Object.entries(constraints).map(([organ, c]) => {
   const paper = limitPaper(organ);
   const normal = normalLimitPaper(organ);
   return `<tr><th scope="row">${escape(organ)}</th><td>${escape(normalLimitText(c!))}` +
-    `${normal ? `<br />${link(normal.url, normal.name)}. ${escape(c!.normal_limit!.evidence)}` : ""}</td><td>${escape(limitText(c!))}</td>` +
+    `${normal ? `<br />${link(normal.url, normal.name)}. ${escape(c!.normal_limit!.evidence)}. Last reviewed: <span class="date">${c!.normal_limit!.reviewed}</span>` : ""}</td><td>${escape(limitText(c!))}</td>` +
     `<td>${escape(c!.evidence)}</td><td class="date">${c!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : escape(c!.source)}</td></tr>`;
 }).join("\n");
