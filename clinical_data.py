@@ -15,6 +15,7 @@ Kept separate from the UI so it can be tested and reviewed on its own.
 # "Surrogate"     → aproximación BED/EQD2 de una métrica no BED
 # "None"          → no aplica (α/β only)
 # ====================================================================
+# "source" es la referencia del α/β y "limit_source" la del límite: ningún límite sin referencia comprobada.
 
 clinical_data = {
 
@@ -23,7 +24,7 @@ clinical_data = {
     # =========================
     "OARs (General)": {
         "ab": 3.0,
-        "source": "Radiobiology convention",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": None,
         "limit_type": "None"
     },
@@ -39,32 +40,36 @@ clinical_data = {
     # =========================
     "Spinal Cord": {
         "ab": 2.0,
-        "source": "QUANTEC 2010",
-        "limit": 52.0,
-        "limit_type": "Dmax"
+        "source": "Nieder et al., IJROBP 2006",
+        "limit": 50.0,
+        "limit_type": "Dmax",
+        "limit_source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)",
     },
     "Brainstem": {
-        "ab": 2.1,
-        "source": "QUANTEC 2010",
+        "ab": 2.0,
+        "source": "Lambrecht et al., Radiother Oncol 2018 (EPTN consensus)",
         "limit": 54.0,
-        "limit_type": "Dmax"
+        "limit_type": "Dmax",
+        "limit_source": "Mayo et al., IJROBP 2010 (QUANTEC)",
     },
     "Brain (Healthy Tissue)": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 60.0,
-        "limit_type": "Surrogate"
+        "limit_type": "Surrogate",
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
     },
 
     "Optic Nerve / Chiasm": {
-        "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "ab": 2.0,
+        "source": "Lambrecht et al., Radiother Oncol 2018 (EPTN consensus)",
+        "limit": 52.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Temporal Lobe": {
         "ab": 3.0,
-        "source": "Late-effect convention",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": None,
         "limit_type": "None"
     },
@@ -73,104 +78,120 @@ clinical_data = {
     # =========================
     "Heart": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 26,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC), pericardium",
     },
     "Lung (Healthy Tissue)": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 30.0,
         "limit_type": "V20",
         "limit_unit": "%",  # V20 ≤ 30–35% del volumen pulmonar (neumonitis ≤ 20%)
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
     },
 
     "Bronchial Tree / Trachea": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 69.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Aorta": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 76.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions, great vessels",
     },
     "Chest Wall / Skin": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 76.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions, skin",
     },
     # =========================
     # Abdomen / Pelvis
     # =========================
     "Liver": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 30.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Pan et al., IJROBP 2010 (QUANTEC)",
     },
     "Kidney": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 18.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
     },
     "Stomach": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 60.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Duodenum": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 60.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Small Bowel": {
         "ab": 3.0,
-        "source": " QUANTEC",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 54.0,
-        "limit_type": "Dmax"
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Sigmoid": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 70.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions, colon",
     },
     "Colon": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 70.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Esophagus": {
         "ab": 3.0,  # efectos tardíos (el Dmean < 34 Gy de QUANTEC es para toxicidad tardía)
-        "source": "Emami / QUANTEC",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 34.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Werner-Wasik et al., IJROBP 2010 (QUANTEC), acute esophagitis",
     },
     "Rectum": {
         "ab": 3.0,
-        "source": "QUANTEC 2010 ",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 79.0,
-        "limit_type": "Dmax"
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Bladder": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 79.0,
-        "limit_type": "Dmax"
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Sacral Plexus": {
         "ab": 2.0,
         "source": "Slevin et al. 2021 (neural tissue)",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 60.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
 
     # =========================
@@ -178,26 +199,28 @@ clinical_data = {
     # =========================
     "Parotid Glands": {
         "ab": 3.0,
-        "source": "QUANTEC 2010",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 25.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Deasy et al., IJROBP 2010 (QUANTEC), both glands",
     },
 
     "Brachial Plexus": {
         "ab": 3.0,
-        "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
+        "limit": 66.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Carotid Artery": {
         "ab": 3.0,
-        "source": "Late-effect convention",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": None,
         "limit_type": "None"
     },
     "Mandible": {
         "ab": 3.0,
-        "source": "Late-effect convention",
+        "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": None,
         "limit_type": "None"
     },
@@ -211,14 +234,14 @@ clinical_data = {
         "limit_type": "None"
     },
     "Breast (Tumor)": {
-        "ab": 4.0,
-        "source": "START Trials",
+        "ab": 3.5,
+        "source": "START pilot and START A trials, as cited by Brunt et al., J Clin Oncol 2020",
         "limit": None,
         "limit_type": "None"
     },
     "Lung (NSCLC)": {
         "ab": 10.0,
-        "source": "Radiobiology convention",
+        "source": "Cancer Care Ontario guideline (early-stage NSCLC)",
         "limit": None,
         "limit_type": "None"
     },
@@ -424,19 +447,25 @@ SLEVIN_NORMAL = {
 }
 EPTN_2018 = "Lambrecht et al., Radiother Oncol 2018 (European Particle Therapy Network consensus)"
 LEE_2019 = "Lee et al., IJROBP 2019 (international guideline for nasopharyngeal carcinoma)"
-HASLETT_2021 = "Haslett et al., IJROBP 2021 (isotoxic IMRT trial in stage III lung cancer)"
 STRAUSS_2019 = "Strauss et al., BMC Cancer 2019 (SCALOP-2 pancreatic cancer trial protocol)"
-_HASLETT_NORMAL = {
-    "eqd2": 76.0, "ab": 3.0, "source": HASLETT_2021, "evidence": "No consensus (trial protocol)",
-    "note": "Maximum EQD2 allowed to the mediastinal envelope (heart, trachea, proximal bronchial "
-            "tree, esophagus and upper mediastinal vessels) in one course. The paper does not state "
-            "the α/β; RadComp uses 3 Gy.",
-}
 _STRAUSS_NORMAL = {
     "eqd2": 60.0, "ab": 3.0, "source": STRAUSS_2019, "evidence": "No consensus (trial protocol)",
     "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was "
             "58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation.",
 }
+
+TIMMERMAN_2022 = "Timmerman, IJROBP 2022 (Table 11, 30 fractions)"
+
+
+def _timmerman_normal(eqd2, note):
+    """Elegida por Luis (dic 2026) para los órganos sin otro máximo propio. El valor se usa como EQD2."""
+    return {
+        "eqd2": eqd2, "ab": 3.0, "source": TIMMERMAN_2022,
+        "evidence": "No consensus (one author's tables, largely unvalidated)",
+        "note": f"{note} The table for 30 fractions is taken as the reference for conventional "
+                "treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
+    }
+
 
 _NORMAL_LIMITS = {
     "Spinal Cord": {
@@ -475,8 +504,11 @@ _NORMAL_LIMITS = {
         "note": "Given as D2%; comparing it with D0.03cc, as RadComp does, is slightly stricter. "
                 "75 Gy is the highest accepted.",
     },
-    "Esophagus": _HASLETT_NORMAL,
-    "Bronchial Tree / Trachea": _HASLETT_NORMAL,
+    "Esophagus": _timmerman_normal(
+        60.0, "Maximum point dose; the same table also limits D5cc to 51 Gy."),
+    "Bronchial Tree / Trachea": _timmerman_normal(
+        69.0, "Maximum point dose of the trachea and large bronchi; the same table also limits "
+              "D5cc to 60 Gy."),
     "Stomach": _STRAUSS_NORMAL,
     "Duodenum": _STRAUSS_NORMAL,
     "Liver": {
@@ -496,8 +528,12 @@ _NORMAL_LIMITS = {
     "Colon": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
     "Small Bowel": {"eqd2": 70.0, "ab": 3.0, **SLEVIN_NORMAL},
     "Bladder": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
-    # Sin límite normal comparable: aorta (76 Gy o 144 Gy según la fuente), carótida
-    # (no definido) y pared torácica / piel. Mantienen siempre el de reirradiación.
+    "Aorta": _timmerman_normal(
+        76.0, "Maximum point dose of the great vessels, compared here with D1cc; the same table "
+              "also limits D10cc to 60 Gy."),
+    "Chest Wall / Skin": _timmerman_normal(
+        76.0, "Maximum point dose of the skin; the table gives no value for the chest wall."),
+    # Sin límite normal comparable: carótida. Mantiene siempre el de reirradiación.
 }
 
 # Intervalo mínimo que indica la fuente de cada límite de reirradiación. Las demás fuentes

@@ -291,13 +291,12 @@ def test_normal_limits():
               if "normal_limit" in c}
     assert normal == {
         "Spinal Cord": 50, "Brainstem": 54, "Optic Nerve / Chiasm": 55, "Temporal Lobe": 65,
-        "Brain (Healthy Tissue)": 60, "Brachial Plexus": 66, "Mandible": 70, "Esophagus": 76,
-        "Bronchial Tree / Trachea": 76, "Stomach": 60, "Duodenum": 60, "Liver": 30,
+        "Brain (Healthy Tissue)": 60, "Brachial Plexus": 66, "Mandible": 70, "Esophagus": 60,
+        "Bronchial Tree / Trachea": 69, "Stomach": 60, "Duodenum": 60, "Liver": 30,
         "Sacral Plexus": 67, "Rectum": 80, "Sigmoid": 80, "Colon": 80, "Small Bowel": 70,
-        "Bladder": 80,
+        "Bladder": 80, "Aorta": 76, "Chest Wall / Skin": 76,
     }
-    assert set(reirradiation_constraints) - set(normal) == {
-        "Aorta", "Carotid Artery", "Chest Wall / Skin"}
+    assert set(reirradiation_constraints) - set(normal) == {"Carotid Artery"}
     for organ, value in normal.items():
         c = reirradiation_constraints[organ]
         assert value <= c["eqd2"] and c["normal_limit"]["source"] and c["normal_limit"]["evidence"]
@@ -331,7 +330,7 @@ def test_limit_choice(previous, expected):
 
 def test_same_or_missing_normal_limit_needs_no_months():
     from clinical_data import limit_choice
-    for organ in ("Liver", "Aorta"):
+    for organ in ("Liver", "Carotid Artery"):
         assert limit_choice(reirradiation_constraints[organ], [(20, None, 0)]) is None
 
 
@@ -347,3 +346,18 @@ def test_michigan_template_matches_appendix_e2():
     missing = {organ for organ, guide in recovery_guide.items() if guide["michigan"] is None}
     assert missing == {"Brain (Healthy Tissue)", "Temporal Lobe", "Sigmoid", "Parotid Glands",
                        "Carotid Artery", "Mandible"}
+
+
+def test_every_first_course_limit_has_a_source():
+    for organ, data in clinical_data.items():
+        assert (data["limit"] is None) == ("limit_source" not in data), organ
+    # El límite de médula de la comparación es el mismo que el normal de reirradiación
+    assert clinical_data["Spinal Cord"]["limit"] == 50.0
+    assert reirradiation_constraints["Spinal Cord"]["normal_limit"]["eqd2"] == 50.0
+
+
+def test_alpha_beta_approved_from_references():
+    # Aprobados por Luis (29 dic 2026)
+    ab = {organ: data["ab"] for organ, data in clinical_data.items()}
+    assert (ab["Brainstem"], ab["Optic Nerve / Chiasm"], ab["Breast (Tumor)"]) == (2.0, 2.0, 3.5)
+    assert not any("QUANTEC" in d["source"] or "Late-effect" in d["source"] for d in clinical_data.values())

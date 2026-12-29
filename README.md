@@ -105,10 +105,10 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Brachial Plexus | 66 Gy (3) | Lee et al. 2019 | 85 Gy (3) | 6 months (†) | Dmax | Simone et al. 2025 (ARS guideline) |
 | Carotid Artery | None comparable |  | 125 Gy (3) |  | D1cc | Dabaghmanesh et al. 2024 |
 | Mandible | 70 Gy (3) | Lee et al. 2019 | 120 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
-| Esophagus | 76 Gy (3) | Haslett et al. 2021 | 100 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
-| Bronchial Tree / Trachea | 76 Gy (3) | Haslett et al. 2021 | 110 Gy (3) | 6 months (†) | Dmax | Simone et al. 2025 (ARS guideline) |
-| Aorta | None comparable |  | 120 Gy (3) |  | D1cc | Dabaghmanesh et al. 2024 |
-| Chest Wall / Skin | None comparable |  | 105 Gy (3) |  | D0.03cc | Dabaghmanesh et al. 2024 |
+| Esophagus | 60 Gy (3) | Timmerman 2022 (30 fractions) | 100 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
+| Bronchial Tree / Trachea | 69 Gy (3) | Timmerman 2022 (30 fractions) | 110 Gy (3) | 6 months (†) | Dmax | Simone et al. 2025 (ARS guideline) |
+| Aorta | 76 Gy (3) | Timmerman 2022 (great vessels, 30 fractions) | 120 Gy (3) | 6 months (†) | D1cc | Dabaghmanesh et al. 2024 |
+| Chest Wall / Skin | 76 Gy (3) | Timmerman 2022 (skin, 30 fractions) | 105 Gy (3) | 6 months (†) | D0.03cc | Dabaghmanesh et al. 2024 |
 | Rectum | 80 Gy (3) | Slevin et al. 2021 | 100 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
 | Sigmoid | 80 Gy (3) | Slevin et al. 2021 | 100 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
 | Colon | 80 Gy (3) | Slevin et al. 2021 | 100 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
@@ -128,7 +128,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 
 The interval is counted from the most recent course that gave dose to the organ; a course with 0 Gy to the organ does not count. The months have no default value, and until they are entered the cumulative dose is not compared. They are asked again when the number of courses changes. Both apps and the PDF report state which limit is in use and why.
 
-The aorta, carotid artery and chest wall / skin have no comparable normal limit, so they keep the re-irradiation limit and RadComp warns when a percentage is entered. In the liver both limits are the same. For rectum, sigmoid, colon, small bowel and bladder, the normal limit is the value that Slevin et al. proposed without recovery, which has no consensus. The esophagus and bronchial tree value was a limit for the whole mediastinum in one trial. The mandible value was published as D2% and is compared with D0.03cc, which is slightly stricter.
+The carotid artery has no comparable normal limit, so it keeps the re-irradiation limit and RadComp warns when a percentage is entered. The esophagus, bronchial tree, aorta and skin values are maximum point doses of the Timmerman tables for 30 fractions, taken as the reference for conventional treatments at 2 Gy per fraction and used as EQD2 without conversion; the author describes the tables as largely modelled. In the liver both limits are the same. For rectum, sigmoid, colon, small bowel and bladder, the normal limit is the value that Slevin et al. proposed without recovery, which has no consensus. The mandible value was published as D2% and is compared with D0.03cc, which is slightly stricter.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
 

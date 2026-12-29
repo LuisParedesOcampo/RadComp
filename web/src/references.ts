@@ -48,13 +48,13 @@ const PAPERS: Record<string, Paper> = {
     title: "International Guideline on Dose Prioritization and Acceptance Criteria in Radiation Therapy Planning for Nasopharyngeal Carcinoma",
     url: "https://research.rug.nl/en/publications/international-guideline-on-dose-prioritization-and-acceptance-cri/",
   },
-  "Haslett et al., IJROBP 2021": {
-    title: "Isotoxic Intensity Modulated Radiation Therapy in Stage III Non-Small Cell Lung Cancer: A Feasibility Study",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7955281/",
-  },
   "Strauss et al., BMC Cancer 2019": {
     title: "SCALOP-2 study protocol: radiotherapy for locally advanced pancreatic cancer (limits in Table 2)",
     url: "https://doi.org/10.1186/s12885-019-5307-z",
+  },
+  "Timmerman, IJROBP 2022": {
+    title: "A Story of Hypofractionation and the Table on the Wall",
+    url: "https://doi.org/10.1016/j.ijrobp.2021.09.027",
   },
   "Doi et al., Strahlenther Onkol 2021": {
     title: "New clinical data on human spinal cord re-irradiation tolerance",

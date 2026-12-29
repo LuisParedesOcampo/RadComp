@@ -150,6 +150,7 @@ with st.sidebar:
     limit_ref = clinical_data[selection]["limit"]
     limit_type_ref = clinical_data[selection]["limit_type"]
     limit_unit_ref = clinical_data[selection].get("limit_unit", "Gy")
+    limit_source_ref = clinical_data[selection].get("limit_source")
 
     # Alpha/Beta Ratio Input with manual override detection
     # Una clave por órgano: al cambiar de órgano vuelve el valor de referencia
@@ -195,9 +196,10 @@ with st.sidebar:
             st.caption("No suggested dose limit in the database for this selection.")
         elif limit_unit_ref == "%":
             # Métrica de volumen (p. ej. V20 ≤ 30%)
-            st.caption(f"Suggested Limit: {limit_type_ref} ≤ {limit_ref:g}% of the organ volume")
+            st.caption(f"Suggested Limit: {limit_type_ref} ≤ {limit_ref:g}% of the organ volume "
+                       f"({limit_source_ref})")
         else:
-            st.caption(f"Suggested Dose Limit: {limit_ref:g} Gy {limit_type_ref}")
+            st.caption(f"Suggested Dose Limit: {limit_ref:g} Gy {limit_type_ref} ({limit_source_ref})")
     ab = ab_user
 
     if mode == "Re-irradiation":
