@@ -381,6 +381,18 @@ reirradiation_constraints = {
                 "from the mean physical dose underestimates the true mean EQD2 when "
                 "the dose is not uniform.",
     },
+    "Heart": {
+        "eqd2": 20.0, "metric": "Dmean", "ab": 3.0,
+        "source": ARS_2025,
+        "note": "No mean heart dose is established for re-irradiation. This is the first-course "
+                "value that the guideline describes as commonly recommended (below 20 Gy), applied "
+                "here to the sum of all courses, as the experts in Rulach et al. 2021 advise for "
+                "lack of data. The guideline asks for a mean dose as low as reasonably achievable "
+                "and V40 below 50%, which RadComp does not check. Cardiac risk has no known safe "
+                "threshold. No recovery is assumed. EQD2 calculated from the mean physical dose "
+                "underestimates the true mean EQD2 when the dose is not uniform: a mean of 20 Gy "
+                "in 30 fractions counts as 14.67 Gy.",
+    },
     "Bladder": {
         "eqd2": 110.0, "metric": "D0.5cc", "ab": 3.0,
         "source": SLEVIN_2021,
@@ -431,6 +443,7 @@ _EVIDENCE = {
     "Stomach": "No consensus (experts of a single center)",
     "Duodenum": "No consensus (experts of a single center)",
     "Liver": "No consensus (experts of a single center)",
+    "Heart": "No consensus for re-irradiation (first-course value)",
     "Bladder": "Consensus (expert panel, 81% agreement)",
     "Sacral Plexus": "No consensus (single retrospective series)",
     **{organ: "No consensus (literature review)" for organ, c in
@@ -524,6 +537,12 @@ _NORMAL_LIMITS = {
         "eqd2": 30.0, "ab": 3.0, "source": STRAUSS_2019, "evidence": "No consensus (trial protocol)",
         "note": "Highest mean dose allowed in one course; the optimal value was 28 Gy. It is the same "
                 "as the re-irradiation limit.",
+    },
+    "Heart": {
+        "eqd2": 20.0, "ab": 3.0, "source": ARS_2025,
+        "evidence": "Guideline (commonly recommended value)",
+        "note": "Mean heart dose of a definitive first course. It is the same as the re-irradiation "
+                "limit.",
     },
     "Sacral Plexus": {
         "eqd2": 67.0, "ab": 2.0, "source": SLEVIN_2021,

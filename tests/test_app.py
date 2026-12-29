@@ -252,7 +252,7 @@ def test_limit_shown_next_to_cumulative_eqd2():
 def test_mean_dose_limit_is_pointed_out():
     from clinical_data import MEAN_DOSE_NOTICE, reirradiation_constraints
     mean = [o for o, c in reirradiation_constraints.items() if c["metric"] == "Dmean"]
-    assert mean == ["Liver"]
+    assert mean == ["Liver", "Heart"]
     at = _run()
     _organ(at, "Liver")
     assert not at.exception
