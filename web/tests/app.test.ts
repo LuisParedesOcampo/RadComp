@@ -9,6 +9,7 @@ import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from ".
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
 import { buildReport, type Block } from "../src/report";
+import { packForm, pageVersion, unpackForm } from "../src/version";
 import { toCourse } from "./helpers";
 
 const load = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -25,6 +26,38 @@ function reportTexts(block: Block): string[] {
     case "link": return [];
   }
 }
+
+describe("a new version of the page", () => {
+  const form: CaseForm = {
+    mode: "Re-irradiation", schedules: [{ dose: "", fractions: "", lql: false }, { dose: "", fractions: "", lql: false }],
+    organ: "Aorta", ab: "3", type: "Re-irradiation Type 1",
+    courses: [{ dose: "66", fractions: "30", lql: false, technique: "" }, { dose: "", fractions: "", lql: false, technique: "" }],
+    recovery: ["30"], months: [""], caseId: "", metric: defaultMetric("Aorta"), notes: "a note",
+  };
+
+  it("is found by the name of the main file", () => {
+    expect(pageVersion('<script type="module" src="/assets/index-BxU5F9gg.js">')).toBe("/assets/index-BxU5F9gg.js");
+    expect(pageVersion('<script src="/src/main.tsx">')).toBeNull();
+  });
+
+  it("keeps the form, with fields still empty", () => {
+    expect(unpackForm(packForm(form), form)).toEqual(form);
+    expect(unpackForm(packForm({ ...form, ab: "2.5", metric: "D2cc" }), form)).toMatchObject({ ab: "2.5", metric: "D2cc" });
+  });
+
+  it("takes the new default values, not those of the old version", () => {
+    expect(JSON.parse(packForm(form))).toMatchObject({ ab: null, metric: null });
+  });
+
+  it("starts empty when the old form cannot be read", () => {
+    const old = JSON.parse(packForm(form));
+    for (const change of [{ organ: "Unknown" }, { type: "Other" }, { months: [] }, { courses: [{}, {}] }, { notes: undefined }]) {
+      expect(unpackForm(JSON.stringify({ ...old, ...change }), form)).toBeNull();
+    }
+    expect(unpackForm("not json", form)).toBeNull();
+    expect(unpackForm(null, form)).toBeNull();
+  });
+});
 
 describe("each course on its own", () => {
   it("is the same as in the whole case, in every reference case", () => {

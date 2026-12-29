@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { analyze, applicableConstraint, courseBiology, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
@@ -13,6 +13,7 @@ import { COURSE_COLORS, DONATION_URL, RADRESUME_URL } from "./config";
 import { fixed, parseNumber } from "./format";
 import { michiganPaper, recoveryPaper, sourcePaper } from "./references";
 import { buildReport } from "./report";
+import { reloadWith, takeForm, watchVersion } from "./version";
 
 const firstOrgan = Object.keys(organs)[0];
 
@@ -228,7 +229,9 @@ function plural(n: number, word: string) {
 }
 
 export function App() {
-  const [form, setForm] = useState<CaseForm>(initialForm);
+  const [form, setForm] = useState<CaseForm>(() => takeForm(initialForm) ?? initialForm);
+  const [outdated, setOutdated] = useState(false);
+  useEffect(() => watchVersion(() => setOutdated(true)), []);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const input = useMemo(() => readForm(form), [form]);
@@ -334,6 +337,12 @@ export function App() {
             aria-label="Case file" onChange={(e) => load(e.currentTarget)} />
         </nav>
       </header>
+      {outdated && (
+        <p class="notice bad outdated" role="alert">
+          <b>This page is out of date.</b> A new version of RadComp is available, and its limits may have changed.{" "}
+          <button type="button" onClick={() => reloadWith(form)}>Reload and keep my data</button>
+        </p>
+      )}
       {message && (
         <p class={`notice ${message.error ? "bad" : ""}`} role="status">
           {message.text} <button type="button" class="link" onClick={() => setMessage(null)}>Dismiss</button>

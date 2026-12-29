@@ -211,6 +211,7 @@ The web app runs entirely in the browser, on a computer or a phone. There is not
 - **Same results as the Streamlit app:** automated tests compare the values shown by both in more than 160 re-irradiation and 56 comparison cases, covering every organ. The data and constraints come from the same `clinical_data.py`.
 - **Constraint references in view:** the source of the constraint is shown next to the verdict, with a link to the paper, and a table lists the constraints and references of all organs.
 - **PDF report (ReCOG)** and **JSON cases** that can be exchanged with the Streamlit app.
+- **Out-of-date page notice:** a tab left open keeps the limits of its version, so the page warns when a new one is published and offers to reload it with the data already entered. The data are kept in that tab only for the reload.
 - **EQD2 difference from schedule A** for every schedule in Standard Comparison.
 
 **Privacy:** the cases you enter are not sent or stored anywhere; they stay in your browser unless you save a file. Google Analytics counts visits and does not receive case data.
