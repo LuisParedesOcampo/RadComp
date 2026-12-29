@@ -381,6 +381,18 @@ reirradiation_constraints = {
                 "from the mean physical dose underestimates the true mean EQD2 when "
                 "the dose is not uniform.",
     },
+    "Lung (Healthy Tissue)": {
+        "eqd2": 22.0, "metric": "Dmean", "ab": 3.0,
+        "source": DAY_2025,
+        "note": "Mean dose to both lungs minus the GTV, using the same lung volume in every "
+                "course. Planning objective of the experts of a single center, not an established "
+                "tolerance; the highest value they accept is 26 Gy. In one series, patients with "
+                "grade 3 or higher lung toxicity had an average composite mean of 22.5 Gy "
+                "(reported by Simone et al. 2025). That guideline recommends V20 below 40%, which "
+                "RadComp does not check. EQD2 calculated from the mean physical dose "
+                "underestimates the true mean EQD2 when the dose is not uniform: a mean of 20 Gy "
+                "in 30 fractions counts as 14.67 Gy.",
+    },
     "Heart": {
         "eqd2": 20.0, "metric": "Dmean", "ab": 3.0,
         "source": ARS_2025,
@@ -443,6 +455,7 @@ _EVIDENCE = {
     "Stomach": "No consensus (experts of a single center)",
     "Duodenum": "No consensus (experts of a single center)",
     "Liver": "No consensus (experts of a single center)",
+    "Lung (Healthy Tissue)": "No consensus (experts of a single center)",
     "Heart": "No consensus for re-irradiation (first-course value)",
     "Bladder": "Consensus (expert panel, 81% agreement)",
     "Sacral Plexus": "No consensus (single retrospective series)",
@@ -537,6 +550,13 @@ _NORMAL_LIMITS = {
         "eqd2": 30.0, "ab": 3.0, "source": STRAUSS_2019, "evidence": "No consensus (trial protocol)",
         "note": "Highest mean dose allowed in one course; the optimal value was 28 Gy. It is the same "
                 "as the re-irradiation limit.",
+    },
+    "Lung (Healthy Tissue)": {
+        "eqd2": 20.0, "ab": 3.0, "source": "Marks et al., IJROBP 2010 (QUANTEC)",
+        "evidence": "Review (QUANTEC)",
+        "note": "Lower end of the 20 to 23 Gy range advised for the mean lung dose with "
+                "conventional fractionation, to keep the risk of pneumonitis at or below 20%. The "
+                "same review limits V20 to 30–35%.",
     },
     "Heart": {
         "eqd2": 20.0, "ab": 3.0, "source": ARS_2025,

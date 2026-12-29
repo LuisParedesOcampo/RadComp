@@ -575,6 +575,25 @@
       "evidence": "No consensus (experts of a single center)",
       "reviewed": "2026-12-28"
     },
+    "Lung (Healthy Tissue)": {
+      "eqd2": 22.0,
+      "metric": "Dmean",
+      "ab": 3.0,
+      "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025 (in-house expert consensus, University Hospital Zurich)",
+      "note": "Mean dose to both lungs minus the GTV, using the same lung volume in every course. Planning objective of the experts of a single center, not an established tolerance; the highest value they accept is 26 Gy. In one series, patients with grade 3 or higher lung toxicity had an average composite mean of 22.5 Gy (reported by Simone et al. 2025). That guideline recommends V20 below 40%, which RadComp does not check. EQD2 calculated from the mean physical dose underestimates the true mean EQD2 when the dose is not uniform: a mean of 20 Gy in 30 fractions counts as 14.67 Gy.",
+      "normal_limit": {
+        "eqd2": 20.0,
+        "ab": 3.0,
+        "source": "Marks et al., IJROBP 2010 (QUANTEC)",
+        "evidence": "Review (QUANTEC)",
+        "note": "Lower end of the 20 to 23 Gy range advised for the mean lung dose with conventional fractionation, to keep the risk of pneumonitis at or below 20%. The same review limits V20 to 30–35%.",
+        "reviewed": "2026-12-29"
+      },
+      "min_interval_months": 6,
+      "interval_from_source": false,
+      "evidence": "No consensus (experts of a single center)",
+      "reviewed": "2026-12-28"
+    },
     "Heart": {
       "eqd2": 20.0,
       "metric": "Dmean",

@@ -118,6 +118,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Stomach | 60 Gy (3) | Strauss et al. 2019 | 80 Gy (3) | 6 months (†) | D0.1cc | Day et al. 2025 (single center, no consensus) |
 | Duodenum | 60 Gy (3) | Strauss et al. 2019 | 80 Gy (3) | 6 months (†) | D0.1cc | Day et al. 2025 (single center, no consensus) |
 | Liver (minus GTV) | 30 Gy (3) | Strauss et al. 2019 | 30 Gy (3) |  | **Dmean (mean dose)** | Day et al. 2025 (single center, no consensus) |
+| Lungs (minus GTV) | 20 Gy (3) | Marks et al. 2010 (QUANTEC) | 22 Gy (3) | 6 months (†) | **Dmean (mean dose)** | Day et al. 2025 (single center, no consensus) |
 | Heart | 20 Gy (3) | Simone et al. 2025 (ARS) | 20 Gy (3) |  | **Dmean (mean dose)** | Simone et al. 2025 (ARS), first-course value; none is established for re-irradiation |
 | Bladder | 80 Gy (3) | Slevin et al. 2021 | 110 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
 | Sacral Plexus | 67 Gy (2) | Slevin et al. 2021 | 74.4 Gy (2) | 6 months | D0.1cc | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
@@ -173,7 +174,7 @@ The pelvic limits from Slevin et al. 2021 are maximum values proposed for interv
 
 The liver limit is the only one of **mean dose**: enter the mean dose of each course. Mean doses are added for the same organ volume, instead of the peak-to-peak sum. The app and the PDF report point this out.
 
-Lung, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
+Kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
 
 ### 📄 PDF Report (ReCOG)
 
