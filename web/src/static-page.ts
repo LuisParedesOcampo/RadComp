@@ -17,6 +17,7 @@ const link = (url: string, text: string) =>
 const limitRows = Object.entries(constraints).map(([organ, c]) => {
   const paper = limitPaper(organ);
   return `<tr><th scope="row">${escape(organ)}</th><td>${escape(c!.metric)} ≤ ${c!.eqd2} Gy EQD2 (α/β = ${c!.ab} Gy)</td>` +
+    `<td>${escape(c!.evidence)}</td><td class="date">${c!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : escape(c!.source)}</td></tr>`;
 }).join("\n");
 
@@ -41,9 +42,10 @@ const questions: [question: string, answer: string][] = [
     <p>The user can enter a percentage of recovery for each previous course. The default is 0%, the most conservative option.</p>`],
   ["Which cumulative dose limits does it use for re-irradiation?", `
     <p>These cumulative EQD2 limits come from published re-irradiation studies. Many are based on retrospective data
-    and are not firm limits.</p>
+    and are not firm limits. They can change as new evidence appears, so the table shows when the literature was last
+    reviewed for each one.</p>
     <div class="scroll"><table class="limits">
-    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Cumulative limit</th><th scope="col">Reference</th></tr></thead>
+    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Cumulative limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
     <tbody>
 ${limitRows}
     </tbody></table></div>

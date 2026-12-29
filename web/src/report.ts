@@ -148,6 +148,8 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ...(cmp ? [
         ["Constraint", `${cmp.constraint.metric} <= ${decimal(cmp.constraint.eqd2)} Gy EQD2 (alpha/beta = ${decimal(cmp.constraint.ab)} Gy)`],
         ["Constraint source", cmp.constraint.source],
+        ["Constraint evidence", cmp.constraint.evidence],
+        ["Literature reviewed", cmp.constraint.reviewed],
         ["EQD2 compared", `${gy(cmp.eqd2)} (alpha/beta = ${decimal(cmp.constraint.ab)} Gy)`],
         ["Ratio to constraint", fixed(cmp.ratio)],
       ] as [string, string][] : []),

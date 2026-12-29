@@ -179,6 +179,8 @@ def build_reirradiation_pdf(data: dict) -> bytes:
             ("Constraint", f"{constraint['metric']} <= {constraint['eqd2']} Gy EQD2 "
                            f"(alpha/beta = {constraint['ab']} Gy)"),
             ("Constraint source", constraint["source"]),
+            ("Constraint evidence", constraint["evidence"]),
+            ("Literature reviewed", constraint["reviewed"]),
             ("EQD2 compared", f"{data['eqd2_compare']:.2f} Gy "
                               f"(alpha/beta = {constraint['ab']} Gy)"),
             ("Ratio to constraint", f"{data['ratio']:.2f}"),

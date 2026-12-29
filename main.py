@@ -644,6 +644,10 @@ if mode == "Re-irradiation":
             f"{selection}: {reirr_constraint['metric']} ≤ {reirr_constraint['eqd2']} Gy "
             f"EQD2 (α/β = {constraint_ab} Gy). Source: {reirr_constraint['source']}."
         )
+        st.caption(
+            f"**Evidence:** {reirr_constraint['evidence']}. "
+            f"**Literature last reviewed:** {reirr_constraint['reviewed']}."
+        )
         st.caption(reirr_constraint["note"])
         if any(rec_pct > 0 for rec_pct in recovery_percentages):
             st.caption(f"⚠️ {RECOVERY_CONSTRAINT_CAUTION}")

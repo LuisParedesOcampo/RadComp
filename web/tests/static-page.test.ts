@@ -10,7 +10,8 @@ const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.ur
 
 test("lists every cumulative limit", () => {
   for (const [organ, c] of Object.entries(constraints)) {
-    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${c!.metric} ≤ ${c!.eqd2} Gy EQD2 (α/β = ${c!.ab} Gy)</td>`);
+    expect(staticPage).toContain(`<th scope="row">${organ}</th><td>${c!.metric} ≤ ${c!.eqd2} Gy EQD2 (α/β = ${c!.ab} Gy)</td>` +
+      `<td>${c!.evidence}</td><td class="date">${c!.reviewed}</td>`);
   }
 });
 
