@@ -200,11 +200,11 @@
       "note": "Guideline values derived from mostly retrospective data, not firm limits."
     },
     "Brachial Plexus": {
-      "eqd2": 95.0,
+      "eqd2": 85.0,
       "metric": "Dmax",
       "ab": 3.0,
-      "source": "Chen et al., IJROBP 2017 (cumulative Dmax > 95 Gy: 1-year plexopathy-free rate 67% vs 86%)",
-      "note": "No firm consensus yet. Other reported values: 83–95 Gy EQD2 (Dabaghmanesh et al. 2024) and cumulative EQD2 Dmax < 103 Gy with α/β = 3 Gy (Dibs et al., Radiother Oncol 2025)."
+      "source": "Simone et al., IJROBP 2025 (American Radium Society guideline on re-irradiation for NSCLC)",
+      "note": "Composite dose without a recovery discount, based on limited data. The guideline does not state the α/β; RadComp uses 3 Gy. Other reported values: cumulative Dmax > 95 Gy had a 1-year plexopathy-free rate of 67% vs 86% (Chen et al. 2017), 83–95 Gy (Dabaghmanesh et al. 2024) and < 103 Gy with α/β = 3 Gy (Dibs et al. 2025)."
     },
     "Carotid Artery": {
       "eqd2": 125.0,
@@ -228,11 +228,11 @@
       "note": "Guideline values derived from mostly retrospective data, not firm limits."
     },
     "Bronchial Tree / Trachea": {
-      "eqd2": 130.0,
-      "metric": "D0.03cc",
+      "eqd2": 110.0,
+      "metric": "Dmax",
       "ab": 3.0,
-      "source": "Dabaghmanesh et al., ASTRO 2024 / IJROBP 2024 (review of 30 thoracic and head and neck re-irradiation studies)",
-      "note": "Guideline values derived from mostly retrospective data, not firm limits."
+      "source": "Simone et al., IJROBP 2025 (American Radium Society guideline on re-irradiation for NSCLC)",
+      "note": "Composite dose without a recovery discount, based on limited data. The guideline does not state the α/β; RadComp uses 3 Gy. Other reported value: 130 Gy D0.03cc (Dabaghmanesh et al. 2024)."
     },
     "Aorta": {
       "eqd2": 120.0,
@@ -249,39 +249,39 @@
       "note": "Guideline values derived from mostly retrospective data, not firm limits."
     },
     "Rectum": {
-      "eqd2": 110.0,
-      "metric": "Dmax",
+      "eqd2": 100.0,
+      "metric": "D0.5cc",
       "ab": 3.0,
-      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
-      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. More conservative values reported: 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
+      "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
+      "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach the 75% agreement needed for consensus. Without recovery, the optimal value was 80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
     },
     "Sigmoid": {
-      "eqd2": 110.0,
-      "metric": "Dmax",
+      "eqd2": 100.0,
+      "metric": "D0.5cc",
       "ab": 3.0,
-      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
-      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. Value given for bowel (colon/rectum/sigmoid). More conservative values reported: 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
+      "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
+      "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach the 75% agreement needed for consensus. Without recovery, the optimal value was 80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
     },
     "Colon": {
-      "eqd2": 110.0,
-      "metric": "Dmax",
+      "eqd2": 100.0,
+      "metric": "D0.5cc",
       "ab": 3.0,
-      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
-      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. Value given for bowel (colon/rectum/sigmoid). More conservative values reported: 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
+      "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
+      "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach the 75% agreement needed for consensus. Without recovery, the optimal value was 80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
     },
     "Small Bowel": {
-      "eqd2": 110.0,
-      "metric": "Dmax",
+      "eqd2": 90.0,
+      "metric": "D0.5cc",
       "ab": 3.0,
-      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
-      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. More conservative values reported: 98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025)."
+      "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
+      "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach consensus (41% agreement). Without recovery, the optimal value proposed was 70 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025)."
     },
     "Bladder": {
-      "eqd2": 120.0,
-      "metric": "Dmax",
+      "eqd2": 110.0,
+      "metric": "D0.5cc",
       "ab": 3.0,
-      "source": "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT re-irradiation tolerance, also used by Smith et al. 2020)",
-      "note": "No validated consensus yet. In the original series up to 10 cc could exceed this value. More conservative values reported: 110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."
+      "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
+      "note": "Maximum for intervals of at least 12 months, allowing for recovery (consensus, 81% agreement), so entering additional recovery is less conservative. Without recovery, the optimal value proposed was 80 Gy (no consensus). Other reported values: 120 Gy (Abusaris et al. 2012), 110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."
     },
     "Sacral Plexus": {
       "eqd2": 74.4,

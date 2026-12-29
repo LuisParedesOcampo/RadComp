@@ -226,13 +226,26 @@ DABAGHMANESH_NOTE = (
     "not firm limits."
 )
 
-ABUSARIS_2012 = (
-    "Abusaris et al., Technol Cancer Res Treat 2012 (cumulative SBRT "
-    "re-irradiation tolerance, also used by Smith et al. 2020)"
+ARS_2025 = (
+    "Simone et al., IJROBP 2025 (American Radium Society guideline on "
+    "re-irradiation for NSCLC)"
 )
-ABUSARIS_NOTE = (
-    "No validated consensus yet. In the original series up to 10 cc could "
-    "exceed this value."
+ARS_NOTE = (
+    "Composite dose without a recovery discount, based on limited data. The "
+    "guideline does not state the α/β; RadComp uses 3 Gy."
+)
+
+# Slevin et al. 2021, tabla 3: solo el máximo de vejiga alcanzó consenso (≥ 75%).
+SLEVIN_2021 = (
+    "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR "
+    "re-irradiation)"
+)
+SLEVIN_BOWEL_NOTE = (
+    "Maximum proposed for intervals of at least 12 months, allowing for recovery, "
+    "so entering additional recovery is less conservative. It did not reach the "
+    "75% agreement needed for consensus. Without recovery, the optimal value was "
+    "80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), "
+    "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
 )
 
 reirradiation_constraints = {
@@ -250,12 +263,12 @@ reirradiation_constraints = {
     "Temporal Lobe": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
                       "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Brachial Plexus": {
-        "eqd2": 95.0, "metric": "Dmax", "ab": 3.0,
-        "source": "Chen et al., IJROBP 2017 (cumulative Dmax > 95 Gy: 1-year "
-                  "plexopathy-free rate 67% vs 86%)",
-        "note": "No firm consensus yet. Other reported values: 83–95 Gy EQD2 "
-                "(Dabaghmanesh et al. 2024) and cumulative EQD2 Dmax < 103 Gy "
-                "with α/β = 3 Gy (Dibs et al., Radiother Oncol 2025).",
+        "eqd2": 85.0, "metric": "Dmax", "ab": 3.0,
+        "source": ARS_2025,
+        "note": ARS_NOTE + " Other reported values: cumulative Dmax > 95 Gy had a "
+                "1-year plexopathy-free rate of 67% vs 86% (Chen et al. 2017), "
+                "83–95 Gy (Dabaghmanesh et al. 2024) and < 103 Gy with "
+                "α/β = 3 Gy (Dibs et al. 2025).",
     },
     "Carotid Artery": {"eqd2": 125.0, "metric": "D1cc", "ab": 3.0,
                        "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
@@ -263,37 +276,44 @@ reirradiation_constraints = {
                  "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Esophagus": {"eqd2": 100.0, "metric": "D0.03cc", "ab": 3.0,
                   "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
-    "Bronchial Tree / Trachea": {"eqd2": 130.0, "metric": "D0.03cc", "ab": 3.0,
-                                 "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
+    "Bronchial Tree / Trachea": {
+        "eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
+        "source": ARS_2025,
+        "note": ARS_NOTE + " Other reported value: 130 Gy D0.03cc "
+                "(Dabaghmanesh et al. 2024).",
+    },
     "Aorta": {"eqd2": 120.0, "metric": "D1cc", "ab": 3.0,
               "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
     "Chest Wall / Skin": {"eqd2": 105.0, "metric": "D0.03cc", "ab": 3.0,
                           "source": DABAGHMANESH_2024, "note": DABAGHMANESH_NOTE},
 
-    # Pelvis / abdomen: Abusaris et al. 2012, también usado por Smith et al. 2020
-    "Rectum": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-               "source": ABUSARIS_2012,
-               "note": ABUSARIS_NOTE + " More conservative values reported: "
-                       "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
-    "Sigmoid": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-                "source": ABUSARIS_2012,
-                "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
-                        "More conservative values reported: 95 Gy (Li et al. 2023) "
-                        "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
-    "Colon": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-              "source": ABUSARIS_2012,
-              "note": ABUSARIS_NOTE + " Value given for bowel (colon/rectum/sigmoid). "
-                      "More conservative values reported: 95 Gy (Li et al. 2023) "
-                      "and 89.9 Gy D0.1cc (Pagett et al. 2025)."},
-    "Small Bowel": {"eqd2": 110.0, "metric": "Dmax", "ab": 3.0,
-                    "source": ABUSARIS_2012,
-                    "note": ABUSARIS_NOTE + " More conservative values reported: "
-                            "98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and "
-                            "78.8 Gy D0.1cc (Pagett et al. 2025)."},
-    "Bladder": {"eqd2": 120.0, "metric": "Dmax", "ab": 3.0,
-                "source": ABUSARIS_2012,
-                "note": ABUSARIS_NOTE + " More conservative values reported: "
-                        "110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023)."},
+    # Pelvis / abdomen: Slevin et al. 2021 (elegido por Luis, dic 2026)
+    "Rectum": {"eqd2": 100.0, "metric": "D0.5cc", "ab": 3.0,
+              "source": SLEVIN_2021, "note": SLEVIN_BOWEL_NOTE},
+    "Sigmoid": {"eqd2": 100.0, "metric": "D0.5cc", "ab": 3.0,
+               "source": SLEVIN_2021, "note": SLEVIN_BOWEL_NOTE},
+    "Colon": {"eqd2": 100.0, "metric": "D0.5cc", "ab": 3.0,
+             "source": SLEVIN_2021, "note": SLEVIN_BOWEL_NOTE},
+    "Small Bowel": {
+        "eqd2": 90.0, "metric": "D0.5cc", "ab": 3.0,
+        "source": SLEVIN_2021,
+        "note": "Maximum proposed for intervals of at least 12 months, allowing for "
+                "recovery, so entering additional recovery is less conservative. It "
+                "did not reach consensus (41% agreement). Without recovery, the "
+                "optimal value proposed was 70 Gy (no consensus). Other reported "
+                "values: 110 Gy (Abusaris et al. 2012), 98 Gy (Smith et al. 2020), "
+                "95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025).",
+    },
+    "Bladder": {
+        "eqd2": 110.0, "metric": "D0.5cc", "ab": 3.0,
+        "source": SLEVIN_2021,
+        "note": "Maximum for intervals of at least 12 months, allowing for recovery "
+                "(consensus, 81% agreement), so entering additional recovery is less "
+                "conservative. Without recovery, the optimal value proposed was "
+                "80 Gy (no consensus). Other reported values: 120 Gy (Abusaris et "
+                "al. 2012), 110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. "
+                "2023).",
+    },
     # Valor elegido por Luis (dic 2026) entre 67, 74.4 y 85 Gy. La cifra de Smith et al.
     # se toma de las tablas de Slevin et al. 2021 y 2025 (α/β = 2, D0.1cc).
     "Sacral Plexus": {

@@ -215,9 +215,12 @@ def test_reirradiation_constraints_values():
 def test_validated_constraint_values():
     # Values validated by the user (Dec 2026)
     assert reirradiation_constraints["Spinal Cord"]["eqd2"] == 67.75
-    assert reirradiation_constraints["Brachial Plexus"]["eqd2"] == 95.0
-    assert reirradiation_constraints["Rectum"]["eqd2"] == 110.0
-    assert reirradiation_constraints["Bladder"]["eqd2"] == 120.0
+    assert reirradiation_constraints["Brachial Plexus"]["eqd2"] == 85.0
+    assert reirradiation_constraints["Bronchial Tree / Trachea"]["eqd2"] == 110.0
+    for organ in ("Rectum", "Sigmoid", "Colon"):
+        assert reirradiation_constraints[organ]["eqd2"] == 100.0
+    assert reirradiation_constraints["Small Bowel"]["eqd2"] == 90.0
+    assert reirradiation_constraints["Bladder"]["eqd2"] == 110.0
     assert reirradiation_constraints["Brain (Healthy Tissue)"]["eqd2"] == 100.0
 
 
