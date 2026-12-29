@@ -469,8 +469,8 @@ def _timmerman_normal(eqd2, note):
     return {
         "eqd2": eqd2, "ab": 3.0, "source": TIMMERMAN_2022,
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": f"{note} RadComp uses the published dose directly as EQD2, which is stricter than "
-                "converting it from 30 fractions.",
+        "note": f"{note} The table for 30 fractions is taken as the reference for conventional "
+                "treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion.",
     }
 
 

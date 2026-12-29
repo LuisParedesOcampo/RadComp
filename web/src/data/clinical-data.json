@@ -369,7 +369,7 @@
         "ab": 3.0,
         "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": "Maximum point dose of the great vessels, compared here with D1cc; the same table also limits D10cc to 60 Gy. RadComp uses the published dose directly as EQD2, which is stricter than converting it from 30 fractions."
+        "note": "Maximum point dose of the great vessels, compared here with D1cc; the same table also limits D10cc to 60 Gy. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion."
       },
       "min_interval_months": 6,
       "interval_from_source": false,
@@ -387,7 +387,7 @@
         "ab": 3.0,
         "source": "Timmerman, IJROBP 2022 (Table 11, 30 fractions)",
         "evidence": "No consensus (one author's tables, largely unvalidated)",
-        "note": "Maximum point dose of the skin; the table gives no value for the chest wall. RadComp uses the published dose directly as EQD2, which is stricter than converting it from 30 fractions."
+        "note": "Maximum point dose of the skin; the table gives no value for the chest wall. The table for 30 fractions is taken as the reference for conventional treatments at 2 Gy per fraction, so its doses are used as EQD2 without conversion."
       },
       "min_interval_months": 6,
       "interval_from_source": false,
