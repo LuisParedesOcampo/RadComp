@@ -2,7 +2,7 @@
  * Contents of the re-irradiation report (ESTRO-EORTC / ReCOG). Port of pdf_report.py:
  * tests/app.test.ts checks that every text is the same as in the Streamlit PDF.
  */
-import { hasRecovery, intervalConflict, intervalNotice, lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
+import { lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
 import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
 import { fixed } from "./format";
 
@@ -40,11 +40,11 @@ const decimal = (value: number) => (Number.isInteger(value) ? value.toFixed(1) :
 const gy = (value: number) => `${fixed(value)} Gy`;
 
 const VERDICTS = {
-  within: "Within re-irradiation cumulative constraint (model-based)",
+  within: "Within the limit in use (model-based)",
   borderline: "Borderline cumulative dose – caution advised",
-  above: "Above re-irradiation cumulative constraint – high risk",
+  above: "Above the limit in use – high risk",
   category: "Not evaluated: cumulative assessment not required for this category.",
-  interval: "Not evaluated: the question about the 12 months has not been answered.",
+  interval: "Not evaluated: the months from the last course that irradiated the organ are missing.",
   target: "Not evaluated: target volume, no upper dose constraint.",
   "no-constraint": "Not evaluated: no re-irradiation-specific cumulative constraint available.",
 };
@@ -103,7 +103,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
         ["Category", type],
         ["Definition", category.definition],
         ["Cumulative assessment", category.cumulative ? "Required" : "Not required (shown for reference only)"],
-        ...input.intervals.map((m, i): [string, string] => [`Interval RT${i + 1} to RT${i + 2}`, `${m} months`]),
+        ...input.months.map((m, i): [string, string] => [`Interval RT${i + 1} to ${planned.name}`, `${m} months`]),
       ],
     },
     { kind: "section", title: `3. Treatment courses (${meanDose ? "mean dose" : "dose"} to the organ at risk)` },
@@ -134,7 +134,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
         ].join(" + ") + ` = ${gy(analysis.bed)}`],
         ...previous.map((c, i): [string, string] => [
           `Recovery of ${c.name} effect at the time of ${planned.name}`,
-          `${c.recovery}% after ${analysis.months[i]} months (user-defined clinical judgement); ` +
+          `${c.recovery}% after ${input.months[i]} months (user-defined clinical judgement); ` +
             `BED after recovery ${gy(c.effectiveBed)}`,
         ]),
       ],
@@ -160,11 +160,8 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ["Assessment", VERDICTS[cmp?.ratioClass ?? analysis.notEvaluated!]],
     ],
   });
-  const interval = analysis.notEvaluated === "category" ? "" : [
-    intervalNotice(input.organ, input.longInterval, hasRecovery(input.courses)),
-    intervalConflict(input.organ, input.longInterval, input.intervals),
-  ].filter(Boolean).join(" ");
-  if (interval) blocks.push({ kind: "paragraph", text: interval, style: "bold" });
+  const limitText = [analysis.limitNotice, analysis.monthsWarning].filter(Boolean).join(" ");
+  if (limitText) blocks.push({ kind: "paragraph", text: limitText, style: "bold" });
   if (constraint) blocks.push({ kind: "paragraph", text: `Note: ${constraint.note}`, style: "italic" });
 
   if (cmp) {

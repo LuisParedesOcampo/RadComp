@@ -5,10 +5,10 @@
  */
 import { MAX_COURSES } from "./case-io";
 import {
-  constraints, limitText, organs, RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, MICHIGAN_NOTICE, recoveryGuide, recoveryText, reirradiationTypes,
+  constraints, limitText, normalLimitText, organs, RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, MICHIGAN_NOTICE, recoveryGuide, recoveryText, reirradiationTypes,
 } from "./clinical";
 import { RADRESUME_URL, REPOSITORY_URL, SITE_URL } from "./config";
-import { limitPaper, michiganPaper, recoveryPaper } from "./references";
+import { limitPaper, michiganPaper, normalLimitPaper, recoveryPaper } from "./references";
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -18,14 +18,16 @@ const link = (url: string, text: string) =>
 
 const limitRows = Object.entries(constraints).map(([organ, c]) => {
   const paper = limitPaper(organ);
-  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(limitText(c!))}</td>` +
+  const normal = normalLimitPaper(organ);
+  return `<tr><th scope="row">${escape(organ)}</th><td>${escape(normalLimitText(c!))}` +
+    `${normal ? `<br />${link(normal.url, normal.name)}. ${escape(c!.normal_limit!.evidence)}` : ""}</td><td>${escape(limitText(c!))}</td>` +
     `<td>${escape(c!.evidence)}</td><td class="date">${c!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : escape(c!.source)}</td></tr>`;
 }).join("\n");
 
 const recoveryRows = Object.entries(recoveryGuide).map(([organ, guide]) => {
   const paper = recoveryPaper(organ);
-  const comment = [guide!.limit_warning, guide!.note].filter(Boolean).join(" ");
+  const comment = guide!.note;
   return `<tr><th scope="row">${escape(organ)}</th><td>${escape(recoveryText(guide!))}</td>` +
     `<td>${escape(guide!.evidence)}</td><td>${escape(guide!.michigan ?? "Not included")}</td><td>${escape(comment)}</td><td class="date">${guide!.reviewed}</td>` +
     `<td>${paper ? link(paper.url, paper.name) : ""}</td></tr>`;
@@ -55,8 +57,11 @@ const questions: [question: string, answer: string][] = [
     <p>These cumulative EQD2 limits come from published re-irradiation studies. Many are based on retrospective data
     and are not firm limits. They can change as new evidence appears, so the table shows when the literature was last
     reviewed for each one.</p>
+    <p>Each limit applies to the sum of all courses. The re-irradiation limit already allows for some recovery, so
+    RadComp uses it only from a minimum interval and with 0% recovery. For shorter intervals, or if a percentage of
+    recovery is entered, it uses the normal limit, that of a single course, so that recovery is not counted twice.</p>
     <div class="scroll"><table class="limits">
-    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Cumulative limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
+    <thead><tr><th scope="col">Organ at risk</th><th scope="col">Normal limit</th><th scope="col">Re-irradiation limit</th><th scope="col">Evidence</th><th scope="col">Last reviewed</th><th scope="col">Reference</th></tr></thead>
     <tbody>
 ${limitRows}
     </tbody></table></div>

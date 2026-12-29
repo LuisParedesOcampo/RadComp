@@ -194,8 +194,8 @@ def build_reirradiation_pdf(data: dict) -> bytes:
         ]
     rows.append(("Assessment", data["verdict"]))
     _rows(pdf, rows)
-    if data.get("interval_notice"):
-        _paragraph(pdf, data["interval_notice"], style="B")
+    if data.get("limit_notice"):
+        _paragraph(pdf, data["limit_notice"], style="B")
     if constraint is not None and constraint.get("note"):
         _paragraph(pdf, f"Note: {constraint['note']}", style="I")
 

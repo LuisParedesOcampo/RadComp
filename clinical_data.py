@@ -410,23 +410,111 @@ _EVIDENCE = {
 # mensual, aunque ningún límite cambie.
 CONSTRAINTS_REVIEWED = "2026-12-28"
 
-# Los máximos de Slevin et al. 2021 solo valen a partir de 12 meses. Con menos se usa el
-# valor propuesto sin recuperación. La app lo decide con una sola pregunta de Sí o No, sin
-# respuesta por defecto (decisión de Luis: pedir meses por curso complicaba la herramienta).
-_MIN_INTERVAL_MONTHS = 12
-_WITHOUT_RECOVERY = {"Rectum": 80.0, "Sigmoid": 80.0, "Colon": 80.0, "Small Bowel": 70.0,
-                     "Bladder": 80.0}
-for _organ, _eqd2 in _WITHOUT_RECOVERY.items():
+# ---------------------------------------------------------------------------
+# Límite normal (sin reirradiación) de cada órgano y regla que elige entre los dos
+# ---------------------------------------------------------------------------
+# Propuesta de Luis (dic 2026): los límites de reirradiación ya permiten algo de
+# recuperación, así que solo se usan si ha pasado el intervalo mínimo y todos los % son 0.
+# En otro caso se usa el límite normal. Se compara con la misma métrica que el de reirradiación.
+SLEVIN_NORMAL = {
+    "source": SLEVIN_2021,
+    "evidence": "No consensus (expert panel proposal)",
+    "note": "Optimal value proposed without recovery, based on limits for a first SABR course "
+            "used cumulatively. It did not reach consensus.",
+}
+EPTN_2018 = "Lambrecht et al., Radiother Oncol 2018 (European Particle Therapy Network consensus)"
+LEE_2019 = "Lee et al., IJROBP 2019 (international guideline for nasopharyngeal carcinoma)"
+HASLETT_2021 = "Haslett et al., IJROBP 2021 (isotoxic IMRT trial in stage III lung cancer)"
+STRAUSS_2019 = "Strauss et al., BMC Cancer 2019 (SCALOP-2 pancreatic cancer trial protocol)"
+_HASLETT_NORMAL = {
+    "eqd2": 76.0, "ab": 3.0, "source": HASLETT_2021, "evidence": "No consensus (trial protocol)",
+    "note": "Maximum EQD2 allowed to the mediastinal envelope (heart, trachea, proximal bronchial "
+            "tree, esophagus and upper mediastinal vessels) in one course. The paper does not state "
+            "the α/β; RadComp uses 3 Gy.",
+}
+_STRAUSS_NORMAL = {
+    "eqd2": 60.0, "ab": 3.0, "source": STRAUSS_2019, "evidence": "No consensus (trial protocol)",
+    "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was "
+            "58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation.",
+}
+
+_NORMAL_LIMITS = {
+    "Spinal Cord": {
+        "eqd2": 50.0, "ab": 2.0,
+        "source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)",
+        "evidence": "Review (QUANTEC)",
+        "note": "Customary limit at 2 Gy per fraction. The estimated risk of myelopathy is below "
+                "1% at 54 Gy.",
+    },
+    "Brainstem": {
+        "eqd2": 54.0, "ab": 2.0, "source": EPTN_2018, "evidence": "Consensus (EPTN)",
+        "note": "D0.03cc of the interior of the brainstem; 60 Gy is accepted at its surface.",
+    },
+    "Optic Nerve / Chiasm": {
+        "eqd2": 55.0, "ab": 2.0, "source": EPTN_2018, "evidence": "Consensus (EPTN)",
+        "note": "D0.03cc of the chiasm and the optic nerves.",
+    },
+    "Brain (Healthy Tissue)": {
+        "eqd2": 60.0, "ab": 3.0,
+        "source": "Lawrence et al., IJROBP 2010 (QUANTEC)",
+        "evidence": "Review (QUANTEC)",
+        "note": "Lower end of the 60 to 84 Gy range given for a 5% risk of radionecrosis, whose "
+                "central estimate is 72 Gy.",
+    },
+    "Temporal Lobe": {
+        "eqd2": 65.0, "ab": 3.0, "source": LEE_2019, "evidence": "Guideline (expert panel)",
+        "note": "Desirable D0.03cc for early-stage tumors; 70 Gy for advanced stages and 72 Gy as "
+                "the highest accepted. Doses given at about 2 Gy per fraction.",
+    },
+    "Brachial Plexus": {
+        "eqd2": 66.0, "ab": 3.0, "source": LEE_2019, "evidence": "Guideline (expert panel)",
+        "note": "Desirable D0.03cc; 70 Gy is the highest accepted. RTOG 0617 also used 66 Gy.",
+    },
+    "Mandible": {
+        "eqd2": 70.0, "ab": 3.0, "source": LEE_2019, "evidence": "Guideline (expert panel)",
+        "note": "Given as D2%; comparing it with D0.03cc, as RadComp does, is slightly stricter. "
+                "75 Gy is the highest accepted.",
+    },
+    "Esophagus": _HASLETT_NORMAL,
+    "Bronchial Tree / Trachea": _HASLETT_NORMAL,
+    "Stomach": _STRAUSS_NORMAL,
+    "Duodenum": _STRAUSS_NORMAL,
+    "Liver": {
+        "eqd2": 30.0, "ab": 3.0, "source": STRAUSS_2019, "evidence": "No consensus (trial protocol)",
+        "note": "Highest mean dose allowed in one course; the optimal value was 28 Gy. It is the same "
+                "as the re-irradiation limit.",
+    },
+    "Sacral Plexus": {
+        "eqd2": 67.0, "ab": 2.0, "source": SLEVIN_2021,
+        "evidence": "Consensus (expert panel, 79% agreement)",
+        "note": "Optimal value without recovery, based on the limit for a first SABR course used "
+                "cumulatively.",
+    },
+    # Elegidos por Luis (dic 2026)
+    "Rectum": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
+    "Sigmoid": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
+    "Colon": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
+    "Small Bowel": {"eqd2": 70.0, "ab": 3.0, **SLEVIN_NORMAL},
+    "Bladder": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
+    # Sin límite normal comparable: aorta (76 Gy o 144 Gy según la fuente), carótida
+    # (no definido) y pared torácica / piel. Mantienen siempre el de reirradiación.
+}
+
+# Intervalo mínimo que indica la fuente de cada límite de reirradiación. Las demás fuentes
+# no lo indican: RadComp exige entonces 6 meses como precaución.
+_SOURCE_INTERVALS = {
+    "Spinal Cord": 6,     # Nieder et al. 2006
+    "Sacral Plexus": 6,   # Smith et al. 2020 (criterio de inclusión)
+    "Rectum": 12, "Sigmoid": 12, "Colon": 12, "Small Bowel": 12, "Bladder": 12,  # Slevin et al. 2021
+}
+_CAUTION_INTERVAL = 6
+for _organ, _normal in _NORMAL_LIMITS.items():
     _constraint = reirradiation_constraints[_organ]
-    _constraint["min_interval_months"] = _MIN_INTERVAL_MONTHS
-    _constraint["without_recovery"] = {
-        "eqd2": _eqd2,
-        "evidence": "No consensus (expert panel proposal)",
-        "note": f"Optimal value proposed without recovery, based on limits for a first SABR "
-                f"course used cumulatively. It did not reach consensus. For intervals of at "
-                f"least {_MIN_INTERVAL_MONTHS} months, the maximum proposed is "
-                f"{_constraint['eqd2']:g} Gy.",
-    }
+    _constraint["normal_limit"] = _normal
+    # Con el mismo valor en los dos límites, los meses no deciden nada
+    if _normal["eqd2"] != _constraint["eqd2"]:
+        _constraint["min_interval_months"] = _SOURCE_INTERVALS.get(_organ, _CAUTION_INTERVAL)
+        _constraint["interval_from_source"] = _organ in _SOURCE_INTERVALS
 
 
 # Línea fija junto al semáforo, en todos los órganos (petición de Luis, dic 2026)
@@ -435,78 +523,101 @@ SHORT_INTERVAL_NOTE = (
     "clinical review is required even if the dose is within the limit."
 )
 
-INTERVAL_QUESTION = (
-    f"Have {_MIN_INTERVAL_MONTHS} months or more passed since the last treatment that "
-    f"irradiated this organ?"
-)
 INTERVAL_PENDING = (
-    f"Answer the question about the {_MIN_INTERVAL_MONTHS} months to choose the limit. Until "
-    f"then the cumulative dose is not compared."
+    "Enter the months from the last course that irradiated this organ to choose the limit. "
+    "Until then the cumulative dose is not compared."
 )
 
 
-def applicable_constraint(constraint, long_interval, any_recovery):
-    """The constraint to compare with. `long_interval` is the answer to INTERVAL_QUESTION
-    (True, False or None); `any_recovery`, whether a previous course has recovery above 0%.
+def limit_choice(constraint, previous):
+    """Which of the two limits applies, and why.
 
-    The maximum already allows for recovery, so it is used only from 12 months and with 0%
-    in every course; otherwise recovery would be counted twice. Returns None if the limit
-    needs an answer that is missing."""
+    `previous`: (dose, months to the planned course or None, recovery %) of each previous
+    course, oldest first. Courses with no dose to the organ do not count. Returns
+    - None: the organ does not have two different limits
+    - "pending": the months of the last course that irradiated the organ are missing
+    - "first", "short", "recovery": normal limit (no previous dose, interval below the
+      minimum, or recovery entered, which would be counted twice)
+    - "reirradiation": re-irradiation limit"""
     if not constraint or "min_interval_months" not in constraint:
-        return constraint
-    if long_interval is None:
         return None
-    if long_interval and not any_recovery:
-        return constraint
-    return {**constraint, **constraint["without_recovery"]}
+    irradiated = [(months, recovery) for dose, months, recovery in previous if dose > 0]
+    if not irradiated:
+        return "first"
+    if irradiated[-1][0] is None:
+        return "pending"
+    if last_interval(previous) < constraint["min_interval_months"]:
+        return "short"
+    return "recovery" if any(recovery > 0 for _, recovery in irradiated) else "reirradiation"
+
+
+def last_interval(previous):
+    """Months from the most recent course that irradiated the organ, or None."""
+    return min((months for dose, months, _ in previous if dose > 0 and months is not None),
+               default=None)
+
+
+def applicable_constraint(constraint, choice):
+    """The limit to compare with, or None while the choice is pending."""
+    if choice == "pending":
+        return None
+    if choice in ("first", "short", "recovery"):
+        return {**constraint, **constraint["normal_limit"]}
+    return constraint
 
 
 def recovery_limit_note(constraint):
     """Warning to show before a recovery percentage is entered, or None."""
     if not constraint or "min_interval_months" not in constraint:
         return None
-    lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
-    return (f"If you enter a recovery percentage, RadComp will use the {lower} limit, without recovery. "
-            f"The {constraint['eqd2']:g} Gy limit already allows for some recovery, so using "
-            f"both would count it twice.")
+    return (f"If you enter a recovery percentage, RadComp will use the normal limit, "
+            f"{constraint['normal_limit']['eqd2']:g} Gy. The re-irradiation limit, "
+            f"{constraint['eqd2']:g} Gy, already allows for some recovery, so using both would "
+            f"count it twice.")
 
 
-def interval_notice(constraint, long_interval, any_recovery):
+def limit_notice(constraint, choice, months):
     """Which limit is in use and why, or None if there is nothing to say.
 
-    `constraint`: entry of reirradiation_constraints, not the applicable one."""
-    if not constraint or "min_interval_months" not in constraint or long_interval is None:
+    `constraint`: entry of reirradiation_constraints, not the applicable one.
+    `months`: result of last_interval."""
+    if choice in (None, "pending"):
         return None
     minimum = constraint["min_interval_months"]
-    lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
-    maximum = f"{constraint['eqd2']:g} Gy"
-    if not long_interval:
-        return (f"Limit in use: {lower}, without recovery, because less than {minimum} months "
-                f"have passed since the last treatment that irradiated this organ. The "
-                f"{maximum} limit applies only from {minimum} months.")
-    if any_recovery:
-        return (f"Limit in use: {lower}, without recovery, because you entered a recovery "
-                f"percentage. The {maximum} limit already allows for some recovery, so using "
-                f"both would count it twice. It applies only with 0% in every previous course.")
-    return (f"Limit in use: {maximum}, because {minimum} months or more have passed since the "
-            f"last treatment that irradiated this organ and no recovery was entered. This limit "
-            f"already allows for some recovery.")
+    normal = f"Limit in use: {constraint['normal_limit']['eqd2']:g} Gy, the normal limit, because"
+    reirradiation = f"{constraint['eqd2']:g} Gy"
+    elapsed = f"{months} month{'' if months == 1 else 's'}"
+    if choice == "first":
+        return f"{normal} no previous course gave dose to this organ."
+    if choice == "short":
+        basis = ("" if constraint["interval_from_source"] else
+                 " (a RadComp precaution, its source does not state a minimum interval)")
+        return (f"{normal} the last treatment that irradiated this organ was {elapsed} before. The "
+                f"re-irradiation limit, {reirradiation}, applies only from {minimum} months{basis}.")
+    if choice == "recovery":
+        return (f"{normal} you entered a recovery percentage. The re-irradiation limit, "
+                f"{reirradiation}, already allows for some recovery, so using both would count it "
+                f"twice. It applies only with 0% in every previous course.")
+    return (f"Limit in use: {reirradiation}, the re-irradiation limit, because the last treatment "
+            f"that irradiated this organ was {elapsed} before (minimum {minimum}) and no recovery "
+            f"was entered.")
 
 
-def interval_conflict(constraint, long_interval, last_months, n_courses):
-    """Warning when the last interval of the report contradicts the answer, or None."""
-    if (not constraint or "min_interval_months" not in constraint
-            or long_interval is None or last_months is None):
+def months_order_warning(pairs):
+    """`pairs`: (i, j) where the more recent course j has more months than the older i."""
+    if not pairs:
         return None
-    minimum = constraint["min_interval_months"]
-    if (last_months >= minimum) == long_interval:
-        return None
-    text = (f"Check the interval: you answered {'Yes' if long_interval else 'No'} to the "
-            f"question about the {minimum} months, but the report says {last_months} months "
-            f"from RT{n_courses - 1} to RT{n_courses}.")
-    if long_interval:
-        text += f" Yes is right only if RT{n_courses - 1} gave almost no dose to this organ."
-    return text
+    listed = ", ".join(f"RT{j} > RT{i}" for i, j in pairs)
+    return (f"Check the months: a more recent course cannot be further from the planned course "
+            f"than an older one ({listed}).")
+
+
+def lql_alpha_beta(organ, ab):
+    """Lowest α/β among the organ's and those of its limits: it decides when LQL is offered."""
+    constraint = reirradiation_constraints.get(organ)
+    if constraint is None:
+        return ab
+    return min(ab, constraint["ab"], constraint.get("normal_limit", constraint)["ab"])
 
 
 for _organ, _constraint in reirradiation_constraints.items():
@@ -631,7 +742,9 @@ RECOVERY_GUIDE_NOTICE = (
     "sources disagree. RadComp never fills them in: the user decides, and 0% is the most "
     "conservative option. "
     "The months count from the end of the previous course to the planned course. For "
-    "intervals shorter than those shown, assume no recovery."
+    "intervals shorter than those shown, assume no recovery. "
+    "For organs with a normal limit, RadComp uses that limit instead of the re-irradiation "
+    "limit as soon as a percentage is entered, so that recovery is not counted twice."
 )
 # Anexo E2 de Paradis et al. 2019, consultado en el original (conjunto abierto de PMC, PMC6817723)
 MICHIGAN_2019 = "Paradis et al., Adv Radiat Oncol 2019"
@@ -639,8 +752,7 @@ MICHIGAN_NOTICE = (
     "The Michigan template (Paradis et al. 2019) is one department's working form. Its authors "
     "say that some values are only institutional consensus and that it is not endorsed for use "
     "elsewhere. It pairs each percentage with its own cumulative limit (D0.1cc, α/β 2.5 Gy), "
-    "shown in brackets and lower than most RadComp limits. Using its percentages with the "
-    "RadComp limits is less conservative than the template."
+    "shown in brackets, which may be lower than the limit that RadComp uses."
 )
 _MICHIGAN_COMMON = "10% from 3 months, 25% from 6 months, 50% from 12 months"
 _MICHIGAN_BOWEL = "25% from 6 months, 50% after 3 years"
@@ -658,13 +770,6 @@ _MICHIGAN = {
     "Lung (Healthy Tissue)": ("25% from 6 months, 50% after 2 years", "set for each case"),
     "Liver": ("50% from 6 months, 100% after 2 years", "based on NTCP"),
 }
-
-# Smith et al. 2020 no dicen si el límite ya incluye la recuperación que asumieron.
-_SMITH_LIMIT_WARNING = (
-    "Be careful with the RadComp limit: Smith et al. 2020 assumed recovery of up to one "
-    "third for the sacral nerve roots, and it is not clear whether the limit already "
-    "includes it. 0% is the safe choice."
-)
 
 PRICE_2021 = "Price et al., Adv Radiat Oncol 2021"
 NIEDER_2000 = "Nieder et al., Semin Radiat Oncol 2000"
@@ -767,14 +872,7 @@ recovery_guide = {
     "Mandible": {**_NONE, "note": ""},
 }
 
-_LIMIT_WARNINGS = {
-    # Slevin et al. 2021 promedian límites publicados con y sin recuperación (tabla 4)
-    **{organ: recovery_limit_note(reirradiation_constraints[organ]) for organ in _WITHOUT_RECOVERY},
-    "Sacral Plexus": _SMITH_LIMIT_WARNING,
-}
-
 for _organ, _guide in recovery_guide.items():
-    _guide["limit_warning"] = _LIMIT_WARNINGS.get(_organ)
     _guide["reviewed"] = RECOVERY_REVIEWED
     # None si la plantilla de Michigan no incluye el órgano
     _guide["michigan"] = "{} (limit: {})".format(*_MICHIGAN[_organ]) if _organ in _MICHIGAN else None

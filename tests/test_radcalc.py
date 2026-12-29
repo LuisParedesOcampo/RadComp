@@ -130,6 +130,7 @@ def test_recovery_order_issues():
     assert recovery_order_issues([50, 50]) == []
     assert recovery_order_issues([30, 50]) == [(1, 2)]
     assert recovery_order_issues([20, 30, 10]) == [(1, 2)]
+    assert recovery_order_issues([20, None, 30]) == [(1, 3)]
 
 
 def test_eqd2_from_bed():
@@ -284,12 +285,54 @@ def test_recovery_guide_covers_every_organ_at_risk():
         assert guide["evidence"] and guide["reviewed"]
 
 
-def test_recovery_guide_warns_about_limits_that_allow_for_recovery():
-    from clinical_data import recovery_guide, reirradiation_constraints
-    for organ, constraint in reirradiation_constraints.items():
-        note = constraint["note"].lower()
-        includes = "allowing for recovery" in note or "assumed recovery" in note
-        assert bool(recovery_guide[organ]["limit_warning"]) == includes, organ
+def test_normal_limits():
+    # Proposed to the user (Dec 2026); pelvic values already chosen by him
+    normal = {organ: c["normal_limit"]["eqd2"] for organ, c in reirradiation_constraints.items()
+              if "normal_limit" in c}
+    assert normal == {
+        "Spinal Cord": 50, "Brainstem": 54, "Optic Nerve / Chiasm": 55, "Temporal Lobe": 65,
+        "Brain (Healthy Tissue)": 60, "Brachial Plexus": 66, "Mandible": 70, "Esophagus": 76,
+        "Bronchial Tree / Trachea": 76, "Stomach": 60, "Duodenum": 60, "Liver": 30,
+        "Sacral Plexus": 67, "Rectum": 80, "Sigmoid": 80, "Colon": 80, "Small Bowel": 70,
+        "Bladder": 80,
+    }
+    assert set(reirradiation_constraints) - set(normal) == {
+        "Aorta", "Carotid Artery", "Chest Wall / Skin"}
+    for organ, value in normal.items():
+        c = reirradiation_constraints[organ]
+        assert value <= c["eqd2"] and c["normal_limit"]["source"] and c["normal_limit"]["evidence"]
+        assert ("min_interval_months" in c) == (value < c["eqd2"])
+
+
+@pytest.mark.parametrize("previous, expected", [
+    ([(45, 6, 0)], "reirradiation"),
+    ([(45, 5, 0)], "short"),
+    ([(45, None, 0)], "pending"),
+    ([(45, None, 50)], "pending"),
+    ([(45, 24, 25)], "recovery"),
+    ([(0, None, 0)], "first"),
+    ([(45, 24, 0), (30, 5, 0)], "short"),          # the most recent one decides
+    ([(45, 24, 0), (0, 3, 50)], "reirradiation"),  # no dose to the organ: does not count
+    ([(45, 24, 0), (30, None, 0)], "pending"),
+    ([(45, None, 0), (30, 8, 0)], "reirradiation"),
+    ([(45, 3, 0), (30, 8, 0)], "short"),           # wrong order: the shortest one
+])
+def test_limit_choice(previous, expected):
+    from clinical_data import applicable_constraint, last_interval, limit_choice, limit_notice
+    cord = reirradiation_constraints["Spinal Cord"]
+    choice = limit_choice(cord, previous)
+    assert choice == expected
+    limit = applicable_constraint(cord, choice)
+    value = {"pending": None, "reirradiation": 67.75}.get(expected, 50.0)
+    assert (limit and limit["eqd2"]) == value
+    notice = limit_notice(cord, choice, last_interval(previous))
+    assert notice is None if value is None else f"Limit in use: {value:g} Gy" in notice
+
+
+def test_same_or_missing_normal_limit_needs_no_months():
+    from clinical_data import limit_choice
+    for organ in ("Liver", "Aorta"):
+        assert limit_choice(reirradiation_constraints[organ], [(20, None, 0)]) is None
 
 
 def test_michigan_template_matches_appendix_e2():

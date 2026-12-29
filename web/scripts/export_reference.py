@@ -26,12 +26,12 @@ sys.path.insert(0, str(ROOT))
 import clinical_data as cd  # noqa: E402
 import pdf_report  # noqa: E402
 import radcalc as rc  # noqa: E402
-from case_io import build_case, long_interval_key  # noqa: E402
+from case_io import build_case, months_key  # noqa: E402
 
 VERDICTS = {
-    "Within re-irradiation cumulative constraint (model-based)": "within",
+    "Within the limit in use (model-based)": "within",
     "Borderline cumulative dose – caution advised": "borderline",
-    "Above re-irradiation cumulative constraint – high risk": "above",
+    "Above the limit in use – high risk": "above",
 }
 BUDGET_FX = [1, 3, 5, 10, 15, 25]
 
@@ -61,7 +61,6 @@ def clinical():
         "recoveryGuideNotice": cd.RECOVERY_GUIDE_NOTICE,
         "recoveryGuideTitle": cd.RECOVERY_GUIDE_TITLE,
         "michiganNotice": cd.MICHIGAN_NOTICE,
-        "intervalQuestion": cd.INTERVAL_QUESTION,
         "shortIntervalNote": cd.SHORT_INTERVAL_NOTE,
         "intervalPending": cd.INTERVAL_PENDING,
         "meanDoseNotice": cd.MEAN_DOSE_NOTICE,
@@ -113,12 +112,22 @@ def core():
     }
 
 
+def random_months(rng, n):
+    """Months to the planned course: mostly complete and in order, as a person enters them."""
+    months = [rng.pick([1, 3, 5, 6, 9, 12, 18, 30, 60]) for _ in range(n)]
+    if rng.pick([True, True, True, True, False]):
+        months.sort(reverse=True)
+    if rng.pick([True, False, False, False]):
+        months[rng.pick(range(n))] = None
+    return months
+
+
 def app_inputs():
     rng = Rng(7)
     types = list(cd.reirradiation_types)
     inputs = [
         # Case of the validated abstract, without and with LQL
-        {"organ": "Spinal Cord", "ab": 2.0, "type": types[0], "intervals": [12],
+        {"organ": "Spinal Cord", "ab": 2.0, "type": types[0], "months": [12],
          "courses": [{"total_dose": 30.0, "fractions": 10, "use_lql": False, "recovery_percentage": 0},
                      {"total_dose": 14.0, "fractions": 1, "use_lql": lql, "recovery_percentage": None}]}
         for lql in (False, True)
@@ -130,26 +139,23 @@ def app_inputs():
                 "organ": organ,
                 "ab": data["ab"] if k < 3 else rng.between(0.5, 12, 1),
                 "type": types[k % 2] if k < 4 else rng.pick(types),
-                "intervals": [rng.pick([None, 3, 5, 6, 12, 30]) for _ in courses[1:]],
+                "months": random_months(rng, len(courses) - 1),
                 "courses": courses,
             })
     # Planned dose at the maximum given by the dose budget: borderline, next to the limit
     for organ, limit in cd.reirradiation_constraints.items():
         dose = 45.0 if limit["eqd2"] > 50 else 15.0  # must leave some budget (liver: 30 Gy mean)
         first = {"total_dose": dose, "fractions": 25, "use_lql": False, "recovery_percentage": 0}
-        limit = cd.applicable_constraint(limit, True, False)
         budget = rc.dose_budget([first], limit["eqd2"], limit["ab"], [5])
         planned = {"total_dose": budget["rows"][0]["max_limit"], "fractions": 5,
                    "use_lql": False, "recovery_percentage": None}
         inputs.append({"organ": organ, "ab": cd.clinical_data[organ]["ab"], "type": types[0],
-                       "intervals": [12], "courses": [first, planned],
-                       "long_interval": True})
+                       "months": [12], "courses": [first, planned]})
     return inputs
 
 
 def add_report_fields(inputs):
     for i, case in enumerate(inputs):
-        case.setdefault("long_interval", [True, False, None][i % 3])
         case["case_id"] = f"case-{i:03}" if i % 4 else ""
         case["notes"] = ["", "Recovery of 25% agreed.\nReviewed.", "Año ≥ 1, α/β “late” – ok"][i % 3]
         case["techniques"] = [["", "VMAT", "SBRT"][(i + k) % 3] for k in range(len(case["courses"]))]
@@ -193,14 +199,12 @@ def session_state(case):
         state[f"lql_{suffix}"] = course["use_lql"]
         if course["recovery_percentage"] is not None:
             state[f"recovery_{i}"] = course["recovery_percentage"]
-    for i, months in enumerate(case["intervals"], start=1):
-        state[f"interval_{i}"] = months
+    for i, months in enumerate(case["months"], start=1):
+        state[months_key(i, len(case["courses"]))] = months
     for i, technique in enumerate(case.get("techniques", []), start=1):
         state[f"technique_{i}"] = technique
     if case.get("metric"):
         state[f"dose_metric_{case['organ']}"] = case["metric"]
-    state[long_interval_key(case["organ"], len(case["courses"]))] = {
-        True: "Yes", False: "No"}.get(case.get("long_interval"))
     state["case_id"] = case.get("case_id", "")
     state["clinical_notes"] = case.get("notes", "")
     return state
@@ -286,8 +290,8 @@ def run_app(case):
         "orderWarning": any("Recovery of a more recent course" in w for w in warnings),
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
-        "intervalNotice": next((e.value for e in at.info if e.value.startswith("Limit in use:")), None),
-        "intervalConflict": next((w for w in warnings if w.startswith("Check the interval:")), None),
+        "limitNotice": next((e.value for e in at.info if e.value.startswith("Limit in use:")), None),
+        "monthsWarning": next((w.replace("⚠️ ", "") for w in warnings if "Check the months:" in w), None),
         "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],
         "report": record_report(reports[0]) if reports else None,

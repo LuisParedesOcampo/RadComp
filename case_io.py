@@ -8,6 +8,8 @@ case is loaded, so a file can never carry stale numbers.
 import json
 from datetime import datetime
 
+from radcalc import months_to_planned
+
 CASE_FORMAT = "radcomp-case"
 CASE_VERSION = 1
 MODES = ("Re-irradiation", "Standard Comparison")
@@ -35,9 +37,9 @@ def dose_metric_key(organ: str) -> str:
     return f"dose_metric_{organ}"
 
 
-def long_interval_key(organ: str, n_courses: int) -> str:
-    # Por órgano y número de cursos: si cambian, la pregunta de los 12 meses se repite
-    return f"long_interval_{organ}_{n_courses}"
+def months_key(index: int, n_courses: int) -> str:
+    # Meses hasta el curso planificado: si cambia el número de cursos, se piden de nuevo
+    return f"months_{index}_of_{n_courses}"
 
 
 def counter_key(mode: str) -> str:
@@ -80,11 +82,10 @@ def build_case(state, mode: str, organ: str, n_courses: int, defaults=None) -> s
         case["recovery_percentages"] = [get(f"recovery_{i}") or 0
                                         for i in range(1, n_courses)]
         case["reirradiation_type"] = get("reirradiation_type")
-        case["interval_at_least_12_months"] = {"Yes": True, "No": False}.get(
-            get(long_interval_key(organ, n_courses)))
+        case["months_to_planned"] = [get(months_key(i, n_courses))
+                                     for i in range(1, n_courses)]
         case["report"] = {
             "case_id": get("case_id") or "",
-            "intervals_months": [get(f"interval_{i}") for i in range(1, n_courses)],
             "dose_metric": get(dose_metric_key(organ)) or "",
             "notes": get("clinical_notes") or "",
         }
@@ -109,6 +110,22 @@ def _number(value, name, errors, minimum=None, maximum=None, integer=False):
     if maximum is not None and value > maximum:
         errors.append(f"{name} must be ≤ {maximum}.")
     return value
+
+
+def _months(data, report, n, errors):
+    """Months from each previous course to the planned one. Older files have the intervals
+    between consecutive courses in the report instead."""
+    older = "months_to_planned" not in data
+    name = "intervals_months" if older else "months_to_planned"
+    values = (report.get(name) if older else data[name]) or [None] * (n - 1)
+    if not isinstance(values, list) or len(values) != n - 1:
+        errors.append(f"{name} must have {n - 1} values.")
+        return []
+    label = "Interval" if older else "Months of RT"
+    values = [None if months is None else
+              _number(months, f"{label}{' ' if older else ''}{i}", errors, 0, integer=True)
+              for i, months in enumerate(values, start=1)]
+    return months_to_planned(values) if older and not errors else values
 
 
 def _text(value, name, errors):
@@ -181,25 +198,12 @@ def parse_case(raw, organs, reirradiation_types) -> dict:
         else:
             state["reirradiation_type"] = reirr_type
 
-        # Los casos guardados antes de esta pregunta no la tienen: queda sin responder
-        long_interval = data.get("interval_at_least_12_months")
-        if long_interval is not None and not isinstance(long_interval, bool):
-            errors.append("interval_at_least_12_months must be true, false or null.")
-        else:
-            state[long_interval_key(organ, n)] = {True: "Yes", False: "No"}.get(long_interval)
-
         report = data.get("report") or {}
         if not isinstance(report, dict):
             errors.append("report is not valid.")
             report = {}
-        intervals = report.get("intervals_months") or [None] * (n - 1)
-        if not isinstance(intervals, list) or len(intervals) != n - 1:
-            errors.append(f"intervals_months must have {n - 1} values.")
-        else:
-            for i, months in enumerate(intervals, start=1):
-                state[f"interval_{i}"] = (None if months is None else
-                                          _number(months, f"Interval {i}", errors, 0,
-                                                  integer=True))
+        for i, months in enumerate(_months(data, report, n, errors), start=1):
+            state[months_key(i, n)] = months
         state["case_id"] = _text(report.get("case_id"), "Case identifier", errors)
         state[dose_metric_key(organ)] = _text(report.get("dose_metric"),
                                               "Dose metric", errors)

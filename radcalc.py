@@ -102,16 +102,16 @@ def cumulative_eqd2(courses, ab: float) -> float:
     return eqd2_from_bed(cumulative_bed(courses, ab), ab)
 
 
-def recovery_order_issues(recovery_percentages):
+def recovery_order_issues(values):
     """
     Pares (i, j) de cursos (numerados desde 1) en los que un curso más reciente j
-    tiene más recuperación que uno anterior i.
+    tiene más recuperación (o más meses) que uno anterior i. Los None se ignoran.
     """
     return [
         (i + 1, j + 1)
-        for i in range(len(recovery_percentages))
-        for j in range(i + 1, len(recovery_percentages))
-        if recovery_percentages[j] > recovery_percentages[i]
+        for i in range(len(values))
+        for j in range(i + 1, len(values))
+        if None not in (values[i], values[j]) and values[j] > values[i]
     ]
 
 

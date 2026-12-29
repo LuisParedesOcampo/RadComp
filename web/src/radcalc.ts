@@ -75,12 +75,13 @@ export function cumulativeEqd2(courses: Course[], ab: number): number {
   return eqd2FromBed(cumulativeBed(courses, ab), ab);
 }
 
-/** Pairs [i, j] (from 1) where the more recent course j recovers more than the older i. */
-export function recoveryOrderIssues(recoveries: number[]): [number, number][] {
+/** Pairs [i, j] (from 1) where the more recent course j has a higher value (recovery or months) than the older i. */
+export function recoveryOrderIssues(values: (number | null)[]): [number, number][] {
   const issues: [number, number][] = [];
-  recoveries.forEach((older, i) => {
-    for (let j = i + 1; j < recoveries.length; j++) {
-      if (recoveries[j] > older) issues.push([i + 1, j + 1]);
+  values.forEach((older, i) => {
+    for (let j = i + 1; j < values.length; j++) {
+      const recent = values[j];
+      if (older !== null && recent !== null && recent > older) issues.push([i + 1, j + 1]);
     }
   });
   return issues;
