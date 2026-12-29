@@ -60,6 +60,7 @@ def clinical():
         "recoveryGuide": cd.recovery_guide,
         "recoveryGuideNotice": cd.RECOVERY_GUIDE_NOTICE,
         "recoveryGuideTitle": cd.RECOVERY_GUIDE_TITLE,
+        "defaultIntervalMonths": cd.DEFAULT_INTERVAL_MONTHS,
         "meanDoseNotice": cd.MEAN_DOSE_NOTICE,
     }
 
@@ -133,6 +134,7 @@ def app_inputs():
     for organ, limit in cd.reirradiation_constraints.items():
         dose = 45.0 if limit["eqd2"] > 50 else 15.0  # must leave some budget (liver: 30 Gy mean)
         first = {"total_dose": dose, "fractions": 25, "use_lql": False, "recovery_percentage": 0}
+        limit = cd.applicable_constraint(limit, [12])
         budget = rc.dose_budget([first], limit["eqd2"], limit["ab"], [5])
         planned = {"total_dose": budget["rows"][0]["max_limit"], "fractions": 5,
                    "use_lql": False, "recovery_percentage": None}
@@ -277,8 +279,7 @@ def run_app(case):
         "orderWarning": any("Recovery of a more recent course" in w for w in warnings),
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
-        "intervalNotice": next(([e.value, e in at.error] for e in [*at.warning, *at.error]
-                                if "limit applies only from" in e.value), None),
+        "intervalNotice": next((w for w in warnings if w.startswith("Limit in use:")), None),
         "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],
         "report": record_report(reports[0]) if reports else None,

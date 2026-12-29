@@ -289,7 +289,11 @@
       "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
       "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach the 75% agreement needed for consensus. Without recovery, the optimal value was 80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025).",
       "min_interval_months": 12,
-      "eqd2_without_recovery": 80.0,
+      "without_recovery": {
+        "eqd2": 80.0,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus. For intervals of at least 12 months, the maximum proposed is 100 Gy."
+      },
       "evidence": "No consensus (expert panel proposal)",
       "reviewed": "2026-12-28"
     },
@@ -300,7 +304,11 @@
       "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
       "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach the 75% agreement needed for consensus. Without recovery, the optimal value was 80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025).",
       "min_interval_months": 12,
-      "eqd2_without_recovery": 80.0,
+      "without_recovery": {
+        "eqd2": 80.0,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus. For intervals of at least 12 months, the maximum proposed is 100 Gy."
+      },
       "evidence": "No consensus (expert panel proposal)",
       "reviewed": "2026-12-28"
     },
@@ -311,7 +319,11 @@
       "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
       "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach the 75% agreement needed for consensus. Without recovery, the optimal value was 80 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025).",
       "min_interval_months": 12,
-      "eqd2_without_recovery": 80.0,
+      "without_recovery": {
+        "eqd2": 80.0,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus. For intervals of at least 12 months, the maximum proposed is 100 Gy."
+      },
       "evidence": "No consensus (expert panel proposal)",
       "reviewed": "2026-12-28"
     },
@@ -322,7 +334,11 @@
       "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
       "note": "Maximum proposed for intervals of at least 12 months, allowing for recovery, so entering additional recovery is less conservative. It did not reach consensus (41% agreement). Without recovery, the optimal value proposed was 70 Gy (no consensus). Other reported values: 110 Gy (Abusaris et al. 2012), 98 Gy (Smith et al. 2020), 95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025).",
       "min_interval_months": 12,
-      "eqd2_without_recovery": 70.0,
+      "without_recovery": {
+        "eqd2": 70.0,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus. For intervals of at least 12 months, the maximum proposed is 90 Gy."
+      },
       "evidence": "No consensus (expert panel proposal)",
       "reviewed": "2026-12-28"
     },
@@ -360,7 +376,11 @@
       "source": "Slevin et al., Radiother Oncol 2021 (international Delphi on pelvic SABR re-irradiation)",
       "note": "Maximum for intervals of at least 12 months, allowing for recovery (consensus, 81% agreement), so entering additional recovery is less conservative. Without recovery, the optimal value proposed was 80 Gy (no consensus). Other reported values: 120 Gy (Abusaris et al. 2012), 110 Gy D0.1cc (Pagett et al. 2025) and 95 Gy (Li et al. 2023).",
       "min_interval_months": 12,
-      "eqd2_without_recovery": 80.0,
+      "without_recovery": {
+        "eqd2": 80.0,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": "Optimal value proposed without recovery, based on limits for a first SABR course used cumulatively. It did not reach consensus. For intervals of at least 12 months, the maximum proposed is 110 Gy."
+      },
       "evidence": "Consensus (expert panel, 81% agreement)",
       "reviewed": "2026-12-28"
     },
@@ -451,7 +471,7 @@
     }
   },
   "recoveryNoConsensus": "No published consensus on recovery for this organ. In an international ESTRO-EORTC survey, centres were split between assuming no recovery and assuming partial recovery, with no agreed values (Willmann et al., Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option.",
-  "recoveryConstraintCaution": "Most published cumulative constraints, including most of those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. The constraints for rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. Entering recovery on top of them is less conservative.",
+  "recoveryConstraintCaution": "Most published cumulative constraints, including most of those used in RadComp, were derived by adding the doses of the courses without a recovery discount, so part of the recovery is already built into the constraint. The 12-month maximums for rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. Entering recovery on top of them is less conservative.",
   "recoveryGuide": {
     "Spinal Cord": {
       "value": "25% from 6 months, 50% from 12 months",
@@ -570,7 +590,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 25% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
       "reviewed": "2026-12-28"
     },
     "Sigmoid": {
@@ -578,7 +598,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
       "reviewed": "2026-12-28"
     },
     "Colon": {
@@ -586,7 +606,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
       "reviewed": "2026-12-28"
     },
     "Esophagus": {
@@ -602,7 +622,7 @@
       "evidence": "No consensus (UK SABR Consortium guidance)",
       "source": "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025",
       "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling. Paradis et al. 2019 use 50% after 12 months (as cited by Slevin et al. 2021), and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal tract.",
-      "limit_warning": "Keep 0% with the RadComp limit: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
       "reviewed": "2026-12-28"
     },
     "Bladder": {
@@ -610,7 +630,7 @@
       "evidence": "Review: no long-term recovery",
       "source": "Nieder et al., Semin Radiat Oncol 2000",
       "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
-      "limit_warning": "Keep 0% with the RadComp limit: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
+      "limit_warning": "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single percentage, it averages published limits with and without recovery).",
       "reviewed": "2026-12-28"
     },
     "Sacral Plexus": {
@@ -656,5 +676,6 @@
   },
   "recoveryGuideNotice": "Most of these values are assumptions used in practice, not measurements, and the sources disagree. RadComp never fills them in: the user decides, and 0% is the most conservative option. The months count from the end of the previous course to the planned course. For intervals shorter than those shown, assume no recovery.",
   "recoveryGuideTitle": "Guide only, not a recommendation. There is very little consensus on recovery, even less than on dose limits.",
+  "defaultIntervalMonths": null,
   "meanDoseNotice": "MEAN DOSE limit (Dmean), not maximum dose. For every course, enter the mean dose to the organ, not the maximum dose or the prescription dose."
 }

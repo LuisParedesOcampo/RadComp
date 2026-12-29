@@ -274,13 +274,26 @@ def test_six_colored_columns(mode, add_key):
     assert "course_card_6" in styles
 
 
-def test_interval_alert_for_pelvic_limits():
+def test_pelvic_limit_depends_on_the_interval():
     at = _run()
     at.sidebar.selectbox[0].set_value("Small Bowel").run()
-    assert any("applies only from 12 months" in w.value and "70 Gy" in w.value for w in at.warning)
+
+    def limit():
+        return next(m.value for m in at.metric if m.label.startswith("Re-irradiation limit"))
+
+    def notice():
+        return next(w.value for w in at.warning if "Limit in use" in w.value)
+
+    assert "[70 Gy" in limit() and "until you enter the months" in notice()
     at.number_input(key="interval_1").set_value(11).run()
-    assert any("does not apply" in e.value and "RT1 (11 months)" in e.value for e in at.error)
+    assert "[70 Gy" in limit() and "only 11 months" in notice()
     at.number_input(key="interval_1").set_value(12).run()
-    assert not any("does not apply" in e.value for e in at.error)
+    assert "[90 Gy" in limit() and "at least 12 months" in notice()
+    # Con otro curso manda el más reciente, aunque el primero sea antiguo
+    at.button(key="add_n_courses").click().run()
+    assert "[70 Gy" in limit()
+    at.number_input(key="interval_2").set_value(6).run()
+    assert "[70 Gy" in limit() and "from RT2 to RT3" in notice()
     at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    assert not any("applies only from" in w.value for w in at.warning)
+    assert "[67.75 Gy" in limit()
+    assert not any("Limit in use" in w.value for w in at.warning)

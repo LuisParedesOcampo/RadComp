@@ -410,36 +410,64 @@ _EVIDENCE = {
 # mensual, aunque ningún límite cambie.
 CONSTRAINTS_REVIEWED = "2026-12-28"
 
-# Límites máximos de Slevin et al. 2021: solo valen a partir de 12 meses. El segundo
-# valor es el propuesto sin recuperación (sin consenso), para intervalos más cortos.
-_MIN_INTERVAL = {
-    "Rectum": (12, 80.0), "Sigmoid": (12, 80.0), "Colon": (12, 80.0),
-    "Small Bowel": (12, 70.0), "Bladder": (12, 80.0),
-}
-for _organ, (_months, _eqd2) in _MIN_INTERVAL.items():
-    reirradiation_constraints[_organ]["min_interval_months"] = _months
-    reirradiation_constraints[_organ]["eqd2_without_recovery"] = _eqd2
+# Meses que aparecen al abrir la app en cada intervalo entre cursos (None = vacío).
+# Vacío a propósito: un valor por defecto puede ocultar que el intervalo real es más corto.
+DEFAULT_INTERVAL_MONTHS = None
+
+# Los máximos de Slevin et al. 2021 solo valen a partir de 12 meses. Con menos, o sin
+# intervalo introducido, se usa el valor propuesto sin recuperación (decisión de Luis).
+_MIN_INTERVAL_MONTHS = 12
+_WITHOUT_RECOVERY = {"Rectum": 80.0, "Sigmoid": 80.0, "Colon": 80.0, "Small Bowel": 70.0,
+                     "Bladder": 80.0}
+for _organ, _eqd2 in _WITHOUT_RECOVERY.items():
+    _constraint = reirradiation_constraints[_organ]
+    _constraint["min_interval_months"] = _MIN_INTERVAL_MONTHS
+    _constraint["without_recovery"] = {
+        "eqd2": _eqd2,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": f"Optimal value proposed without recovery, based on limits for a first SABR "
+                f"course used cumulatively. It did not reach consensus. For intervals of at "
+                f"least {_MIN_INTERVAL_MONTHS} months, the maximum proposed is "
+                f"{_constraint['eqd2']:g} Gy.",
+    }
+
+
+def _uses_maximum(constraint, months_to_planned):
+    # Manda el curso previo más reciente: es el que menos tiempo ha tenido para recuperarse
+    latest = months_to_planned[-1]
+    return latest is not None and latest >= constraint["min_interval_months"]
+
+
+def applicable_constraint(constraint, months_to_planned):
+    """The constraint to compare with, given the months from each previous course to the
+    planned one (None if unknown). Limits that need a minimum interval are replaced by
+    the value without recovery when the most recent previous course is closer."""
+    if not constraint or "min_interval_months" not in constraint:
+        return constraint
+    if _uses_maximum(constraint, months_to_planned):
+        return constraint
+    return {**constraint, **constraint["without_recovery"]}
 
 
 def interval_notice(constraint, months_to_planned):
-    """Alert for limits that need a minimum interval: (text, is the interval too short).
+    """Which limit is in use and why, or None if the limit does not depend on the interval.
 
-    `months_to_planned`: months from each previous course to the planned one (None if
-    unknown). Returns None when the limit has no minimum interval.
-    """
-    minimum = constraint.get("min_interval_months") if constraint else None
-    if minimum is None:
+    `constraint`: entry of reirradiation_constraints, not the applicable one."""
+    if not constraint or "min_interval_months" not in constraint:
         return None
-    planned = f"RT{len(months_to_planned) + 1}"
-    short = [f"RT{i} ({m} months)" for i, m in enumerate(months_to_planned, start=1)
-             if m is not None and m < minimum]
-    text = (f"The {constraint['eqd2']:g} Gy limit applies only from {minimum} months after the "
-            f"previous radiotherapy. For shorter intervals, the value proposed without "
-            f"recovery is {constraint['eqd2_without_recovery']:g} Gy EQD2 (no consensus).")
-    if short:
-        text = (f"This limit does not apply: less than {minimum} months before {planned} for "
-                f"{', '.join(short)}. {text}")
-    return text, bool(short)
+    minimum = constraint["min_interval_months"]
+    lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
+    maximum = f"{constraint['eqd2']:g} Gy"
+    previous, planned = f"RT{len(months_to_planned)}", f"RT{len(months_to_planned) + 1}"
+    latest = months_to_planned[-1]
+    if _uses_maximum(constraint, months_to_planned):
+        return (f"Limit in use: {maximum}, valid only for intervals of at least {minimum} months "
+                f"({previous} to {planned}: {latest} months). For shorter intervals RadComp "
+                f"uses {lower}, without recovery.")
+    reason = (f"until you enter the months from {previous} to {planned}" if latest is None else
+              f"because there are only {latest} months from {previous} to {planned}")
+    return (f"Limit in use: {lower}, without recovery, {reason}. The {maximum} limit applies "
+            f"only from {minimum} months.")
 
 
 for _organ, _constraint in reirradiation_constraints.items():
@@ -516,8 +544,8 @@ RECOVERY_NO_CONSENSUS = (
 RECOVERY_CONSTRAINT_CAUTION = (
     "Most published cumulative constraints, including most of those used in RadComp, "
     "were derived by adding the doses of the courses without a recovery discount, so "
-    "part of the recovery is already built into the constraint. The constraints for "
-    "rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. "
+    "part of the recovery is already built into the constraint. The 12-month maximums "
+    "for rectum, sigmoid, colon, small bowel and bladder explicitly allow for some recovery. "
     "Entering recovery on top of them is less conservative."
 )
 
@@ -570,7 +598,7 @@ RECOVERY_GUIDE_NOTICE = (
 # Slevin et al. 2021 promedian límites publicados con y sin recuperación (tabla 4),
 # así que el máximo no corresponde a ningún porcentaje concreto.
 _SLEVIN_LIMIT_WARNING = (
-    "Keep 0% with the RadComp limit: it already allows for some recovery (no single "
+    "Keep 0% with the RadComp limit from 12 months: it already allows for some recovery (no single "
     "percentage, it averages published limits with and without recovery)."
 )
 # Smith et al. 2020 no dicen si el límite ya incluye la recuperación que asumieron.

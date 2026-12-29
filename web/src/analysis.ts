@@ -80,7 +80,8 @@ export function analyze(input: CaseInput): Analysis {
   const bed = cumulativeBed(courses, ab);
   const eqd2 = eqd2FromBed(bed, ab);
 
-  const constraint = constraints[organ];
+  const months = monthsToPlanned(input.intervals);
+  const constraint = applicableConstraint(constraints[organ], months);
   let comparison: Comparison | null = null;
   let notEvaluated: Analysis["notEvaluated"] = null;
   if (!reirradiationTypes[input.type].cumulative) {
@@ -100,7 +101,6 @@ export function analyze(input: CaseInput): Analysis {
     };
   }
 
-  const months = monthsToPlanned(input.intervals);
   const complete = input.intervals.every((m) => m !== null);
   return {
     courses, bed, eqd2, comparison, notEvaluated, months,
@@ -110,20 +110,35 @@ export function analyze(input: CaseInput): Analysis {
   };
 }
 
+/** The most recent previous course decides: it is the one with the least time to recover. */
+const usesMaximum = (c: Constraint, months: (number | null)[]) => (months.at(-1) ?? -1) >= c.min_interval_months!;
+
 /**
- * Alert for limits that need a minimum interval, or null. Port of interval_notice in clinical_data.py.
+ * The limit to compare with. Limits that need a minimum interval are replaced by the value without
+ * recovery when the interval is shorter or unknown. Port of applicable_constraint in clinical_data.py.
  * `months`: from each previous course to the planned one, null if unknown.
  */
-export function intervalNotice(constraint: Constraint | undefined, months: (number | null)[]) {
-  const minimum = constraint?.min_interval_months;
-  if (minimum === undefined) return null;
-  const short = months.flatMap((m, i) => (m !== null && m < minimum ? [`RT${i + 1} (${m} months)`] : []));
-  const text = `The ${constraint!.eqd2} Gy limit applies only from ${minimum} months after the previous radiotherapy. ` +
-    `For shorter intervals, the value proposed without recovery is ${constraint!.eqd2_without_recovery} Gy EQD2 (no consensus).`;
-  return short.length === 0 ? { text, tooShort: false } : {
-    text: `This limit does not apply: less than ${minimum} months before RT${months.length + 1} for ${short.join(", ")}. ${text}`,
-    tooShort: true,
-  };
+export function applicableConstraint(constraint: Constraint | undefined, months: (number | null)[]) {
+  if (!constraint?.min_interval_months || usesMaximum(constraint, months)) return constraint;
+  return { ...constraint, ...constraint.without_recovery! };
+}
+
+/** Which limit is in use and why, or null if it does not depend on the interval. Port of interval_notice. */
+export function intervalNotice(organ: string, months: (number | null)[]): string | null {
+  const constraint = constraints[organ];
+  if (!constraint?.min_interval_months) return null;
+  const minimum = constraint.min_interval_months;
+  const lower = `${constraint.without_recovery!.eqd2} Gy`;
+  const maximum = `${constraint.eqd2} Gy`;
+  const interval = `RT${months.length} to RT${months.length + 1}`;
+  const latest = months.at(-1) ?? null;
+  if (usesMaximum(constraint, months)) {
+    return `Limit in use: ${maximum}, valid only for intervals of at least ${minimum} months (${interval}: ${latest} months). ` +
+      `For shorter intervals RadComp uses ${lower}, without recovery.`;
+  }
+  const reason = latest === null ? `until you enter the months from ${interval}`
+    : `because there are only ${latest} months from ${interval}`;
+  return `Limit in use: ${lower}, without recovery, ${reason}. The ${maximum} limit applies only from ${minimum} months.`;
 }
 
 export interface Schedule { totalDose: number; fractions: number; useLql: boolean }

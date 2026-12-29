@@ -69,7 +69,7 @@ $$EQD2 = \frac{BED}{1 + \frac{2}{\alpha/\beta}}$$
 
 0. **Courses.** RadComp starts with two courses (RT1 and RT2). Use **➕ Add re-irradiation course** to add another column for each additional re-irradiation (up to 6); **➖ Remove last** removes it. The last course is always the planned one.
 1. **Doses to the organ at risk.** For each course (RT1, RT2, … RTn) enter the dose received by the organ at risk for the metric of the constraint (e.g. Dmax, D0.03cc, or Dmean for the liver), not the prescription dose.
-2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered in the report, as reference only; they are never filled in automatically. For the other organs there is no consensus (Willmann et al., Radiother Oncol 2023); the web app shows a [guide table](#recovery-guide-web-app) with the values found in the literature. RadComp also warns that most cumulative constraints were derived without a recovery discount, so adding recovery on top is less conservative.
+2. **Recovery.** For each previous course (RT1 … RTn-1) enter the percentage of its effect that you consider recovered by the organ before the planned course RTn (0% = no recovery, the most conservative option). This is a clinical judgement of the user; RadComp does not apply a built-in recovery model. Each percentage refers to its own course and is measured **at the time of the planned course** (e.g. with three courses: recovery of RT1 at the time of RT3, and recovery of RT2 at the time of RT3); recoveries are not chained between intervals. Each field notes whether its course is older (more time to recover) or more recent (less time), and RadComp warns if a more recent course is given more recovery than an older one. For organs with published quantitative recovery data (currently the spinal cord: the 25%/50% rule of thumb at 6/12 months and Ang et al. 2001 in rhesus monkeys), RadComp shows the published values for the interval entered, as reference only; they are never filled in automatically. For the other organs there is no consensus (Willmann et al., Radiother Oncol 2023); the web app shows a [guide table](#recovery-guide-web-app) with the values found in the literature. RadComp also warns that most cumulative constraints were derived without a recovery discount, so adding recovery on top is less conservative.
 3. **Classification (ESTRO-EORTC).** Choose the re-irradiation category. It decides whether the cumulative dose is compared with a constraint:
 
 | Category | Meaning | Cumulative assessment |
@@ -116,7 +116,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Bladder | 110 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
-(‡) Only for intervals of at least 12 months. Without recovery, Slevin et al. proposed 80 Gy (rectum, sigmoid, colon and bladder) and 70 Gy (small bowel), without consensus. Both apps and the PDF report show this alert, in red when an interval entered is shorter.
+(‡) Only for intervals of at least 12 months. With a shorter interval, or until one is entered, RadComp uses the value that Slevin et al. proposed without recovery, which has no consensus: 80 Gy (rectum, sigmoid, colon and bladder) or 70 Gy (small bowel). With several previous courses, the interval from the most recent one decides, because it has had the least time to recover. Both apps and the PDF report state which limit is in use and why.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
 
@@ -152,7 +152,7 @@ The app and the PDF report also show, for each constraint, its level of evidence
 | Carotid Artery | No published value | No published value found |  |
 | Mandible | No published value | No published value found |  |
 
-(†) Keep 0% with the RadComp constraint. For rectum, sigmoid, colon, small bowel and bladder, the constraint (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
+(†) Keep 0% with the RadComp constraint from 12 months. For rectum, sigmoid, colon, small bowel and bladder, the constraint (Slevin et al. 2021) averages published values with and without recovery, so it already allows for some recovery without a single percentage. For the sacral plexus, Smith et al. 2020 assumed recovery of up to one third, and it is not clear whether the constraint already includes it.
 
 The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
@@ -162,7 +162,7 @@ Heart, lung, kidney and parotid glands have mean-dose or volume-based limits (e.
 
 ### 📄 PDF Report (ReCOG)
 
-At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, interval in months between each pair of consecutive courses, dose metric, technique of each course and clinical notes) and generates a PDF with:
+At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, dose metric, technique of each course and clinical notes) and generates a PDF with:
 
 1. Case identification
 2. ESTRO-EORTC classification and intervals between courses
@@ -173,7 +173,7 @@ At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section
 7. Limitations
 8. References
 
-All values in the PDF come from the same variables shown in the app. The intervals in months do not enter the calculation; they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
+All values in the PDF come from the same variables shown in the app. The intervals in months, entered next to each previous course, do not change the cumulative dose. They decide the constraint for the organs marked (‡), and they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
 
 ### 💾 Save and load a case (JSON)
 

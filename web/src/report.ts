@@ -159,8 +159,8 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ["Assessment", VERDICTS[cmp?.ratioClass ?? analysis.notEvaluated!]],
     ],
   });
-  const interval = intervalNotice(constraint, analysis.months);
-  if (interval) blocks.push({ kind: "paragraph", text: interval.text, style: "bold" });
+  const interval = constraint && intervalNotice(input.organ, analysis.months);
+  if (interval) blocks.push({ kind: "paragraph", text: interval, style: "bold" });
   if (constraint) blocks.push({ kind: "paragraph", text: `Note: ${constraint.note}`, style: "italic" });
 
   if (cmp) {

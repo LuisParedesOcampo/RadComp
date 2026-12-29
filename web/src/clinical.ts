@@ -15,9 +15,9 @@ export interface Constraint {
   ab: number;
   source: string;
   note: string;
-  /** The limit applies only from this interval on; `eqd2_without_recovery` is the value proposed for shorter ones. */
+  /** The limit applies only from this interval on; `without_recovery` replaces it for shorter ones. */
   min_interval_months?: number;
-  eqd2_without_recovery?: number;
+  without_recovery?: { eqd2: number; evidence: string; note: string };
   /** Degree of agreement behind the limit. */
   evidence: string;
   /** Date of the last literature review, YYYY-MM-DD. */
@@ -48,10 +48,12 @@ export const RECOVERY_GUIDE_NOTICE = data.recoveryGuideNotice;
 export const RECOVERY_GUIDE_TITLE = data.recoveryGuideTitle;
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
+/** Months shown in each interval when the page opens (null: empty). */
+export const DEFAULT_INTERVAL_MONTHS: number | null = data.defaultIntervalMonths;
 export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 
 /** Limits of mean dose are pointed out everywhere, because all the others are of maximum dose. */
 export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
 export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
 export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)` +
-  (c.min_interval_months ? `, only for intervals ≥ ${c.min_interval_months} months` : "");
+  (c.min_interval_months ? ` from ${c.min_interval_months} months, ≤ ${c.without_recovery!.eqd2} Gy for shorter intervals` : "");

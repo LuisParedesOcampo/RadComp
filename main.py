@@ -58,9 +58,11 @@ st.info(
 
 # Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
 from clinical_data import (
+    DEFAULT_INTERVAL_MONTHS,
     MEAN_DOSE_NOTICE,
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
+    applicable_constraint,
     clinical_data,
     interval_notice,
     recovery_references,
@@ -175,6 +177,9 @@ with st.sidebar:
                 f"Re-irradiation cumulative constraint: {metric_name} "
                 f"≤ {reirr_constraint['eqd2']} Gy EQD2 "
                 f"(α/β = {reirr_constraint['ab']} Gy)"
+                + (f" from {reirr_constraint['min_interval_months']} months, "
+                   f"≤ {reirr_constraint['without_recovery']['eqd2']} Gy for shorter intervals"
+                   if "min_interval_months" in reirr_constraint else "")
             )
         else:
             st.caption("No re-irradiation-specific cumulative constraint available.")
@@ -288,6 +293,17 @@ def course_card_styles(count: int) -> str:
 def recovery_field(index: int, count: int, months: int | None) -> int:
     """% de recuperación de un curso previo, evaluado en el momento del curso planificado."""
     last_label = f"RT{count}"
+    # DEFAULT_INTERVAL_MONTHS = None: un 12 por defecto ocultaba el aviso de < 6 meses
+    st.session_state.setdefault(f"interval_{index}", DEFAULT_INTERVAL_MONTHS)
+    st.number_input(
+        f"Time interval between RT{index} and RT{index + 1} (months)",
+        min_value=0,
+        step=1,
+        placeholder="Required",
+        key=f"interval_{index}",
+        help="Required for the PDF report. For rectum, sigmoid, colon, small bowel and "
+             "bladder it also decides which limit is used.",
+    )
     st.session_state.setdefault(f"recovery_{index}", 0)
     percentage = st.number_input(
         f"Recovery of RT{index} by the time of {last_label} (%)",
@@ -318,7 +334,7 @@ def recovery_field(index: int, count: int, months: int | None) -> int:
     if organ_recovery is not None:
         if months is None:
             st.caption(
-                "📖 Enter the time intervals in the report section to see "
+                "📖 Enter the time intervals between courses to see "
                 "published recovery values for this interval."
             )
         else:
@@ -490,10 +506,15 @@ else:
     ]
 
 st.html(course_card_styles(n_courses))
-# Meses hasta el curso planificado, de los intervalos del informe (si ya existen)
+# Meses hasta el curso planificado (session_state ya tiene lo último que se introdujo)
 months_by_course = compute_months_to_planned(
-    [st.session_state.get(f"interval_{i}") for i in range(1, n_courses)]
+    [st.session_state.get(f"interval_{i}", DEFAULT_INTERVAL_MONTHS) for i in range(1, n_courses)]
 ) if mode == "Re-irradiation" else []
+limit_notice = None
+if mode == "Re-irradiation":
+    # Algunos límites (pelvis, Slevin et al. 2021) dependen del intervalo
+    limit_notice = interval_notice(reirr_constraint, months_by_course)
+    reirr_constraint = applicable_constraint(reirr_constraint, months_by_course)
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
                                                 enumerate(course_titles, start=1)):
@@ -649,11 +670,8 @@ if mode == "Re-irradiation":
             )
         report_constraint = reirr_constraint
 
-        # Límites que solo valen a partir de cierto intervalo (pelvis, Slevin et al. 2021)
-        limit_interval = interval_notice(reirr_constraint, months_by_course)
-        if limit_interval:
-            text, too_short = limit_interval
-            (st.error if too_short else st.warning)(f"⏱️ {text}")
+        if limit_notice:
+            st.warning(f"⏱️ {limit_notice}")
 
         st.caption(
             f"⚠️ Comparison against the re-irradiation cumulative constraint for "
@@ -863,20 +881,10 @@ if mode == "Re-irradiation":
             key="case_id",
             help="Do not enter patient names or other personal identifiers.",
         )
-        # Un intervalo por cada par de cursos consecutivos
-        intervals = []
-        for prev_c, next_c in zip(courses[:-1], courses[1:]):
-            # Sin valor por defecto: un 12 por defecto ocultaba el aviso de < 6 meses
-            months = st.number_input(
-                f"Time interval between {prev_c['name']} and {next_c['name']} (months)",
-                min_value=0,
-                value=None,
-                step=1,
-                placeholder="Required",
-                key=f"interval_{prev_c['index']}",
-            )
-            intervals.append({"label": f"{prev_c['name']} to {next_c['name']}",
-                              "months": months})
+        # Un intervalo por cada par de cursos consecutivos (se introducen en cada curso)
+        intervals = [{"label": f"{prev_c['name']} to {next_c['name']}",
+                      "months": st.session_state[f"interval_{prev_c['index']}"]}
+                     for prev_c, next_c in zip(courses[:-1], courses[1:])]
         st.session_state.setdefault(
             dose_metric_key(selection),
             reirr_constraint["metric"] if reirr_constraint else "Dmax")
@@ -956,7 +964,7 @@ if mode == "Re-irradiation":
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
-        "interval_notice": (interval_notice(report_constraint, months_by_course) or [None])[0],
+        "interval_notice": limit_notice if report_constraint else None,
         "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
@@ -968,7 +976,7 @@ if mode == "Re-irradiation":
     if not intervals_complete:
         st.warning(
             "⚠️ Enter all time intervals between courses (in months) to generate the "
-            "PDF report. They are also used to warn about recovery assumed with short "
+            "PDF report, next to each previous course. They are also used to warn about recovery assumed with short "
             "intervals."
         )
     st.download_button(
