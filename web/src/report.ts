@@ -45,6 +45,7 @@ const VERDICTS = {
   above: "Above the limit in use – high risk",
   category: "Not evaluated: cumulative assessment not required for this category.",
   interval: "Not evaluated: the months from the last course that irradiated the organ are missing.",
+  order: "Not evaluated: the months of the previous courses are not possible.",
   target: "Not evaluated: target volume, no upper dose constraint.",
   "no-constraint": "Not evaluated: no re-irradiation-specific cumulative constraint available.",
 };
@@ -160,7 +161,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ["Assessment", VERDICTS[cmp?.ratioClass ?? analysis.notEvaluated!]],
     ],
   });
-  const limitText = [analysis.limitNotice, analysis.monthsWarning].filter(Boolean).join(" ");
+  const limitText = analysis.limitNotice;
   if (limitText) blocks.push({ kind: "paragraph", text: limitText, style: "bold" });
   if (constraint) blocks.push({ kind: "paragraph", text: `Note: ${constraint.note}`, style: "italic" });
 

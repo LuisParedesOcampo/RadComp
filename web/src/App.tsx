@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import { analyze, applicableConstraint, lqlAlphaBeta, lqlOffered, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
+import { analyze, applicableConstraint, lqlAlphaBeta, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
@@ -93,8 +93,8 @@ function Verdict({ analysis, organ }: { analysis: Analysis | null; organ: string
     return (
       <div class="verdict none">
         <p class="organ">{organ}</p>
-        <h2>{analysis.notEvaluated === "interval" ? "Months needed" : "Not compared"}</h2>
-        <p>{NOT_EVALUATED[analysis.notEvaluated!]}</p>
+        <h2>{analysis.notEvaluated === "interval" ? "Months needed" : analysis.notEvaluated === "order" ? "Check the months" : "Not compared"}</h2>
+        <p>{analysis.notEvaluated === "order" ? analysis.monthsWarning : NOT_EVALUATED[analysis.notEvaluated!]}</p>
         {totals}
       </div>
     );
@@ -266,6 +266,7 @@ export function App() {
     courses: f.courses.slice(0, -1), recovery: f.recovery.slice(0, -1), months: f.recovery.slice(1).map(() => ""),
   }));
 
+  const monthsErrors = monthsOrderErrors(form.months.map((text) => readMonths(text).value), `RT${form.courses.length}`);
   const monthsValid = form.months.every((text) => readMonths(text).error === null);
   const canSave = comparing ? comparison !== null : analysis !== null && monthsValid;
   const save = () => {
@@ -275,7 +276,7 @@ export function App() {
       : { ...form, courses: form.courses.map((c, i) => ({ ...c, lql: analysis!.courses[i].useLql })) });
     download(new Blob([text], { type: "application/json" }), `radcomp_case_${fileName(form.caseId, "report")}.json`);
   };
-  const monthsComplete = input !== null && input.months.every((m) => m !== null);
+  const monthsComplete = input !== null && input.months.every((m) => m !== null) && monthsErrors.every((e) => e === null);
   const downloadPdf = async () => {
     const blocks = buildReport({
       input: input!, analysis: analysis!, caseId: form.caseId, metric: form.metric,
@@ -426,7 +427,7 @@ export function App() {
                   )}
                   {!isPlanned && (
                     <Field id={`months-${i + 1}`} label={`Time from RT${i + 1} to ${last}`} unit="months"
-                      value={form.months[i]} error={readMonths(form.months[i]).error}
+                      value={form.months[i]} error={readMonths(form.months[i]).error ?? monthsErrors[i]}
                       onChange={(v) => update({ months: replaceAt(form.months, i, v) })}>
                       {form.months[i].trim() === "" && <p class="hint">Needed to choose the limit and for the PDF report.</p>}
                       {references && months !== null && (
@@ -487,7 +488,6 @@ export function App() {
 
         <aside>
           {limitNotice && <p class="notice interval" role="status">{limitNotice}</p>}
-          {analysis?.monthsWarning && <p class="notice warn interval" role="status">{analysis.monthsWarning}</p>}
           <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
           <p class="short-interval">{SHORT_INTERVAL_NOTE}</p>
           {constraint && (
@@ -602,7 +602,8 @@ export function App() {
             <button type="button" class="primary" onClick={downloadPdf} disabled={!monthsComplete}>Download PDF report</button>
             {!monthsComplete && (
               <p class="hint">
-                {analysis ? "Enter the months of every previous course, below its recovery percentage, to create the PDF."
+                {analysis?.monthsWarning ? "Correct the months marked in the form to create the PDF."
+                  : analysis ? "Enter the months of every previous course, below its recovery percentage, to create the PDF."
                   : "Correct the fields marked in the form to create the PDF."}
               </p>
             )}

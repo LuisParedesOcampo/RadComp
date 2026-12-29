@@ -535,7 +535,7 @@ if mode == "Re-irradiation":
     months_warning = months_order_warning(
         recovery_order_issues([c["months_to_planned"] for c in courses[:-1]]))
     if months_warning:
-        st.warning(f"⚠️ {months_warning}")
+        st.error(f"⛔ {months_warning}")
 
     # Límite normal o de reirradiación, según los meses y la recuperación
     limit_notice = None
@@ -546,7 +546,8 @@ if mode == "Re-irradiation":
         choice = limit_choice(reirr_constraint, previous_data)
         limit_notice = compute_limit_notice(reirr_constraint, choice, last_interval(previous_data))
         reirr_constraint = applicable_constraint(reirr_constraint, choice) or reirr_constraint
-    interval_pending = choice == "pending"
+    # Faltan los meses o son imposibles: no hay comparación
+    interval_pending = choice in ("pending", "order")
     limit_name = ("Normal limit" if choice in ("first", "short", "recovery")
                   else "Re-irradiation limit")
 
@@ -667,6 +668,8 @@ if mode == "Re-irradiation":
             f"**{reirradiation_type}:** cumulative dose shown for reference only. "
             "No cumulative tolerance comparison is performed for this category."
         )
+    elif choice == "order":
+        verdict = "Not evaluated: the months of the previous courses are not possible."
     elif interval_pending:
         verdict = "Not evaluated: the months from the last course that irradiated the organ are missing."
         st.warning(f"⏱️ {INTERVAL_PENDING}")
@@ -980,7 +983,7 @@ if mode == "Re-irradiation":
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
-        "limit_notice": " ".join(filter(None, [limit_notice, months_warning])),
+        "limit_notice": limit_notice or "",
         "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
@@ -989,6 +992,7 @@ if mode == "Re-irradiation":
         "notes": clinical_notes,
     }
 
+    report_ready = intervals_complete and not months_warning
     if not intervals_complete:
         st.warning(
             "⚠️ Enter the months of every previous course, below its recovery percentage, to "
@@ -996,8 +1000,8 @@ if mode == "Re-irradiation":
         )
     st.download_button(
         "⬇️ Download PDF report",
-        data=build_reirradiation_pdf(report_data) if intervals_complete else b"",
-        disabled=not intervals_complete,
+        data=build_reirradiation_pdf(report_data) if report_ready else b"",
+        disabled=not report_ready,
         file_name="radcomp_reirradiation_"
                   + (re.sub(r"[^A-Za-z0-9_-]+", "_", case_id).strip("_") or "report")
                   + ".pdf",

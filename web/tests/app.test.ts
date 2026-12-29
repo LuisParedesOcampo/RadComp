@@ -80,7 +80,7 @@ describe("against the Streamlit app", () => {
     expect(published).toEqual(expected.published);
 
     // The PDF needs every interval, in both versions
-    expect(input.months.every((m) => m !== null)).toBe(expected.report !== null);
+    expect(input.months.every((m) => m !== null) && result.monthsWarning === null).toBe(expected.report !== null);
     if (expected.report !== null) {
       const { case_id, metric, techniques, notes } = expected.input;
       const report = buildReport({
