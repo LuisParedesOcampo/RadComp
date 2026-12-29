@@ -118,6 +118,8 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Stomach | 60 Gy (3) | Strauss et al. 2019 | 80 Gy (3) | 6 months (†) | D0.1cc | Day et al. 2025 (single center, no consensus) |
 | Duodenum | 60 Gy (3) | Strauss et al. 2019 | 80 Gy (3) | 6 months (†) | D0.1cc | Day et al. 2025 (single center, no consensus) |
 | Liver (minus GTV) | 30 Gy (3) | Strauss et al. 2019 | 30 Gy (3) |  | **Dmean (mean dose)** | Day et al. 2025 (single center, no consensus) |
+| Lungs (minus GTV) | 20 Gy (3) | Marks et al. 2010 (QUANTEC) | 22 Gy (3) | 6 months (†) | **Dmean (mean dose)** | Day et al. 2025 (single center, no consensus) |
+| Heart | 20 Gy (3) | Simone et al. 2025 (ARS) | 20 Gy (3) |  | **Dmean (mean dose)** | Simone et al. 2025 (ARS), first-course value; none is established for re-irradiation |
 | Bladder | 80 Gy (3) | Slevin et al. 2021 | 110 Gy (3) | 12 months | D0.5cc | Slevin et al. 2021 |
 | Sacral Plexus | 67 Gy (2) | Slevin et al. 2021 | 74.4 Gy (2) | 6 months | D0.1cc | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
@@ -130,7 +132,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 
 The interval is counted from the most recent course that gave dose to the organ; a course with 0 Gy to the organ does not count. The months have no default value, and until they are entered the cumulative dose is not compared. They are asked again when the number of courses changes. A more recent course cannot have more months than an older one: the field is marked, the dose is not compared and the PDF is not available until it is corrected. More recovery in a more recent course is allowed, with a warning. Both apps and the PDF report state which limit is in use and why.
 
-No normal tolerance is established for the carotid artery: its normal limit is extrapolated from the great vessels of the Timmerman table, which does not name it. The esophagus, bronchial tree, aorta and skin values are maximum point doses of the Timmerman tables for 30 fractions, taken as the reference for conventional treatments at 2 Gy per fraction and used as EQD2 without conversion; the author describes the tables as largely modelled. In the liver both limits are the same. For rectum, sigmoid, colon, small bowel and bladder, the normal limit is the value that Slevin et al. proposed without recovery, which has no consensus. The mandible value was published as D2% and is compared with D0.03cc, which is slightly stricter.
+No normal tolerance is established for the carotid artery: its normal limit is extrapolated from the great vessels of the Timmerman table, which does not name it. The esophagus, bronchial tree, aorta and skin values are maximum point doses of the Timmerman tables for 30 fractions, taken as the reference for conventional treatments at 2 Gy per fraction and used as EQD2 without conversion; the author describes the tables as largely modelled. In the liver and the heart both limits are the same. For rectum, sigmoid, colon, small bowel and bladder, the normal limit is the value that Slevin et al. proposed without recovery, which has no consensus. The mandible value was published as D2% and is compared with D0.03cc, which is slightly stricter.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `clinical_data.py` holds two dates, `CONSTRAINTS_REVIEWED` for the re-irradiation limits and `NORMAL_LIMITS_REVIEWED` for the normal limits and those of Standard Comparison. Each one is updated when its limits are reviewed, even when no value changes, and the date shown is that of the limit in use.
 
@@ -172,7 +174,7 @@ The pelvic limits from Slevin et al. 2021 are maximum values proposed for interv
 
 The liver limit is the only one of **mean dose**: enter the mean dose of each course. Mean doses are added for the same organ volume, instead of the peak-to-peak sum. The app and the PDF report point this out.
 
-Heart, lung, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
+Kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
 
 ### 📄 PDF Report (ReCOG)
 

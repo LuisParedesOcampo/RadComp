@@ -300,7 +300,8 @@ def test_normal_limits():
     assert normal == {
         "Spinal Cord": 50, "Brainstem": 54, "Optic Nerve / Chiasm": 55, "Temporal Lobe": 65,
         "Brain (Healthy Tissue)": 60, "Brachial Plexus": 66, "Mandible": 70, "Esophagus": 60,
-        "Bronchial Tree / Trachea": 69, "Stomach": 60, "Duodenum": 60, "Liver": 30,
+        "Bronchial Tree / Trachea": 69, "Stomach": 60, "Duodenum": 60, "Liver": 30, "Heart": 20,
+        "Lung (Healthy Tissue)": 20,
         "Sacral Plexus": 67, "Rectum": 80, "Sigmoid": 80, "Colon": 80, "Small Bowel": 70,
         "Bladder": 80, "Aorta": 76, "Chest Wall / Skin": 76, "Carotid Artery": 76,
     }

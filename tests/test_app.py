@@ -252,7 +252,7 @@ def test_limit_shown_next_to_cumulative_eqd2():
 def test_mean_dose_limit_is_pointed_out():
     from clinical_data import MEAN_DOSE_NOTICE, reirradiation_constraints
     mean = [o for o, c in reirradiation_constraints.items() if c["metric"] == "Dmean"]
-    assert mean == ["Liver"]
+    assert mean == ["Liver", "Lung (Healthy Tissue)", "Heart"]
     at = _run()
     _organ(at, "Liver")
     assert not at.exception
@@ -322,6 +322,7 @@ def _limit(at):
     ("Spinal Cord", 6, "[50 Gy", "[67.75 Gy"),
     ("Brainstem", 6, "[54 Gy", "[100 Gy"),
     ("Carotid Artery", 6, "[76 Gy", "[120 Gy"),
+    ("Lung (Healthy Tissue)", 6, "[20 Gy", "[22 Gy"),
 ])
 def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiation):
     at = _run()

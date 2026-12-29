@@ -36,6 +36,10 @@ const PAPERS: Record<string, Paper> = {
     title: "Reirradiation Tolerance of the Human Brain",
     url: "https://doi.org/10.1016/j.ijrobp.2007.08.015",
   },
+  "Marks et al., IJROBP 2010": {
+    title: "Radiation Dose-Volume Effects in the Lung",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3576042/",
+  },
   "Kirkpatrick et al., IJROBP 2010": {
     title: "Radiation Dose-Volume Effects in the Spinal Cord",
     url: "https://www.osti.gov/biblio/21372129",
