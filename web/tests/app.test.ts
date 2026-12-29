@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, compareSchedules, intervalNotice, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
+import { analyze, compareSchedules, intervalConflict, intervalNotice, lqlOffered, publishedForInterval, suggestedLimit, type CaseInput } from "../src/analysis";
 import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
@@ -35,7 +35,7 @@ describe("against the Streamlit app", () => {
   });
 
   it.each<[number, string, any]>(reference.cases.map((c: any, i: number) => [i, c.input.organ, c]))("case %i, %s", (_i, _organ, expected) => {
-    const input: CaseInput = { ...expected.input, courses: expected.input.courses.map(toCourse) };
+    const input: CaseInput = { ...expected.input, courses: expected.input.courses.map(toCourse), longInterval: expected.input.long_interval };
     const result = analyze(input);
     const metrics = new Map(expected.metrics.map(([label, value, delta]: string[]) => [label, { value, delta }]));
     const shown = (label: string) => (metrics.get(label) as any)?.value;
@@ -69,8 +69,9 @@ describe("against the Streamlit app", () => {
       expect(expected.shortIntervalWarning).toContain(
         result.shortIntervals.map((s) => `${s.name} (${s.months} months)`).join(", ") + ". Most");
     }
-    const notice = cmp && intervalNotice(input.organ, result.months);
-    expect(notice).toEqual(expected.intervalNotice);
+    const evaluated = result.notEvaluated !== "category";
+    expect(evaluated ? intervalNotice(input.organ, input.longInterval) : null).toEqual(expected.intervalNotice);
+    expect(evaluated ? intervalConflict(input.organ, input.longInterval, input.intervals) : null).toEqual(expected.intervalConflict);
     const published = result.months.flatMap((m) => {
       const values = m === null ? [] : publishedForInterval(input.organ, m);
       return values.length === 0 ? [] : [`Published values for ${m} months (reference only): ` + values
@@ -109,7 +110,7 @@ describe("Standard Comparison against the Streamlit app", () => {
 describe("case files", () => {
   const saved = reference.savedCase;
   const blank: CaseForm = {
-    mode: "Re-irradiation", schedules: [], organ: "", ab: "", type: "", courses: [], recovery: [], intervals: [],
+    mode: "Re-irradiation", schedules: [], organ: "", ab: "", type: "", courses: [], recovery: [], intervals: [], longInterval: null,
     caseId: "", metric: "", notes: "",
   };
 
@@ -118,6 +119,17 @@ describe("case files", () => {
     expect(form.courses[1]).toMatchObject({ dose: "14", fractions: "1", lql: true });
     const again = JSON.parse(buildCase(form));
     expect({ ...again, saved_at: 0 }).toEqual({ ...saved, saved_at: 0, report: { ...saved.report, dose_metric: "Dmax" } });
+  });
+
+  it("keeps the answer about the 12 months, and leaves it empty in older files", () => {
+    for (const answer of [true, false, null]) {
+      const form = { ...blank, ...parseCase(JSON.stringify({ ...saved, interval_at_least_12_months: answer })) };
+      expect(form.longInterval).toBe(answer);
+      expect(JSON.parse(buildCase(form)).interval_at_least_12_months).toBe(answer);
+    }
+    const { interval_at_least_12_months: _, ...old } = saved;
+    expect(parseCase(JSON.stringify(old)).longInterval).toBeNull();
+    expect(() => parseCase(JSON.stringify({ ...saved, interval_at_least_12_months: 12 }))).toThrow("true, false or null");
   });
 
   it("does the same with a Standard Comparison file", () => {

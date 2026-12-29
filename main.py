@@ -58,12 +58,14 @@ st.info(
 
 # Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
 from clinical_data import (
-    DEFAULT_INTERVAL_MONTHS,
+    INTERVAL_PENDING,
+    INTERVAL_QUESTION,
     MEAN_DOSE_NOTICE,
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
     applicable_constraint,
     clinical_data,
+    interval_conflict,
     interval_notice,
     recovery_references,
     reirradiation_constraints,
@@ -75,6 +77,7 @@ from case_io import (
     build_case,
     course_key as _course_key,
     dose_metric_key,
+    long_interval_key,
     parse_case,
 )
 from radcalc import (
@@ -293,17 +296,6 @@ def course_card_styles(count: int) -> str:
 def recovery_field(index: int, count: int, months: int | None) -> int:
     """% de recuperación de un curso previo, evaluado en el momento del curso planificado."""
     last_label = f"RT{count}"
-    # DEFAULT_INTERVAL_MONTHS = None: un 12 por defecto ocultaba el aviso de < 6 meses
-    st.session_state.setdefault(f"interval_{index}", DEFAULT_INTERVAL_MONTHS)
-    st.number_input(
-        f"Time interval between RT{index} and RT{index + 1} (months)",
-        min_value=0,
-        step=1,
-        placeholder="Required",
-        key=f"interval_{index}",
-        help="Required for the PDF report. For rectum, sigmoid, colon, small bowel and "
-             "bladder it also decides which limit is used.",
-    )
     st.session_state.setdefault(f"recovery_{index}", 0)
     percentage = st.number_input(
         f"Recovery of RT{index} by the time of {last_label} (%)",
@@ -334,7 +326,7 @@ def recovery_field(index: int, count: int, months: int | None) -> int:
     if organ_recovery is not None:
         if months is None:
             st.caption(
-                "📖 Enter the time intervals between courses to see "
+                "📖 Enter the time intervals in the report section to see "
                 "published recovery values for this interval."
             )
         else:
@@ -506,15 +498,24 @@ else:
     ]
 
 st.html(course_card_styles(n_courses))
-# Meses hasta el curso planificado (session_state ya tiene lo último que se introdujo)
+# Meses hasta el curso planificado, de los intervalos del informe (si ya existen)
 months_by_course = compute_months_to_planned(
-    [st.session_state.get(f"interval_{i}", DEFAULT_INTERVAL_MONTHS) for i in range(1, n_courses)]
+    [st.session_state.get(f"interval_{i}") for i in range(1, n_courses)]
 ) if mode == "Re-irradiation" else []
-limit_notice = None
-if mode == "Re-irradiation":
-    # Algunos límites (pelvis, Slevin et al. 2021) dependen del intervalo
-    limit_notice = interval_notice(reirr_constraint, months_by_course)
-    reirr_constraint = applicable_constraint(reirr_constraint, months_by_course)
+limit_notice = interval_warning = None
+interval_pending = False
+if (mode == "Re-irradiation" and requires_cumulative and reirr_constraint is not None
+        and "min_interval_months" in reirr_constraint):
+    # El límite depende de si han pasado 12 meses (pelvis, Slevin et al. 2021)
+    answer_key = long_interval_key(selection, n_courses)
+    st.session_state.setdefault(answer_key, None)
+    long_interval = {"Yes": True, "No": False}.get(
+        st.radio(f"⏱️ **{INTERVAL_QUESTION}**", ["Yes", "No"], horizontal=True, key=answer_key))
+    limit_notice = interval_notice(reirr_constraint, long_interval)
+    interval_warning = interval_conflict(reirr_constraint, long_interval,
+                                         months_by_course[-1], n_courses)
+    interval_pending = long_interval is None
+    reirr_constraint = applicable_constraint(reirr_constraint, long_interval) or reirr_constraint
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
                                                 enumerate(course_titles, start=1)):
@@ -586,7 +587,8 @@ if mode == "Re-irradiation":
     dose_budget = None
 
     # Comparación con el límite de reirradiación (si se evalúa para esta categoría)
-    constraint_active = requires_cumulative and reirr_constraint is not None
+    constraint_active = (requires_cumulative and reirr_constraint is not None
+                         and not interval_pending)
     if constraint_active:
         constraint_ab = reirr_constraint["ab"]
         if abs(constraint_ab - ab) > 1e-9:
@@ -648,6 +650,9 @@ if mode == "Re-irradiation":
             f"**{reirradiation_type}:** cumulative dose shown for reference only. "
             "No cumulative tolerance comparison is performed for this category."
         )
+    elif interval_pending:
+        verdict = "Not evaluated: the question about the 12 months has not been answered."
+        st.warning(f"⏱️ {INTERVAL_PENDING}")
     elif reirr_constraint is None:
         if "Tumor" in selection:
             verdict = "Not evaluated: target volume, no upper dose constraint."
@@ -671,7 +676,9 @@ if mode == "Re-irradiation":
         report_constraint = reirr_constraint
 
         if limit_notice:
-            st.warning(f"⏱️ {limit_notice}")
+            st.info(f"⏱️ {limit_notice}")
+        if interval_warning:
+            st.warning(f"⚠️ {interval_warning}")
 
         st.caption(
             f"⚠️ Comparison against the re-irradiation cumulative constraint for "
@@ -683,7 +690,9 @@ if mode == "Re-irradiation":
             f"**Literature last reviewed:** {reirr_constraint['reviewed']}."
         )
         st.caption(reirr_constraint["note"])
-        if any(rec_pct > 0 for rec_pct in recovery_percentages):
+        # Los valores sin recuperación no la llevan incluida: ahí no se descuenta dos veces
+        if (any(rec_pct > 0 for rec_pct in recovery_percentages)
+                and not (limit_notice and not long_interval)):
             st.caption(f"⚠️ {RECOVERY_CONSTRAINT_CAUTION}")
         st.caption(
             f"Enter, for each course, the dose to the organ at risk for this metric "
@@ -881,10 +890,20 @@ if mode == "Re-irradiation":
             key="case_id",
             help="Do not enter patient names or other personal identifiers.",
         )
-        # Un intervalo por cada par de cursos consecutivos (se introducen en cada curso)
-        intervals = [{"label": f"{prev_c['name']} to {next_c['name']}",
-                      "months": st.session_state[f"interval_{prev_c['index']}"]}
-                     for prev_c, next_c in zip(courses[:-1], courses[1:])]
+        # Un intervalo por cada par de cursos consecutivos
+        intervals = []
+        for prev_c, next_c in zip(courses[:-1], courses[1:]):
+            # Sin valor por defecto: un 12 por defecto ocultaba el aviso de < 6 meses
+            months = st.number_input(
+                f"Time interval between {prev_c['name']} and {next_c['name']} (months)",
+                min_value=0,
+                value=None,
+                step=1,
+                placeholder="Required",
+                key=f"interval_{prev_c['index']}",
+            )
+            intervals.append({"label": f"{prev_c['name']} to {next_c['name']}",
+                              "months": months})
         st.session_state.setdefault(
             dose_metric_key(selection),
             reirr_constraint["metric"] if reirr_constraint else "Dmax")
@@ -964,7 +983,7 @@ if mode == "Re-irradiation":
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
-        "interval_notice": limit_notice if report_constraint else None,
+        "interval_notice": " ".join(filter(None, [limit_notice, interval_warning])),
         "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
@@ -976,7 +995,7 @@ if mode == "Re-irradiation":
     if not intervals_complete:
         st.warning(
             "⚠️ Enter all time intervals between courses (in months) to generate the "
-            "PDF report, next to each previous course. They are also used to warn about recovery assumed with short "
+            "PDF report. They are also used to warn about recovery assumed with short "
             "intervals."
         )
     st.download_button(

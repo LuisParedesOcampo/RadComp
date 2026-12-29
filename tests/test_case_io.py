@@ -81,3 +81,16 @@ def test_invalid_course_values():
         parse_case(json.dumps(data), clinical_data, reirradiation_types)
     assert "Course 1 fractions must be a whole number" in str(exc.value)
     assert "Course 2 total dose must be a number" in str(exc.value)
+
+
+@pytest.mark.parametrize("answer, saved", [("Yes", True), ("No", False), (None, None)])
+def test_answer_about_the_12_months(answer, saved):
+    state = _reirr_state() | {"long_interval_Rectum_3": answer, "ab_Rectum": 3.0}
+    data = json.loads(build_case(state, "Re-irradiation", "Rectum", 3))
+    assert data["interval_at_least_12_months"] is saved
+    assert parse_case(json.dumps(data), clinical_data, reirradiation_types)[
+        "long_interval_Rectum_3"] == answer
+    # Casos guardados antes de la pregunta: cargan y queda sin responder
+    del data["interval_at_least_12_months"]
+    loaded = parse_case(json.dumps(data), clinical_data, reirradiation_types)
+    assert loaded["long_interval_Rectum_3"] is None

@@ -2,7 +2,7 @@
  * Contents of the re-irradiation report (ESTRO-EORTC / ReCOG). Port of pdf_report.py:
  * tests/app.test.ts checks that every text is the same as in the Streamlit PDF.
  */
-import { intervalNotice, lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
+import { intervalConflict, intervalNotice, lqlAlphaBeta, type Analysis, type CaseInput, type CourseResult } from "./analysis";
 import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
 import { fixed } from "./format";
 
@@ -44,6 +44,7 @@ const VERDICTS = {
   borderline: "Borderline cumulative dose – caution advised",
   above: "Above re-irradiation cumulative constraint – high risk",
   category: "Not evaluated: cumulative assessment not required for this category.",
+  interval: "Not evaluated: the question about the 12 months has not been answered.",
   target: "Not evaluated: target volume, no upper dose constraint.",
   "no-constraint": "Not evaluated: no re-irradiation-specific cumulative constraint available.",
 };
@@ -159,7 +160,10 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ["Assessment", VERDICTS[cmp?.ratioClass ?? analysis.notEvaluated!]],
     ],
   });
-  const interval = constraint && intervalNotice(input.organ, analysis.months);
+  const interval = analysis.notEvaluated === "category" ? "" : [
+    intervalNotice(input.organ, input.longInterval),
+    intervalConflict(input.organ, input.longInterval, input.intervals),
+  ].filter(Boolean).join(" ");
   if (interval) blocks.push({ kind: "paragraph", text: interval, style: "bold" });
   if (constraint) blocks.push({ kind: "paragraph", text: `Note: ${constraint.note}`, style: "italic" });
 

@@ -116,7 +116,7 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Bladder | 110 Gy (‡) | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
 
-(‡) Only for intervals of at least 12 months. With a shorter interval, or until one is entered, RadComp uses the value that Slevin et al. proposed without recovery, which has no consensus: 80 Gy (rectum, sigmoid, colon and bladder) or 70 Gy (small bowel). With several previous courses, the interval from the most recent one decides, because it has had the least time to recover. Both apps and the PDF report state which limit is in use and why.
+(‡) Only from 12 months. For these organs RadComp asks one question: *Have 12 months or more passed since the last treatment that irradiated this organ?* With **Yes** it uses the value of the table; with **No**, the value that Slevin et al. proposed without recovery, which has no consensus: 80 Gy (rectum, sigmoid, colon and bladder) or 70 Gy (small bowel). There is no default answer, and until it is answered the cumulative dose is not compared. It is asked again when the organ or the number of courses changes. Both apps and the PDF report state which limit is in use and why, and warn if the months of the report contradict the answer.
 
 The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
 
@@ -162,7 +162,7 @@ Heart, lung, kidney and parotid glands have mean-dose or volume-based limits (e.
 
 ### 📄 PDF Report (ReCOG)
 
-At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, dose metric, technique of each course and clinical notes) and generates a PDF with:
+At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section collects documentation-only fields (anonymized case identifier, interval in months between each pair of consecutive courses, dose metric, technique of each course and clinical notes) and generates a PDF with:
 
 1. Case identification
 2. ESTRO-EORTC classification and intervals between courses
@@ -173,7 +173,7 @@ At the end of Re-irradiation mode, the **Re-irradiation Report (ReCOG)** section
 7. Limitations
 8. References
 
-All values in the PDF come from the same variables shown in the app. The intervals in months, entered next to each previous course, do not change the cumulative dose. They decide the constraint for the organs marked (‡), and they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
+All values in the PDF come from the same variables shown in the app. The intervals in months do not enter the calculation; they are required (no default value) to generate the PDF and to warn when recovery is assumed with an interval shorter than 6 months.
 
 ### 💾 Save and load a case (JSON)
 

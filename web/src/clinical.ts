@@ -48,8 +48,8 @@ export const RECOVERY_GUIDE_NOTICE = data.recoveryGuideNotice;
 export const RECOVERY_GUIDE_TITLE = data.recoveryGuideTitle;
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
-/** Months shown in each interval when the page opens (null: empty). */
-export const DEFAULT_INTERVAL_MONTHS: number | null = data.defaultIntervalMonths;
+export const INTERVAL_QUESTION = data.intervalQuestion;
+export const INTERVAL_PENDING = data.intervalPending;
 export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 
 /** Limits of mean dose are pointed out everywhere, because all the others are of maximum dose. */

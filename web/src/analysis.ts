@@ -15,6 +15,8 @@ export interface CaseInput {
   /** Oldest first; the last one is the planned course. */
   courses: Course[];
   intervals: (number | null)[];
+  /** Answer to INTERVAL_QUESTION, null if missing. Only some limits need it. */
+  longInterval: boolean | null;
 }
 
 export interface CourseResult extends Biology, Course {
@@ -40,7 +42,7 @@ export interface Analysis {
   eqd2: number;
   comparison: Comparison | null;
   /** Why there is no comparison with a constraint. */
-  notEvaluated: "category" | "target" | "no-constraint" | null;
+  notEvaluated: "category" | "interval" | "target" | "no-constraint" | null;
   orderIssues: [number, number][];
   months: (number | null)[];
   /** Previous courses with recovery assumed less than 6 months before the planned one. */
@@ -80,12 +82,13 @@ export function analyze(input: CaseInput): Analysis {
   const bed = cumulativeBed(courses, ab);
   const eqd2 = eqd2FromBed(bed, ab);
 
-  const months = monthsToPlanned(input.intervals);
-  const constraint = applicableConstraint(constraints[organ], months);
+  const constraint = applicableConstraint(constraints[organ], input.longInterval);
   let comparison: Comparison | null = null;
   let notEvaluated: Analysis["notEvaluated"] = null;
   if (!reirradiationTypes[input.type].cumulative) {
     notEvaluated = "category";
+  } else if (!constraint && constraints[organ]) {
+    notEvaluated = "interval";
   } else if (!constraint) {
     notEvaluated = organ.includes("Tumor") ? "target" : "no-constraint";
   } else {
@@ -101,6 +104,7 @@ export function analyze(input: CaseInput): Analysis {
     };
   }
 
+  const months = monthsToPlanned(input.intervals);
   const complete = input.intervals.every((m) => m !== null);
   return {
     courses, bed, eqd2, comparison, notEvaluated, months,
@@ -110,35 +114,38 @@ export function analyze(input: CaseInput): Analysis {
   };
 }
 
-/** The most recent previous course decides: it is the one with the least time to recover. */
-const usesMaximum = (c: Constraint, months: (number | null)[]) => (months.at(-1) ?? -1) >= c.min_interval_months!;
-
 /**
- * The limit to compare with. Limits that need a minimum interval are replaced by the value without
- * recovery when the interval is shorter or unknown. Port of applicable_constraint in clinical_data.py.
- * `months`: from each previous course to the planned one, null if unknown.
+ * The limit to compare with. `longInterval` is the answer to INTERVAL_QUESTION, null if missing: then
+ * a limit that depends on it is undefined. Port of applicable_constraint in clinical_data.py.
  */
-export function applicableConstraint(constraint: Constraint | undefined, months: (number | null)[]) {
-  if (!constraint?.min_interval_months || usesMaximum(constraint, months)) return constraint;
-  return { ...constraint, ...constraint.without_recovery! };
+export function applicableConstraint(constraint: Constraint | undefined, longInterval: boolean | null) {
+  if (!constraint?.min_interval_months || longInterval) return constraint;
+  return longInterval === null ? undefined : { ...constraint, ...constraint.without_recovery! };
 }
 
-/** Which limit is in use and why, or null if it does not depend on the interval. Port of interval_notice. */
-export function intervalNotice(organ: string, months: (number | null)[]): string | null {
+/** Which limit is in use and why, or null if there is nothing to say. Port of interval_notice. */
+export function intervalNotice(organ: string, longInterval: boolean | null): string | null {
   const constraint = constraints[organ];
-  if (!constraint?.min_interval_months) return null;
+  if (!constraint?.min_interval_months || longInterval === null) return null;
   const minimum = constraint.min_interval_months;
   const lower = `${constraint.without_recovery!.eqd2} Gy`;
   const maximum = `${constraint.eqd2} Gy`;
-  const interval = `RT${months.length} to RT${months.length + 1}`;
-  const latest = months.at(-1) ?? null;
-  if (usesMaximum(constraint, months)) {
-    return `Limit in use: ${maximum}, valid only for intervals of at least ${minimum} months (${interval}: ${latest} months). ` +
-      `For shorter intervals RadComp uses ${lower}, without recovery.`;
-  }
-  const reason = latest === null ? `until you enter the months from ${interval}`
-    : `because there are only ${latest} months from ${interval}`;
-  return `Limit in use: ${lower}, without recovery, ${reason}. The ${maximum} limit applies only from ${minimum} months.`;
+  return longInterval
+    ? `Limit in use: ${maximum}, because ${minimum} months or more have passed since the last treatment that ` +
+      `irradiated this organ. With less time it would be ${lower}, without recovery.`
+    : `Limit in use: ${lower}, without recovery, because less than ${minimum} months have passed since the last ` +
+      `treatment that irradiated this organ. The ${maximum} limit applies only from ${minimum} months.`;
+}
+
+/** Warning when the last interval of the report contradicts the answer, or null. Port of interval_conflict. */
+export function intervalConflict(organ: string, longInterval: boolean | null, intervals: (number | null)[]): string | null {
+  const minimum = constraints[organ]?.min_interval_months;
+  const last = intervals.at(-1) ?? null;
+  if (!minimum || longInterval === null || last === null || (last >= minimum) === longInterval) return null;
+  const count = intervals.length + 1;
+  return `Check the interval: you answered ${longInterval ? "Yes" : "No"} to the question about the ${minimum} months, ` +
+    `but the report says ${last} months from RT${count - 1} to RT${count}.` +
+    (longInterval ? ` Yes is right only if RT${count - 1} gave almost no dose to this organ.` : "");
 }
 
 export interface Schedule { totalDose: number; fractions: number; useLql: boolean }

@@ -274,26 +274,41 @@ def test_six_colored_columns(mode, add_key):
     assert "course_card_6" in styles
 
 
-def test_pelvic_limit_depends_on_the_interval():
+def test_pelvic_limit_depends_on_the_answer():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Small Bowel").run()
+
+    def question():
+        return next((r for r in at.radio if (r.key or "").startswith("long_interval_")), None)
 
     def limit():
-        return next(m.value for m in at.metric if m.label.startswith("Re-irradiation limit"))
+        return next((m.value for m in at.metric if m.label.startswith("Re-irradiation limit")), None)
 
-    def notice():
-        return next(w.value for w in at.warning if "Limit in use" in w.value)
+    def warned(text):
+        return any(text in w.value for w in at.warning)
 
-    assert "[70 Gy" in limit() and "until you enter the months" in notice()
-    at.number_input(key="interval_1").set_value(11).run()
-    assert "[70 Gy" in limit() and "only 11 months" in notice()
-    at.number_input(key="interval_1").set_value(12).run()
-    assert "[90 Gy" in limit() and "at least 12 months" in notice()
-    # Con otro curso manda el más reciente, aunque el primero sea antiguo
-    at.button(key="add_n_courses").click().run()
+    assert question() is None  # solo en los órganos que la necesitan
+    at.sidebar.selectbox[0].set_value("Small Bowel").run()
+    assert question().value is None and limit() is None
+    assert warned("Answer the question") and not at.dataframe
+    question().set_value("No").run()
     assert "[70 Gy" in limit()
-    at.number_input(key="interval_2").set_value(6).run()
-    assert "[70 Gy" in limit() and "from RT2 to RT3" in notice()
-    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
-    assert "[67.75 Gy" in limit()
-    assert not any("Limit in use" in w.value for w in at.warning)
+    question().set_value("Yes").run()
+    assert "[90 Gy" in limit()
+    # Los meses del informe no cambian el límite, pero avisan si contradicen la respuesta
+    at.number_input(key="interval_1").set_value(6).run()
+    assert "[90 Gy" in limit() and warned("you answered Yes")
+    at.number_input(key="interval_1").set_value(12).run()
+    assert not warned("Check the interval")
+    # Con otro curso cambia cuál es el último tratamiento: se vuelve a preguntar
+    at.button(key="add_n_courses").click().run()
+    assert question().value is None and limit() is None
+    assert not at.exception
+
+
+def test_pelvic_recovery_caution_only_with_the_maximum():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Rectum").run()
+    at.number_input(key="recovery_1").set_value(25).run()
+    for answer, shown in (("Yes", True), ("No", False)):
+        next(r for r in at.radio if r.key.startswith("long_interval_")).set_value(answer).run()
+        assert any("without a recovery discount" in c.value for c in at.main.caption) == shown

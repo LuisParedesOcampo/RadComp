@@ -410,12 +410,9 @@ _EVIDENCE = {
 # mensual, aunque ningún límite cambie.
 CONSTRAINTS_REVIEWED = "2026-12-28"
 
-# Meses que aparecen al abrir la app en cada intervalo entre cursos (None = vacío).
-# Vacío a propósito: un valor por defecto puede ocultar que el intervalo real es más corto.
-DEFAULT_INTERVAL_MONTHS = None
-
-# Los máximos de Slevin et al. 2021 solo valen a partir de 12 meses. Con menos, o sin
-# intervalo introducido, se usa el valor propuesto sin recuperación (decisión de Luis).
+# Los máximos de Slevin et al. 2021 solo valen a partir de 12 meses. Con menos se usa el
+# valor propuesto sin recuperación. La app lo decide con una sola pregunta de Sí o No, sin
+# respuesta por defecto (decisión de Luis: pedir meses por curso complicaba la herramienta).
 _MIN_INTERVAL_MONTHS = 12
 _WITHOUT_RECOVERY = {"Rectum": 80.0, "Sigmoid": 80.0, "Colon": 80.0, "Small Bowel": 70.0,
                      "Bladder": 80.0}
@@ -432,42 +429,58 @@ for _organ, _eqd2 in _WITHOUT_RECOVERY.items():
     }
 
 
-def _uses_maximum(constraint, months_to_planned):
-    # Manda el curso previo más reciente: es el que menos tiempo ha tenido para recuperarse
-    latest = months_to_planned[-1]
-    return latest is not None and latest >= constraint["min_interval_months"]
+INTERVAL_QUESTION = (
+    f"Have {_MIN_INTERVAL_MONTHS} months or more passed since the last treatment that "
+    f"irradiated this organ?"
+)
+INTERVAL_PENDING = (
+    f"Answer the question about the {_MIN_INTERVAL_MONTHS} months to choose the limit. Until "
+    f"then the cumulative dose is not compared."
+)
 
 
-def applicable_constraint(constraint, months_to_planned):
-    """The constraint to compare with, given the months from each previous course to the
-    planned one (None if unknown). Limits that need a minimum interval are replaced by
-    the value without recovery when the most recent previous course is closer."""
-    if not constraint or "min_interval_months" not in constraint:
+def applicable_constraint(constraint, long_interval):
+    """The constraint to compare with. `long_interval` is the answer to INTERVAL_QUESTION
+    (True, False or None). Returns None if the limit needs an answer that is missing."""
+    if not constraint or "min_interval_months" not in constraint or long_interval:
         return constraint
-    if _uses_maximum(constraint, months_to_planned):
-        return constraint
+    if long_interval is None:
+        return None
     return {**constraint, **constraint["without_recovery"]}
 
 
-def interval_notice(constraint, months_to_planned):
-    """Which limit is in use and why, or None if the limit does not depend on the interval.
+def interval_notice(constraint, long_interval):
+    """Which limit is in use and why, or None if there is nothing to say.
 
     `constraint`: entry of reirradiation_constraints, not the applicable one."""
-    if not constraint or "min_interval_months" not in constraint:
+    if not constraint or "min_interval_months" not in constraint or long_interval is None:
         return None
     minimum = constraint["min_interval_months"]
     lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
     maximum = f"{constraint['eqd2']:g} Gy"
-    previous, planned = f"RT{len(months_to_planned)}", f"RT{len(months_to_planned) + 1}"
-    latest = months_to_planned[-1]
-    if _uses_maximum(constraint, months_to_planned):
-        return (f"Limit in use: {maximum}, valid only for intervals of at least {minimum} months "
-                f"({previous} to {planned}: {latest} months). For shorter intervals RadComp "
-                f"uses {lower}, without recovery.")
-    reason = (f"until you enter the months from {previous} to {planned}" if latest is None else
-              f"because there are only {latest} months from {previous} to {planned}")
-    return (f"Limit in use: {lower}, without recovery, {reason}. The {maximum} limit applies "
-            f"only from {minimum} months.")
+    if long_interval:
+        return (f"Limit in use: {maximum}, because {minimum} months or more have passed since "
+                f"the last treatment that irradiated this organ. With less time it would be "
+                f"{lower}, without recovery.")
+    return (f"Limit in use: {lower}, without recovery, because less than {minimum} months have "
+            f"passed since the last treatment that irradiated this organ. The {maximum} limit "
+            f"applies only from {minimum} months.")
+
+
+def interval_conflict(constraint, long_interval, last_months, n_courses):
+    """Warning when the last interval of the report contradicts the answer, or None."""
+    if (not constraint or "min_interval_months" not in constraint
+            or long_interval is None or last_months is None):
+        return None
+    minimum = constraint["min_interval_months"]
+    if (last_months >= minimum) == long_interval:
+        return None
+    text = (f"Check the interval: you answered {'Yes' if long_interval else 'No'} to the "
+            f"question about the {minimum} months, but the report says {last_months} months "
+            f"from RT{n_courses - 1} to RT{n_courses}.")
+    if long_interval:
+        text += f" Yes is right only if RT{n_courses - 1} gave almost no dose to this organ."
+    return text
 
 
 for _organ, _constraint in reirradiation_constraints.items():

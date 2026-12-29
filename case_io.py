@@ -35,6 +35,11 @@ def dose_metric_key(organ: str) -> str:
     return f"dose_metric_{organ}"
 
 
+def long_interval_key(organ: str, n_courses: int) -> str:
+    # Por órgano y número de cursos: si cambian, la pregunta de los 12 meses se repite
+    return f"long_interval_{organ}_{n_courses}"
+
+
 def counter_key(mode: str) -> str:
     return "n_courses" if mode == "Re-irradiation" else "n_schedules"
 
@@ -75,6 +80,8 @@ def build_case(state, mode: str, organ: str, n_courses: int, defaults=None) -> s
         case["recovery_percentages"] = [get(f"recovery_{i}") or 0
                                         for i in range(1, n_courses)]
         case["reirradiation_type"] = get("reirradiation_type")
+        case["interval_at_least_12_months"] = {"Yes": True, "No": False}.get(
+            get(long_interval_key(organ, n_courses)))
         case["report"] = {
             "case_id": get("case_id") or "",
             "intervals_months": [get(f"interval_{i}") for i in range(1, n_courses)],
@@ -173,6 +180,13 @@ def parse_case(raw, organs, reirradiation_types) -> dict:
             errors.append(f"Unknown re-irradiation classification: {reirr_type}.")
         else:
             state["reirradiation_type"] = reirr_type
+
+        # Los casos guardados antes de esta pregunta no la tienen: queda sin responder
+        long_interval = data.get("interval_at_least_12_months")
+        if long_interval is not None and not isinstance(long_interval, bool):
+            errors.append("interval_at_least_12_months must be true, false or null.")
+        else:
+            state[long_interval_key(organ, n)] = {True: "Yes", False: "No"}.get(long_interval)
 
         report = data.get("report") or {}
         if not isinstance(report, dict):
