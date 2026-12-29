@@ -99,19 +99,21 @@ These constraints are used **only in Re-irradiation mode**. Where there is no co
 | Brain (Healthy Tissue) | 100 Gy | Dmax | 2 | Mayer & Sminia 2008 |
 | Optic Nerve / Chiasm | 75 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
 | Temporal Lobe | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Brachial Plexus | 95 Gy | Dmax | 3 | Chen et al. 2017 |
+| Brachial Plexus | 85 Gy | Dmax | 3 | Simone et al. 2025 (ARS guideline) |
 | Carotid Artery | 125 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
 | Mandible | 120 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
 | Esophagus | 100 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Bronchial Tree / Trachea | 130 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
+| Bronchial Tree / Trachea | 110 Gy | Dmax | 3 | Simone et al. 2025 (ARS guideline) |
 | Aorta | 120 Gy | D1cc | 3 | Dabaghmanesh et al. 2024 |
 | Chest Wall / Skin | 105 Gy | D0.03cc | 3 | Dabaghmanesh et al. 2024 |
-| Rectum | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
-| Sigmoid | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
-| Colon | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
-| Small Bowel | 110 Gy | Dmax | 3 | Abusaris et al. 2012 |
-| Bladder | 120 Gy | Dmax | 3 | Abusaris et al. 2012 |
+| Rectum | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Sigmoid | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Colon | 100 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Small Bowel | 90 Gy | D0.5cc | 3 | Slevin et al. 2021 |
+| Bladder | 110 Gy | D0.5cc | 3 | Slevin et al. 2021 |
 | Sacral Plexus | 74.4 Gy | D0.1cc | 2 | Smith et al. 2020, as tabulated by Slevin et al. 2025 |
+
+The pelvic limits from Slevin et al. 2021 are maximum values proposed for intervals of at least 12 months; only the bladder value reached consensus. The ARS guideline does not state the $\alpha/\beta$, so RadComp uses 3 Gy.
 
 Heart, lung, liver, kidney and parotid glands have mean-dose or volume-based limits (e.g. Dmean, V20) with no accepted point-dose cumulative constraint, so no traffic light is shown for them in Re-irradiation mode.
 
@@ -239,6 +241,7 @@ npm run dev
 - Chen AM, et al. Tolerance of the brachial plexus to high-dose reirradiation. *Int J Radiat Oncol Biol Phys* 2017;98(1):83–90.
 - Dabaghmanesh S, et al. EQD2 constraints for organs at risk in re-irradiation planning for thoracic and head and neck cancers. *Int J Radiat Oncol Biol Phys* 2024 (ASTRO abstract).
 - Abusaris H, Hoogeman M, Nuyttens JJ. Re-irradiation: outcome, cumulative dose and toxicity in patients retreated with stereotactic radiotherapy in the abdominal or pelvic region. *Technol Cancer Res Treat* 2012;11(6):591–597.
+- Simone CB, et al. American Radium Society Appropriate Use Criteria systematic review and guidelines on reirradiation for non-small cell lung cancer. *Int J Radiat Oncol Biol Phys* 2025;123(1):204–220. doi:10.1016/j.ijrobp.2025.03.056
 - Slevin F, et al. An international Delphi consensus for pelvic stereotactic ablative radiotherapy re-irradiation. *Radiother Oncol* 2021. doi:10.1016/j.radonc.2021.09.010
 - Smith T, et al. Stereotactic body radiation therapy reirradiation for locally recurrent rectal cancer: outcomes and toxicity. *Adv Radiat Oncol* 2020;5(6):1311–1319.
 - Slevin F, et al. Dose accumulation for pelvic stereotactic ablative radiotherapy reirradiation. *Clin Oncol* 2025;43:103861.

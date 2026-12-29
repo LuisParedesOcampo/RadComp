@@ -12,13 +12,13 @@ const PAPERS: Record<string, Paper> = {
     title: "EQD2 Constraints for Organs at Risk in Re-Irradiation Planning for Thoracic and Head and Neck Cancers",
     url: "https://www.redjournal.org/article/S0360-3016(24)01920-5/fulltext",
   },
-  "Chen et al., IJROBP 2017": {
-    title: "Tolerance of the Brachial Plexus to High-Dose Reirradiation",
-    url: "https://pubmed.ncbi.nlm.nih.gov/28587056/",
+  "Simone et al., IJROBP 2025": {
+    title: "American Radium Society Appropriate Use Criteria Systematic Review and Guidelines on Reirradiation for Non-Small Cell Lung Cancer Executive Summary",
+    url: "https://doi.org/10.1016/j.ijrobp.2025.03.056",
   },
-  "Abusaris et al., Technol Cancer Res Treat 2012": {
-    title: "Re-irradiation: outcome, cumulative dose and toxicity in patients retreated with stereotactic radiotherapy in the abdominal or pelvic region",
-    url: "https://doi.org/10.7785/tcrt.2012.500261",
+  "Slevin et al., Radiother Oncol 2021": {
+    title: "An international Delphi consensus for pelvic Stereotactic Ablative Radiotherapy re-irradiation",
+    url: "https://doi.org/10.1016/j.radonc.2021.09.010",
   },
   "Smith et al., Adv Radiat Oncol 2020": {
     title: "Stereotactic Body Radiation Therapy Reirradiation for Locally Recurrent Rectal Cancer: Outcomes and Toxicity",
