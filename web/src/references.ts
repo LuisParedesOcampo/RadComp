@@ -20,6 +20,10 @@ const PAPERS: Record<string, Paper> = {
     title: "An international Delphi consensus for pelvic Stereotactic Ablative Radiotherapy re-irradiation",
     url: "https://doi.org/10.1016/j.radonc.2021.09.010",
   },
+  "Day et al., Tech Innov Patient Support Radiat Oncol 2025": {
+    title: "A standardised workflow to manage the complexity of reirradiation and radiotherapy retreatments in clinical practice",
+    url: "https://doi.org/10.1016/j.tipsro.2025.100336",
+  },
   "Smith et al., Adv Radiat Oncol 2020": {
     title: "Stereotactic Body Radiation Therapy Reirradiation for Locally Recurrent Rectal Cancer: Outcomes and Toxicity",
     url: "https://pubmed.ncbi.nlm.nih.gov/33305093/",

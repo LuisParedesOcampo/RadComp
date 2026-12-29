@@ -222,6 +222,9 @@ def test_validated_constraint_values():
     for organ in ("Rectum", "Sigmoid", "Colon"):
         assert reirradiation_constraints[organ]["eqd2"] == 100.0
     assert reirradiation_constraints["Small Bowel"]["eqd2"] == 90.0
+    for organ in ("Stomach", "Duodenum"):
+        c = reirradiation_constraints[organ]
+        assert (c["eqd2"], c["metric"], c["ab"]) == (80.0, "D0.1cc", 3.0)
     assert reirradiation_constraints["Bladder"]["eqd2"] == 110.0
     assert reirradiation_constraints["Brain (Healthy Tissue)"]["eqd2"] == 100.0
 

@@ -118,6 +118,18 @@ clinical_data = {
         "limit": 18.0,
         "limit_type": "Dmean"
     },
+    "Stomach": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
+    "Duodenum": {
+        "ab": 3.0,
+        "source": "Late-effect convention",
+        "limit": None,
+        "limit_type": "None"
+    },
     "Small Bowel": {
         "ab": 3.0,
         "source": " QUANTEC",
@@ -248,6 +260,17 @@ SLEVIN_BOWEL_NOTE = (
     "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
 )
 
+DAY_2025 = (
+    "Day et al., Tech Innov Patient Support Radiat Oncol 2025 (in-house expert "
+    "consensus, University Hospital Zurich)"
+)
+DAY_NOTE = (
+    "Guide value from the experts of a single center, still being evaluated in a "
+    "prospective cohort, so not an established tolerance. 80 Gy is the highest value "
+    "they accept; their planning objective is 60 Gy. For D1cc they use 54 Gy "
+    "(objective) and 70 Gy (highest accepted). No recovery is assumed."
+)
+
 reirradiation_constraints = {
     "Spinal Cord": {
         "eqd2": 67.75, "metric": "Dmax", "ab": 2.0,
@@ -304,6 +327,11 @@ reirradiation_constraints = {
                 "values: 110 Gy (Abusaris et al. 2012), 98 Gy (Smith et al. 2020), "
                 "95 Gy (Li et al. 2023) and 78.8 Gy D0.1cc (Pagett et al. 2025).",
     },
+    # Estómago y duodeno: añadidos por decisión de Luis (dic 2026) como guía sin consenso.
+    "Stomach": {"eqd2": 80.0, "metric": "D0.1cc", "ab": 3.0,
+               "source": DAY_2025, "note": DAY_NOTE},
+    "Duodenum": {"eqd2": 80.0, "metric": "D0.1cc", "ab": 3.0,
+                "source": DAY_2025, "note": DAY_NOTE},
     "Bladder": {
         "eqd2": 110.0, "metric": "D0.5cc", "ab": 3.0,
         "source": SLEVIN_2021,
@@ -350,6 +378,8 @@ _EVIDENCE = {
     "Sigmoid": "No consensus (expert panel proposal)",
     "Colon": "No consensus (expert panel proposal)",
     "Small Bowel": "No consensus (expert panel proposal)",
+    "Stomach": "No consensus (experts of a single center)",
+    "Duodenum": "No consensus (experts of a single center)",
     "Bladder": "Consensus (expert panel, 81% agreement)",
     "Sacral Plexus": "No consensus (single retrospective series)",
     **{organ: "No consensus (literature review)" for organ, c in
