@@ -429,6 +429,12 @@ for _organ, _eqd2 in _WITHOUT_RECOVERY.items():
     }
 
 
+# Línea fija junto al semáforo, en todos los órganos (petición de Luis, dic 2026)
+SHORT_INTERVAL_NOTE = (
+    "If less than 6 months have passed since the last treatment, evidence is very limited: "
+    "clinical review is required even if the dose is within the limit."
+)
+
 INTERVAL_QUESTION = (
     f"Have {_MIN_INTERVAL_MONTHS} months or more passed since the last treatment that "
     f"irradiated this organ?"

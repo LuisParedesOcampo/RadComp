@@ -60,6 +60,7 @@ st.info(
 from clinical_data import (
     INTERVAL_PENDING,
     INTERVAL_QUESTION,
+    SHORT_INTERVAL_NOTE,
     MEAN_DOSE_NOTICE,
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
@@ -636,6 +637,7 @@ if mode == "Re-irradiation":
             st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
         with col4:
             st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
+    st.caption(f"⏱️ **{SHORT_INTERVAL_NOTE}**")
     # Fórmula con los números reales para que se vea cómo se aplicó cada %
     formula_terms = [
         f"{c['name']} {c['bed']:.2f} × (1 − {c['recovery_percentage'] / 100:.2f})"

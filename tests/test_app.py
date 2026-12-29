@@ -324,3 +324,10 @@ def test_pelvic_maximum_is_not_combined_with_recovery():
     assert "[100 Gy" in limit()
     at.sidebar.selectbox[0].set_value("Spinal Cord").run()
     assert not any("If you enter a recovery percentage" in c.value for c in at.main.caption)
+
+
+def test_short_interval_note_in_every_organ():
+    at = _run()
+    for organ in ("Spinal Cord", "Rectum", "Heart"):
+        at.sidebar.selectbox[0].set_value(organ).run()
+        assert any("If less than 6 months" in c.value for c in at.main.caption), organ

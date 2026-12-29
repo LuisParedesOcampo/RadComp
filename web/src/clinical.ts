@@ -49,6 +49,7 @@ export const RECOVERY_GUIDE_TITLE = data.recoveryGuideTitle;
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
 export const INTERVAL_QUESTION = data.intervalQuestion;
+export const SHORT_INTERVAL_NOTE = data.shortIntervalNote;
 export const INTERVAL_PENDING = data.intervalPending;
 export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 

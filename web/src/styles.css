@@ -170,6 +170,7 @@ footer p { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 10px; }
 .question { margin: 12px 0; }
 .question .notice { flex-basis: 100%; }
 aside .interval { margin-bottom: 12px; font-weight: 550; }
+aside .short-interval { margin-top: 12px; font-size: 15px; font-weight: 550; }
 aside .source { margin-top: 12px; }
 .limits { font-size: 15px; }
 .limits :is(th, td) { text-align: left; vertical-align: top; }

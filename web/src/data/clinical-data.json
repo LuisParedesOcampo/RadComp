@@ -677,6 +677,7 @@
   "recoveryGuideNotice": "Most of these values are assumptions used in practice, not measurements, and the sources disagree. RadComp never fills them in: the user decides, and 0% is the most conservative option. The months count from the end of the previous course to the planned course. For intervals shorter than those shown, assume no recovery.",
   "recoveryGuideTitle": "Guide only, not a recommendation. There is very little consensus on recovery, even less than on dose limits.",
   "intervalQuestion": "Have 12 months or more passed since the last treatment that irradiated this organ?",
+  "shortIntervalNote": "If less than 6 months have passed since the last treatment, evidence is very limited: clinical review is required even if the dose is within the limit.",
   "intervalPending": "Answer the question about the 12 months to choose the limit. Until then the cumulative dose is not compared.",
   "meanDoseNotice": "MEAN DOSE limit (Dmean), not maximum dose. For every course, enter the mean dose to the organ, not the maximum dose or the prescription dose."
 }

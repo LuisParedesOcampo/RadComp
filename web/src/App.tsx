@@ -4,7 +4,7 @@ import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCas
 import { Chart } from "./Chart";
 import {
   constraints, INTERVAL_PENDING, INTERVAL_QUESTION, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, organs, RECOVERY_CONSTRAINT_CAUTION,
-  RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, recoveryGuide, recoveryReferences,
+  RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, recoveryGuide, recoveryReferences, SHORT_INTERVAL_NOTE,
   reirradiationTypes, type RecoveryGuide,
 } from "./clinical";
 import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
@@ -489,6 +489,7 @@ export function App() {
           {limitNotice && <p class="notice interval" role="status">{limitNotice}</p>}
           {conflict && <p class="notice warn interval" role="status">{conflict}</p>}
           <div aria-live="polite"><Verdict analysis={analysis} organ={form.organ} /></div>
+          <p class="short-interval">{SHORT_INTERVAL_NOTE}</p>
           {constraint && (
             <p class="hint source">
               <b>Source of the limit:</b> <LimitSource organ={form.organ} />.
