@@ -12,6 +12,10 @@ const PAPERS: Record<string, Paper> = {
     title: "EQD2 Constraints for Organs at Risk in Re-Irradiation Planning for Thoracic and Head and Neck Cancers",
     url: "https://www.redjournal.org/article/S0360-3016(24)01920-5/fulltext",
   },
+  "Embring et al., Cancers 2021": {
+    title: "Re-Irradiation for Head and Neck Cancer: Cumulative Dose to Organs at Risk and Late Side Effects",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8269009/",
+  },
   "Simone et al., IJROBP 2025": {
     title: "American Radium Society Appropriate Use Criteria Systematic Review and Guidelines on Reirradiation for Non-Small Cell Lung Cancer Executive Summary",
     url: "https://doi.org/10.1016/j.ijrobp.2025.03.056",

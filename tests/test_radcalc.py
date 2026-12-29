@@ -302,9 +302,9 @@ def test_normal_limits():
         "Brain (Healthy Tissue)": 60, "Brachial Plexus": 66, "Mandible": 70, "Esophagus": 60,
         "Bronchial Tree / Trachea": 69, "Stomach": 60, "Duodenum": 60, "Liver": 30,
         "Sacral Plexus": 67, "Rectum": 80, "Sigmoid": 80, "Colon": 80, "Small Bowel": 70,
-        "Bladder": 80, "Aorta": 76, "Chest Wall / Skin": 76,
+        "Bladder": 80, "Aorta": 76, "Chest Wall / Skin": 76, "Carotid Artery": 76,
     }
-    assert set(reirradiation_constraints) - set(normal) == {"Carotid Artery"}
+    assert set(reirradiation_constraints) == set(normal)
     for organ, value in normal.items():
         c = reirradiation_constraints[organ]
         assert value <= c["eqd2"] and c["normal_limit"]["source"] and c["normal_limit"]["evidence"]
@@ -341,8 +341,10 @@ def test_limit_choice(previous, expected):
 
 def test_same_or_missing_normal_limit_needs_no_months():
     from clinical_data import limit_choice
-    for organ in ("Liver", "Carotid Artery"):
-        assert limit_choice(reirradiation_constraints[organ], [(20, None, 0)]) is None
+    aorta = {k: v for k, v in reirradiation_constraints["Aorta"].items()
+             if k not in ("normal_limit", "min_interval_months")}
+    for constraint in (reirradiation_constraints["Liver"], aorta):
+        assert limit_choice(constraint, [(20, None, 0)]) is None
 
 
 def test_michigan_template_matches_appendix_e2():
