@@ -447,14 +447,7 @@ SLEVIN_NORMAL = {
 }
 EPTN_2018 = "Lambrecht et al., Radiother Oncol 2018 (European Particle Therapy Network consensus)"
 LEE_2019 = "Lee et al., IJROBP 2019 (international guideline for nasopharyngeal carcinoma)"
-HASLETT_2021 = "Haslett et al., IJROBP 2021 (isotoxic IMRT trial in stage III lung cancer)"
 STRAUSS_2019 = "Strauss et al., BMC Cancer 2019 (SCALOP-2 pancreatic cancer trial protocol)"
-_HASLETT_NORMAL = {
-    "eqd2": 76.0, "ab": 3.0, "source": HASLETT_2021, "evidence": "No consensus (trial protocol)",
-    "note": "Maximum EQD2 allowed to the mediastinal envelope (heart, trachea, proximal bronchial "
-            "tree, esophagus and upper mediastinal vessels) in one course. The paper does not state "
-            "the α/β; RadComp uses 3 Gy.",
-}
 _STRAUSS_NORMAL = {
     "eqd2": 60.0, "ab": 3.0, "source": STRAUSS_2019, "evidence": "No consensus (trial protocol)",
     "note": "Highest D0.1cc allowed in one course of 28 or 30 fractions; the optimal value was "
@@ -465,7 +458,7 @@ TIMMERMAN_2022 = "Timmerman, IJROBP 2022 (Table 11, 30 fractions)"
 
 
 def _timmerman_normal(eqd2, note):
-    """Elegida por Luis (dic 2026) para los órganos sin otro máximo. El valor se usa como EQD2."""
+    """Elegida por Luis (dic 2026) para los órganos sin otro máximo propio. El valor se usa como EQD2."""
     return {
         "eqd2": eqd2, "ab": 3.0, "source": TIMMERMAN_2022,
         "evidence": "No consensus (one author's tables, largely unvalidated)",
@@ -511,8 +504,11 @@ _NORMAL_LIMITS = {
         "note": "Given as D2%; comparing it with D0.03cc, as RadComp does, is slightly stricter. "
                 "75 Gy is the highest accepted.",
     },
-    "Esophagus": _HASLETT_NORMAL,
-    "Bronchial Tree / Trachea": _HASLETT_NORMAL,
+    "Esophagus": _timmerman_normal(
+        60.0, "Maximum point dose; the same table also limits D5cc to 51 Gy."),
+    "Bronchial Tree / Trachea": _timmerman_normal(
+        69.0, "Maximum point dose of the trachea and large bronchi; the same table also limits "
+              "D5cc to 60 Gy."),
     "Stomach": _STRAUSS_NORMAL,
     "Duodenum": _STRAUSS_NORMAL,
     "Liver": {
