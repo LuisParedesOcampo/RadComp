@@ -198,8 +198,6 @@ with st.sidebar:
             # Métrica de volumen (p. ej. V20 ≤ 30%)
             st.caption(f"Suggested Limit: {limit_type_ref} ≤ {limit_ref:g}% of the organ volume "
                        f"({limit_source_ref})")
-        elif limit_unit_ref == "cc":
-            st.caption(f"Suggested Limit: {limit_type_ref} ≤ {limit_ref:g} cc ({limit_source_ref})")
         else:
             st.caption(f"Suggested Dose Limit: {limit_ref:g} Gy {limit_type_ref} ({limit_source_ref})")
     ab = ab_user

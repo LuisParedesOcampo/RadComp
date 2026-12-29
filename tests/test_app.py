@@ -300,10 +300,10 @@ def test_limit_depends_on_months_and_recovery(organ, minimum, normal, reirradiat
 
 def test_organ_without_a_normal_limit_keeps_its_constraint():
     at = _run()
-    at.sidebar.selectbox[0].set_value("Aorta").run()
-    assert "[120 Gy" in _limit(at)[1]
+    at.sidebar.selectbox[0].set_value("Carotid Artery").run()
+    assert "[125 Gy" in _limit(at)[1]
     at.number_input(key="recovery_1").set_value(25).run()
-    assert "[120 Gy" in _limit(at)[1]
+    assert "[125 Gy" in _limit(at)[1]
     assert any("without a recovery discount" in c.value for c in at.main.caption)
 
 

@@ -63,8 +63,9 @@ clinical_data = {
     "Optic Nerve / Chiasm": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 52.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Temporal Lobe": {
         "ab": 3.0,
@@ -94,20 +95,23 @@ clinical_data = {
     "Bronchial Tree / Trachea": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 69.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Aorta": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 76.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions, great vessels",
     },
     "Chest Wall / Skin": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 76.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions, skin",
     },
     # =========================
     # Abdomen / Pelvis
@@ -129,34 +133,37 @@ clinical_data = {
     "Stomach": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 60.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Duodenum": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 60.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Small Bowel": {
         "ab": 3.0,
         "source": " QUANTEC",
-        "limit": 195.0,
-        "limit_type": "V45",
-        "limit_unit": "cc",
-        "limit_source": "Kavanagh et al., IJROBP 2010 (QUANTEC), whole peritoneal cavity contoured, acute toxicity",
+        "limit": 54.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Sigmoid": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 70.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions, colon",
     },
     "Colon": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 70.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Esophagus": {
         "ab": 3.0,  # efectos tardíos (el Dmean < 34 Gy de QUANTEC es para toxicidad tardía)
@@ -168,24 +175,23 @@ clinical_data = {
     "Rectum": {
         "ab": 3.0,
         "source": "QUANTEC 2010 ",
-        "limit": 15.0,
-        "limit_type": "V75",
-        "limit_unit": "%",
-        "limit_source": "Michalski et al., IJROBP 2010 (QUANTEC)",
+        "limit": 79.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Bladder": {
         "ab": 3.0,
         "source": "QUANTEC 2010",
-        "limit": 15.0,
-        "limit_type": "V80",
-        "limit_unit": "%",
-        "limit_source": "Viswanathan et al., IJROBP 2010 (QUANTEC)",
+        "limit": 79.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Sacral Plexus": {
         "ab": 2.0,
         "source": "Slevin et al. 2021 (neural tissue)",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 60.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
 
     # =========================
@@ -202,8 +208,9 @@ clinical_data = {
     "Brachial Plexus": {
         "ab": 3.0,
         "source": "Late-effect convention",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 66.0,
+        "limit_type": "Dmax",
+        "limit_source": "Timmerman, IJROBP 2022, 30 fractions",
     },
     "Carotid Artery": {
         "ab": 3.0,
@@ -454,6 +461,19 @@ _STRAUSS_NORMAL = {
             "58 Gy. It is also the planning objective of Day et al. 2025 for re-irradiation.",
 }
 
+TIMMERMAN_2022 = "Timmerman, IJROBP 2022 (Table 11, 30 fractions)"
+
+
+def _timmerman_normal(eqd2, note):
+    """Elegida por Luis (dic 2026) para los órganos sin otro máximo. El valor se usa como EQD2."""
+    return {
+        "eqd2": eqd2, "ab": 3.0, "source": TIMMERMAN_2022,
+        "evidence": "No consensus (one author's tables, largely unvalidated)",
+        "note": f"{note} RadComp uses the published dose directly as EQD2, which is stricter than "
+                "converting it from 30 fractions.",
+    }
+
+
 _NORMAL_LIMITS = {
     "Spinal Cord": {
         "eqd2": 50.0, "ab": 2.0,
@@ -512,8 +532,12 @@ _NORMAL_LIMITS = {
     "Colon": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
     "Small Bowel": {"eqd2": 70.0, "ab": 3.0, **SLEVIN_NORMAL},
     "Bladder": {"eqd2": 80.0, "ab": 3.0, **SLEVIN_NORMAL},
-    # Sin límite normal comparable: aorta (76 Gy o 144 Gy según la fuente), carótida
-    # (no definido) y pared torácica / piel. Mantienen siempre el de reirradiación.
+    "Aorta": _timmerman_normal(
+        76.0, "Maximum point dose of the great vessels, compared here with D1cc; the same table "
+              "also limits D10cc to 60 Gy."),
+    "Chest Wall / Skin": _timmerman_normal(
+        76.0, "Maximum point dose of the skin; the table gives no value for the chest wall."),
+    # Sin límite normal comparable: carótida. Mantiene siempre el de reirradiación.
 }
 
 # Intervalo mínimo que indica la fuente de cada límite de reirradiación. Las demás fuentes

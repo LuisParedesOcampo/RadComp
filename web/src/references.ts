@@ -56,6 +56,10 @@ const PAPERS: Record<string, Paper> = {
     title: "SCALOP-2 study protocol: radiotherapy for locally advanced pancreatic cancer (limits in Table 2)",
     url: "https://doi.org/10.1186/s12885-019-5307-z",
   },
+  "Timmerman, IJROBP 2022": {
+    title: "A Story of Hypofractionation and the Table on the Wall",
+    url: "https://doi.org/10.1016/j.ijrobp.2021.09.027",
+  },
   "Doi et al., Strahlenther Onkol 2021": {
     title: "New clinical data on human spinal cord re-irradiation tolerance",
     url: "https://doi.org/10.1007/s00066-021-01772-7",
