@@ -347,3 +347,11 @@ def test_michigan_template_matches_appendix_e2():
     missing = {organ for organ, guide in recovery_guide.items() if guide["michigan"] is None}
     assert missing == {"Brain (Healthy Tissue)", "Temporal Lobe", "Sigmoid", "Parotid Glands",
                        "Carotid Artery", "Mandible"}
+
+
+def test_every_first_course_limit_has_a_source():
+    for organ, data in clinical_data.items():
+        assert (data["limit"] is None) == ("limit_source" not in data), organ
+    # El límite de médula de la comparación es el mismo que el normal de reirradiación
+    assert clinical_data["Spinal Cord"]["limit"] == 50.0
+    assert reirradiation_constraints["Spinal Cord"]["normal_limit"]["eqd2"] == 50.0

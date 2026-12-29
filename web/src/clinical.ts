@@ -8,6 +8,8 @@ export interface Organ {
   limit: number | null;
   limit_type: string;
   limit_unit?: string;
+  /** Paper of the limit; `source` is the one of the α/β. */
+  limit_source?: string;
 }
 export interface Constraint {
   eqd2: number;

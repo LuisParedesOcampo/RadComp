@@ -15,6 +15,7 @@ Kept separate from the UI so it can be tested and reviewed on its own.
 # "Surrogate"     → aproximación BED/EQD2 de una métrica no BED
 # "None"          → no aplica (α/β only)
 # ====================================================================
+# "source" es la referencia del α/β y "limit_source" la del límite: ningún límite sin referencia comprobada.
 
 clinical_data = {
 
@@ -39,21 +40,24 @@ clinical_data = {
     # =========================
     "Spinal Cord": {
         "ab": 2.0,
-        "source": "QUANTEC 2010",
-        "limit": 52.0,
-        "limit_type": "Dmax"
+        "source": "Nieder et al., IJROBP 2006",
+        "limit": 50.0,
+        "limit_type": "Dmax",
+        "limit_source": "Kirkpatrick et al., IJROBP 2010 (QUANTEC)",
     },
     "Brainstem": {
         "ab": 2.1,
         "source": "QUANTEC 2010",
         "limit": 54.0,
-        "limit_type": "Dmax"
+        "limit_type": "Dmax",
+        "limit_source": "Mayo et al., IJROBP 2010 (QUANTEC)",
     },
     "Brain (Healthy Tissue)": {
         "ab": 3.0,
         "source": "QUANTEC 2010",
         "limit": 60.0,
-        "limit_type": "Surrogate"
+        "limit_type": "Surrogate",
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
     },
 
     "Optic Nerve / Chiasm": {
@@ -75,7 +79,8 @@ clinical_data = {
         "ab": 3.0,
         "source": "QUANTEC 2010",
         "limit": 26,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC), pericardium",
     },
     "Lung (Healthy Tissue)": {
         "ab": 3.0,
@@ -83,6 +88,7 @@ clinical_data = {
         "limit": 30.0,
         "limit_type": "V20",
         "limit_unit": "%",  # V20 ≤ 30–35% del volumen pulmonar (neumonitis ≤ 20%)
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
     },
 
     "Bronchial Tree / Trachea": {
@@ -110,13 +116,15 @@ clinical_data = {
         "ab": 3.0,
         "source": "QUANTEC 2010",
         "limit": 30.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Pan et al., IJROBP 2010 (QUANTEC)",
     },
     "Kidney": {
         "ab": 3.0,
         "source": "QUANTEC 2010",
         "limit": 18.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
     },
     "Stomach": {
         "ab": 3.0,
@@ -133,8 +141,10 @@ clinical_data = {
     "Small Bowel": {
         "ab": 3.0,
         "source": " QUANTEC",
-        "limit": 54.0,
-        "limit_type": "Dmax"
+        "limit": 195.0,
+        "limit_type": "V45",
+        "limit_unit": "cc",
+        "limit_source": "Kavanagh et al., IJROBP 2010 (QUANTEC), whole peritoneal cavity contoured, acute toxicity",
     },
     "Sigmoid": {
         "ab": 3.0,
@@ -152,19 +162,24 @@ clinical_data = {
         "ab": 3.0,  # efectos tardíos (el Dmean < 34 Gy de QUANTEC es para toxicidad tardía)
         "source": "Emami / QUANTEC",
         "limit": 34.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Werner-Wasik et al., IJROBP 2010 (QUANTEC), acute esophagitis",
     },
     "Rectum": {
         "ab": 3.0,
         "source": "QUANTEC 2010 ",
-        "limit": 79.0,
-        "limit_type": "Dmax"
+        "limit": 15.0,
+        "limit_type": "V75",
+        "limit_unit": "%",
+        "limit_source": "Michalski et al., IJROBP 2010 (QUANTEC)",
     },
     "Bladder": {
         "ab": 3.0,
         "source": "QUANTEC 2010",
-        "limit": 79.0,
-        "limit_type": "Dmax"
+        "limit": 15.0,
+        "limit_type": "V80",
+        "limit_unit": "%",
+        "limit_source": "Viswanathan et al., IJROBP 2010 (QUANTEC)",
     },
     "Sacral Plexus": {
         "ab": 2.0,
@@ -180,7 +195,8 @@ clinical_data = {
         "ab": 3.0,
         "source": "QUANTEC 2010",
         "limit": 25.0,
-        "limit_type": "Dmean"
+        "limit_type": "Dmean",
+        "limit_source": "Deasy et al., IJROBP 2010 (QUANTEC), both glands",
     },
 
     "Brachial Plexus": {
