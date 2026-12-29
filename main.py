@@ -58,10 +58,17 @@ st.info(
 
 # Datos clínicos y núcleo de cálculo (sin Streamlit, con pruebas en tests/)
 from clinical_data import (
+    INTERVAL_PENDING,
+    INTERVAL_QUESTION,
+    SHORT_INTERVAL_NOTE,
     MEAN_DOSE_NOTICE,
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
+    applicable_constraint,
     clinical_data,
+    interval_conflict,
+    interval_notice,
+    recovery_limit_note,
     recovery_references,
     reirradiation_constraints,
     reirradiation_types,
@@ -72,6 +79,7 @@ from case_io import (
     build_case,
     course_key as _course_key,
     dose_metric_key,
+    long_interval_key,
     parse_case,
 )
 from radcalc import (
@@ -174,6 +182,9 @@ with st.sidebar:
                 f"Re-irradiation cumulative constraint: {metric_name} "
                 f"≤ {reirr_constraint['eqd2']} Gy EQD2 "
                 f"(α/β = {reirr_constraint['ab']} Gy)"
+                + (f" from {reirr_constraint['min_interval_months']} months and with 0% recovery, "
+                   f"≤ {reirr_constraint['without_recovery']['eqd2']} Gy otherwise"
+                   if "min_interval_months" in reirr_constraint else "")
             )
         else:
             st.caption("No re-irradiation-specific cumulative constraint available.")
@@ -493,6 +504,24 @@ st.html(course_card_styles(n_courses))
 months_by_course = compute_months_to_planned(
     [st.session_state.get(f"interval_{i}") for i in range(1, n_courses)]
 ) if mode == "Re-irradiation" else []
+limit_notice = interval_warning = None
+interval_pending = False
+if (mode == "Re-irradiation" and requires_cumulative and reirr_constraint is not None
+        and "min_interval_months" in reirr_constraint):
+    # El límite depende de si han pasado 12 meses (pelvis, Slevin et al. 2021)
+    answer_key = long_interval_key(selection, n_courses)
+    st.session_state.setdefault(answer_key, None)
+    long_interval = {"Yes": True, "No": False}.get(
+        st.radio(f"⏱️ **{INTERVAL_QUESTION}**", ["Yes", "No"], horizontal=True, key=answer_key))
+    # Una sola vez y antes de los cursos: se lee antes de escribir cualquier %
+    st.caption(f"⚠️ {recovery_limit_note(reirr_constraint)}")
+    any_recovery = any(st.session_state.get(f"recovery_{i}") or 0 for i in range(1, n_courses))
+    limit_notice = interval_notice(reirr_constraint, long_interval, any_recovery)
+    interval_warning = interval_conflict(reirr_constraint, long_interval,
+                                         months_by_course[-1], n_courses)
+    interval_pending = long_interval is None
+    reirr_constraint = (applicable_constraint(reirr_constraint, long_interval, any_recovery)
+                        or reirr_constraint)
 courses = []
 for course_col, (index, (title, short)) in zip(st.columns(n_courses),
                                                 enumerate(course_titles, start=1)):
@@ -564,7 +593,8 @@ if mode == "Re-irradiation":
     dose_budget = None
 
     # Comparación con el límite de reirradiación (si se evalúa para esta categoría)
-    constraint_active = requires_cumulative and reirr_constraint is not None
+    constraint_active = (requires_cumulative and reirr_constraint is not None
+                         and not interval_pending)
     if constraint_active:
         constraint_ab = reirr_constraint["ab"]
         if abs(constraint_ab - ab) > 1e-9:
@@ -607,6 +637,7 @@ if mode == "Re-irradiation":
             st.metric("Cumulative BED", f"{bed_cumulative:.2f} Gy")
         with col4:
             st.metric("Cumulative EQD2", f"{eqd2_cumulative:.2f} Gy")
+    st.caption(f"⏱️ **{SHORT_INTERVAL_NOTE}**")
     # Fórmula con los números reales para que se vea cómo se aplicó cada %
     formula_terms = [
         f"{c['name']} {c['bed']:.2f} × (1 − {c['recovery_percentage'] / 100:.2f})"
@@ -626,6 +657,9 @@ if mode == "Re-irradiation":
             f"**{reirradiation_type}:** cumulative dose shown for reference only. "
             "No cumulative tolerance comparison is performed for this category."
         )
+    elif interval_pending:
+        verdict = "Not evaluated: the question about the 12 months has not been answered."
+        st.warning(f"⏱️ {INTERVAL_PENDING}")
     elif reirr_constraint is None:
         if "Tumor" in selection:
             verdict = "Not evaluated: target volume, no upper dose constraint."
@@ -648,6 +682,11 @@ if mode == "Re-irradiation":
             )
         report_constraint = reirr_constraint
 
+        if limit_notice:
+            st.info(f"⏱️ {limit_notice}")
+        if interval_warning:
+            st.warning(f"⚠️ {interval_warning}")
+
         st.caption(
             f"⚠️ Comparison against the re-irradiation cumulative constraint for "
             f"{selection}: {metric_name} ≤ {reirr_constraint['eqd2']} Gy "
@@ -658,7 +697,8 @@ if mode == "Re-irradiation":
             f"**Literature last reviewed:** {reirr_constraint['reviewed']}."
         )
         st.caption(reirr_constraint["note"])
-        if any(rec_pct > 0 for rec_pct in recovery_percentages):
+        # Con limit_notice ya se ha elegido el límite que no cuenta la recuperación dos veces
+        if any(rec_pct > 0 for rec_pct in recovery_percentages) and not limit_notice:
             st.caption(f"⚠️ {RECOVERY_CONSTRAINT_CAUTION}")
         st.caption(
             f"Enter, for each course, the dose to the organ at risk for this metric "
@@ -949,6 +989,7 @@ if mode == "Re-irradiation":
         "bed_cumulative": bed_cumulative,
         "eqd2_cumulative": eqd2_cumulative,
         "constraint": report_constraint,
+        "interval_notice": " ".join(filter(None, [limit_notice, interval_warning])),
         "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,

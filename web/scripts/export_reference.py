@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 import clinical_data as cd  # noqa: E402
 import pdf_report  # noqa: E402
 import radcalc as rc  # noqa: E402
-from case_io import build_case  # noqa: E402
+from case_io import build_case, long_interval_key  # noqa: E402
 
 VERDICTS = {
     "Within re-irradiation cumulative constraint (model-based)": "within",
@@ -57,6 +57,12 @@ def clinical():
         "recoveryReferences": cd.recovery_references,
         "recoveryNoConsensus": cd.RECOVERY_NO_CONSENSUS,
         "recoveryConstraintCaution": cd.RECOVERY_CONSTRAINT_CAUTION,
+        "recoveryGuide": cd.recovery_guide,
+        "recoveryGuideNotice": cd.RECOVERY_GUIDE_NOTICE,
+        "recoveryGuideTitle": cd.RECOVERY_GUIDE_TITLE,
+        "intervalQuestion": cd.INTERVAL_QUESTION,
+        "shortIntervalNote": cd.SHORT_INTERVAL_NOTE,
+        "intervalPending": cd.INTERVAL_PENDING,
         "meanDoseNotice": cd.MEAN_DOSE_NOTICE,
     }
 
@@ -130,16 +136,19 @@ def app_inputs():
     for organ, limit in cd.reirradiation_constraints.items():
         dose = 45.0 if limit["eqd2"] > 50 else 15.0  # must leave some budget (liver: 30 Gy mean)
         first = {"total_dose": dose, "fractions": 25, "use_lql": False, "recovery_percentage": 0}
+        limit = cd.applicable_constraint(limit, True, False)
         budget = rc.dose_budget([first], limit["eqd2"], limit["ab"], [5])
         planned = {"total_dose": budget["rows"][0]["max_limit"], "fractions": 5,
                    "use_lql": False, "recovery_percentage": None}
         inputs.append({"organ": organ, "ab": cd.clinical_data[organ]["ab"], "type": types[0],
-                       "intervals": [12], "courses": [first, planned]})
+                       "intervals": [12], "courses": [first, planned],
+                       "long_interval": True})
     return inputs
 
 
 def add_report_fields(inputs):
     for i, case in enumerate(inputs):
+        case.setdefault("long_interval", [True, False, None][i % 3])
         case["case_id"] = f"case-{i:03}" if i % 4 else ""
         case["notes"] = ["", "Recovery of 25% agreed.\nReviewed.", "Año ≥ 1, α/β “late” – ok"][i % 3]
         case["techniques"] = [["", "VMAT", "SBRT"][(i + k) % 3] for k in range(len(case["courses"]))]
@@ -189,6 +198,8 @@ def session_state(case):
         state[f"technique_{i}"] = technique
     if case.get("metric"):
         state[f"dose_metric_{case['organ']}"] = case["metric"]
+    state[long_interval_key(case["organ"], len(case["courses"]))] = {
+        True: "Yes", False: "No"}.get(case.get("long_interval"))
     state["case_id"] = case.get("case_id", "")
     state["clinical_notes"] = case.get("notes", "")
     return state
@@ -274,6 +285,8 @@ def run_app(case):
         "orderWarning": any("Recovery of a more recent course" in w for w in warnings),
         "shortIntervalWarning": next((w.replace("⚠️ ", "") for w in warnings
                                       if "shorter than 6 months" in w), None),
+        "intervalNotice": next((e.value for e in at.info if e.value.startswith("Limit in use:")), None),
+        "intervalConflict": next((w for w in warnings if w.startswith("Check the interval:")), None),
         "published": [c.value.replace("📖 ", "") for c in at.main.caption
                       if "Published values for" in c.value],
         "report": record_report(reports[0]) if reports else None,

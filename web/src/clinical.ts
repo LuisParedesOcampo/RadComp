@@ -15,6 +15,9 @@ export interface Constraint {
   ab: number;
   source: string;
   note: string;
+  /** The limit applies only from this interval on; `without_recovery` replaces it for shorter ones. */
+  min_interval_months?: number;
+  without_recovery?: { eqd2: number; evidence: string; note: string };
   /** Degree of agreement behind the limit. */
   evidence: string;
   /** Date of the last literature review, YYYY-MM-DD. */
@@ -22,17 +25,36 @@ export interface Constraint {
 }
 export interface ReirradiationType { cumulative: boolean; definition: string; when: string; calculation: string }
 export interface RecoveryReference { label: string; source: string; evidence: string; points: number[][] }
+/** Guide to the recovery percentage of an organ. It is never filled in nor used in the calculation. */
+export interface RecoveryGuide {
+  /** null when no published value was found. */
+  value: string | null;
+  evidence: string;
+  source: string | null;
+  note: string;
+  /** Set when the cumulative limit of the organ already allows, or may allow, for recovery. */
+  limit_warning: string | null;
+  /** Date of the last literature review, YYYY-MM-DD. */
+  reviewed: string;
+}
 
 export const organs: Record<string, Organ> = data.organs;
 export const constraints: Record<string, Constraint | undefined> = data.constraints;
 export const reirradiationTypes: Record<string, ReirradiationType> = data.types;
 export const recoveryReferences: Record<string, { references: RecoveryReference[]; note: string } | undefined> =
   data.recoveryReferences;
+export const recoveryGuide: Record<string, RecoveryGuide | undefined> = data.recoveryGuide;
+export const RECOVERY_GUIDE_NOTICE = data.recoveryGuideNotice;
+export const RECOVERY_GUIDE_TITLE = data.recoveryGuideTitle;
 export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
+export const INTERVAL_QUESTION = data.intervalQuestion;
+export const SHORT_INTERVAL_NOTE = data.shortIntervalNote;
+export const INTERVAL_PENDING = data.intervalPending;
 export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 
 /** Limits of mean dose are pointed out everywhere, because all the others are of maximum dose. */
 export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
 export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
-export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)`;
+export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)` +
+  (c.min_interval_months ? ` from ${c.min_interval_months} months and with 0% recovery, ≤ ${c.without_recovery!.eqd2} Gy otherwise` : "");

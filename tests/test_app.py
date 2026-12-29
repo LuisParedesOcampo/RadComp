@@ -272,3 +272,62 @@ def test_six_colored_columns(mode, add_key):
     assert not at.exception
     styles = next(h.proto.body for h in at.get("html") if "course_card_1" in h.proto.body)
     assert "course_card_6" in styles
+
+
+def test_pelvic_limit_depends_on_the_answer():
+    at = _run()
+
+    def question():
+        return next((r for r in at.radio if (r.key or "").startswith("long_interval_")), None)
+
+    def limit():
+        return next((m.value for m in at.metric if m.label.startswith("Re-irradiation limit")), None)
+
+    def warned(text):
+        return any(text in w.value for w in at.warning)
+
+    assert question() is None  # solo en los órganos que la necesitan
+    at.sidebar.selectbox[0].set_value("Small Bowel").run()
+    assert question().value is None and limit() is None
+    assert warned("Answer the question") and not at.dataframe
+    question().set_value("No").run()
+    assert "[70 Gy" in limit()
+    question().set_value("Yes").run()
+    assert "[90 Gy" in limit()
+    # Los meses del informe no cambian el límite, pero avisan si contradicen la respuesta
+    at.number_input(key="interval_1").set_value(6).run()
+    assert "[90 Gy" in limit() and warned("you answered Yes")
+    at.number_input(key="interval_1").set_value(12).run()
+    assert not warned("Check the interval")
+    # Con otro curso cambia cuál es el último tratamiento: se vuelve a preguntar
+    at.button(key="add_n_courses").click().run()
+    assert question().value is None and limit() is None
+    assert not at.exception
+
+
+def test_pelvic_maximum_is_not_combined_with_recovery():
+    at = _run()
+    at.sidebar.selectbox[0].set_value("Rectum").run()
+    # La advertencia se ve antes de escribir el %
+    assert any("If you enter a recovery percentage" in c.value and "80 Gy" in c.value for c in at.main.caption)
+    next(r for r in at.radio if r.key.startswith("long_interval_")).set_value("Yes").run()
+
+    def limit():
+        return next(m.value for m in at.metric if m.label.startswith("Re-irradiation limit"))
+
+    assert "[100 Gy" in limit()
+    at.number_input(key="recovery_1").set_value(25).run()
+    assert "[80 Gy" in limit()
+    assert any("count it twice" in i.value for i in at.info)
+    assert not any("without a recovery discount" in c.value for c in at.main.caption)
+    at.number_input(key="recovery_1").set_value(0).run()
+    assert "[100 Gy" in limit()
+    at.sidebar.selectbox[0].set_value("Spinal Cord").run()
+    assert not any("If you enter a recovery percentage" in c.value for c in at.main.caption)
+
+
+def test_short_interval_note_in_every_organ():
+    at = _run()
+    for organ in ("Spinal Cord", "Rectum", "Heart"):
+        at.sidebar.selectbox[0].set_value(organ).run()
+        assert any("If less than 6 months" in c.value for c in at.main.caption), organ

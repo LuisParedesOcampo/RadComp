@@ -410,6 +410,105 @@ _EVIDENCE = {
 # mensual, aunque ningún límite cambie.
 CONSTRAINTS_REVIEWED = "2026-12-28"
 
+# Los máximos de Slevin et al. 2021 solo valen a partir de 12 meses. Con menos se usa el
+# valor propuesto sin recuperación. La app lo decide con una sola pregunta de Sí o No, sin
+# respuesta por defecto (decisión de Luis: pedir meses por curso complicaba la herramienta).
+_MIN_INTERVAL_MONTHS = 12
+_WITHOUT_RECOVERY = {"Rectum": 80.0, "Sigmoid": 80.0, "Colon": 80.0, "Small Bowel": 70.0,
+                     "Bladder": 80.0}
+for _organ, _eqd2 in _WITHOUT_RECOVERY.items():
+    _constraint = reirradiation_constraints[_organ]
+    _constraint["min_interval_months"] = _MIN_INTERVAL_MONTHS
+    _constraint["without_recovery"] = {
+        "eqd2": _eqd2,
+        "evidence": "No consensus (expert panel proposal)",
+        "note": f"Optimal value proposed without recovery, based on limits for a first SABR "
+                f"course used cumulatively. It did not reach consensus. For intervals of at "
+                f"least {_MIN_INTERVAL_MONTHS} months, the maximum proposed is "
+                f"{_constraint['eqd2']:g} Gy.",
+    }
+
+
+# Línea fija junto al semáforo, en todos los órganos (petición de Luis, dic 2026)
+SHORT_INTERVAL_NOTE = (
+    "If less than 6 months have passed since the last treatment, evidence is very limited: "
+    "clinical review is required even if the dose is within the limit."
+)
+
+INTERVAL_QUESTION = (
+    f"Have {_MIN_INTERVAL_MONTHS} months or more passed since the last treatment that "
+    f"irradiated this organ?"
+)
+INTERVAL_PENDING = (
+    f"Answer the question about the {_MIN_INTERVAL_MONTHS} months to choose the limit. Until "
+    f"then the cumulative dose is not compared."
+)
+
+
+def applicable_constraint(constraint, long_interval, any_recovery):
+    """The constraint to compare with. `long_interval` is the answer to INTERVAL_QUESTION
+    (True, False or None); `any_recovery`, whether a previous course has recovery above 0%.
+
+    The maximum already allows for recovery, so it is used only from 12 months and with 0%
+    in every course; otherwise recovery would be counted twice. Returns None if the limit
+    needs an answer that is missing."""
+    if not constraint or "min_interval_months" not in constraint:
+        return constraint
+    if long_interval is None:
+        return None
+    if long_interval and not any_recovery:
+        return constraint
+    return {**constraint, **constraint["without_recovery"]}
+
+
+def recovery_limit_note(constraint):
+    """Warning to show before a recovery percentage is entered, or None."""
+    if not constraint or "min_interval_months" not in constraint:
+        return None
+    lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
+    return (f"If you enter a recovery percentage, RadComp will use the {lower} limit, without recovery. "
+            f"The {constraint['eqd2']:g} Gy limit already allows for some recovery, so using "
+            f"both would count it twice.")
+
+
+def interval_notice(constraint, long_interval, any_recovery):
+    """Which limit is in use and why, or None if there is nothing to say.
+
+    `constraint`: entry of reirradiation_constraints, not the applicable one."""
+    if not constraint or "min_interval_months" not in constraint or long_interval is None:
+        return None
+    minimum = constraint["min_interval_months"]
+    lower = f"{constraint['without_recovery']['eqd2']:g} Gy"
+    maximum = f"{constraint['eqd2']:g} Gy"
+    if not long_interval:
+        return (f"Limit in use: {lower}, without recovery, because less than {minimum} months "
+                f"have passed since the last treatment that irradiated this organ. The "
+                f"{maximum} limit applies only from {minimum} months.")
+    if any_recovery:
+        return (f"Limit in use: {lower}, without recovery, because you entered a recovery "
+                f"percentage. The {maximum} limit already allows for some recovery, so using "
+                f"both would count it twice. It applies only with 0% in every previous course.")
+    return (f"Limit in use: {maximum}, because {minimum} months or more have passed since the "
+            f"last treatment that irradiated this organ and no recovery was entered. This limit "
+            f"already allows for some recovery.")
+
+
+def interval_conflict(constraint, long_interval, last_months, n_courses):
+    """Warning when the last interval of the report contradicts the answer, or None."""
+    if (not constraint or "min_interval_months" not in constraint
+            or long_interval is None or last_months is None):
+        return None
+    minimum = constraint["min_interval_months"]
+    if (last_months >= minimum) == long_interval:
+        return None
+    text = (f"Check the interval: you answered {'Yes' if long_interval else 'No'} to the "
+            f"question about the {minimum} months, but the report says {last_months} months "
+            f"from RT{n_courses - 1} to RT{n_courses}.")
+    if long_interval:
+        text += f" Yes is right only if RT{n_courses - 1} gave almost no dose to this organ."
+    return text
+
+
 for _organ, _constraint in reirradiation_constraints.items():
     _constraint["evidence"] = _EVIDENCE[_organ]
     _constraint["reviewed"] = CONSTRAINTS_REVIEWED
@@ -482,10 +581,10 @@ RECOVERY_NO_CONSENSUS = (
     "Radiother Oncol 2023;189:109947). 0% (no recovery) is the conservative option."
 )
 RECOVERY_CONSTRAINT_CAUTION = (
-    "Most published cumulative constraints, including those used in RadComp, were "
-    "derived by adding the doses of the courses without a recovery discount, so "
-    "part of the recovery is already built into the constraint. Entering recovery "
-    "on top of it is less conservative."
+    "Most published cumulative constraints, including most of those used in RadComp, "
+    "were derived by adding the doses of the courses without a recovery discount, so "
+    "part of the recovery is already built into the constraint. Entering "
+    "recovery on top of it is less conservative."
 )
 
 recovery_references = {
@@ -515,3 +614,138 @@ recovery_references = {
                 "of BED without recovery for intervals of at least 6 months.",
     },
 }
+
+# ---------------------------------------------------------------------------
+# Tabla guía de % de recuperación (petición de Luis, dic 2026; solo en la web)
+# ---------------------------------------------------------------------------
+# Orienta sobre qué valor introducir. Nunca rellena el campo ni entra en el cálculo.
+# "value" es None cuando no se ha encontrado ningún valor publicado.
+RECOVERY_REVIEWED = "2026-12-28"
+
+RECOVERY_GUIDE_TITLE = (
+    "Guide only, not a recommendation. There is very little consensus on recovery, even "
+    "less than on dose limits."
+)
+RECOVERY_GUIDE_NOTICE = (
+    "Most of these values are assumptions used in practice, not measurements, and the "
+    "sources disagree. RadComp never fills them in: the user decides, and 0% is the most "
+    "conservative option. "
+    "The months count from the end of the previous course to the planned course. For "
+    "intervals shorter than those shown, assume no recovery."
+)
+# Smith et al. 2020 no dicen si el límite ya incluye la recuperación que asumieron.
+_SMITH_LIMIT_WARNING = (
+    "Be careful with the RadComp limit: Smith et al. 2020 assumed recovery of up to one "
+    "third for the sacral nerve roots, and it is not clear whether the limit already "
+    "includes it. 0% is the safe choice."
+)
+
+PRICE_2021 = "Price et al., Adv Radiat Oncol 2021"
+NIEDER_2000 = "Nieder et al., Semin Radiat Oncol 2000"
+ANDRATSCHKE_2024 = "Andratschke et al., Clin Transl Radiat Oncol 2024"
+UK_SABR_2025 = "Moreno-Olmedo et al., Tech Innov Patient Support Radiat Oncol 2025"
+REPAIR_2026 = "Murrell et al., BMC Cancer 2026"
+
+_NERVE_VALUE = "25% from 6 months, 50% from 12 months"
+_NERVE_EVIDENCE = "No consensus (extrapolated from the spinal cord)"
+_PELVIS = {
+    "value": "30% from 6 to 18 months, 50% after 18 months",
+    "evidence": "No consensus (UK SABR Consortium guidance)",
+    "source": UK_SABR_2025,
+}
+_BOWEL_NOTE = (
+    "Pragmatic values for pelvic organs in general, based on spinal cord modelling. "
+    "Paradis et al. 2019 use {paradis} after 12 months (as cited by Slevin et al. 2021), "
+    "and Andratschke et al. 2024 found no indication of recovery in the gastrointestinal "
+    "tract."
+)
+_THORAX = {
+    "value": "10% from 6 months, 15% from 12 months, 33% from 3 years, 51% from 5 years",
+    "evidence": "No consensus (starting level of a phase I trial)",
+    "source": REPAIR_2026,
+}
+_THORAX_NOTE = (
+    "About 10% per year, common practice in many Canadian centres. The REPAIR trial is "
+    "still testing it, together with its own cumulative limit ({limit}). "
+)
+_NONE = {"value": None, "evidence": "No published value found", "source": None}
+_NO_RECOVERY = {"value": "0%", "evidence": "Review: no long-term recovery", "source": NIEDER_2000}
+
+recovery_guide = {
+    "Spinal Cord": {
+        "value": _NERVE_VALUE, "evidence": "No consensus (clinical rule of thumb)",
+        "source": "Doi et al., Strahlenther Onkol 2021",
+        "note": "Rule proposed by Nieder et al. 2018. The REPAIR trial allows at most 20%.",
+    },
+    "Brainstem": {
+        "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
+        "note": "The DAHANCA 2025 guideline accepts 25% after 6 months, and Poh et al. 2021 "
+                "assume 50% from 12 months, with a cumulative limit below 79 Gy, lower than "
+                "the one in RadComp.",
+    },
+    "Brain (Healthy Tissue)": {
+        **_NONE, "note": "Mayer & Sminia 2008 found no correlation between the interval and "
+                         "radionecrosis.",
+    },
+    "Optic Nerve / Chiasm": {
+        "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
+        "note": "Poh et al. 2021 also assume 50% from 12 months, but other authors assume no "
+                "recovery in the optic structures (Dionisi et al. 2019).",
+    },
+    "Temporal Lobe": {**_NONE, "note": ""},
+    "Heart": {**_NO_RECOVERY, "note": "Tolerance may even decrease with time."},
+    "Lung (Healthy Tissue)": {
+        **_NONE, "note": "Partial recovery is described (Nieder et al. 2000), without an "
+                         "agreed percentage.",
+    },
+    "Bronchial Tree / Trachea": {
+        **_THORAX, "note": _THORAX_NOTE.format(limit="80 Gy") + "The RadComp limit is higher.",
+    },
+    "Aorta": {**_THORAX, "note": _THORAX_NOTE.format(limit="144 Gy for the great vessels").strip()},
+    "Chest Wall / Skin": {
+        **_NONE, "note": "Partial recovery of the skin is described (Nieder et al. 2000), "
+                         "without an agreed percentage.",
+    },
+    "Liver": {**_NONE, "note": ""},
+    "Kidney": {**_NO_RECOVERY, "note": "Tolerance may even decrease with time."},
+    "Stomach": {
+        "value": "0%", "evidence": "Review: no indication of recovery",
+        "source": ANDRATSCHKE_2024, "note": "Stated for the gastrointestinal tract in general.",
+    },
+    "Duodenum": {
+        "value": "0%", "evidence": "Review: no indication of recovery",
+        "source": ANDRATSCHKE_2024, "note": "Stated for the gastrointestinal tract in general.",
+    },
+    "Small Bowel": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="25%")},
+    "Sigmoid": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
+    "Colon": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
+    "Esophagus": {
+        **_THORAX, "note": _THORAX_NOTE.format(limit="70 Gy") + "The RadComp limit is higher.",
+    },
+    "Rectum": {**_PELVIS, "note": _BOWEL_NOTE.format(paradis="50%")},
+    "Bladder": {
+        **_NO_RECOVERY,
+        "note": "The UK SABR Consortium guidance uses 30% to 50% for pelvic organs in general.",
+    },
+    "Sacral Plexus": {
+        **_PELVIS,
+        "note": "Pragmatic values for pelvic organs in general, based on spinal cord modelling.",
+    },
+    "Parotid Glands": {**_NONE, "note": ""},
+    "Brachial Plexus": {
+        "value": _NERVE_VALUE, "evidence": _NERVE_EVIDENCE, "source": PRICE_2021,
+        "note": "The REPAIR trial starts lower: 10% at 6 months and 15% at 12 months.",
+    },
+    "Carotid Artery": {**_NONE, "note": ""},
+    "Mandible": {**_NONE, "note": ""},
+}
+
+_LIMIT_WARNINGS = {
+    # Slevin et al. 2021 promedian límites publicados con y sin recuperación (tabla 4)
+    **{organ: recovery_limit_note(reirradiation_constraints[organ]) for organ in _WITHOUT_RECOVERY},
+    "Sacral Plexus": _SMITH_LIMIT_WARNING,
+}
+
+for _organ, _guide in recovery_guide.items():
+    _guide["limit_warning"] = _LIMIT_WARNINGS.get(_organ)
+    _guide["reviewed"] = RECOVERY_REVIEWED
