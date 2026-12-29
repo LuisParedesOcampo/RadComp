@@ -431,9 +431,10 @@ _EVIDENCE = {
        reirradiation_constraints.items() if c["source"] == DABAGHMANESH_2024},
 }
 
-# Última revisión de la bibliografía (AAAA-MM-DD). Se actualiza en cada revisión
-# mensual, aunque ningún límite cambie.
-CONSTRAINTS_REVIEWED = "2026-12-28"
+# Última revisión de la bibliografía (AAAA-MM-DD). Se actualizan en cada revisión
+# mensual, aunque ningún límite cambie, y por separado.
+CONSTRAINTS_REVIEWED = "2026-12-28"   # límites de reirradiación
+NORMAL_LIMITS_REVIEWED = "2026-12-29"  # límites normales y los del modo comparación
 
 # ---------------------------------------------------------------------------
 # Límite normal (sin reirradiación) de cada órgano y regla que elige entre los dos
@@ -548,11 +549,16 @@ _SOURCE_INTERVALS = {
 _CAUTION_INTERVAL = 6
 for _organ, _normal in _NORMAL_LIMITS.items():
     _constraint = reirradiation_constraints[_organ]
-    _constraint["normal_limit"] = _normal
+    _constraint["normal_limit"] = {**_normal, "reviewed": NORMAL_LIMITS_REVIEWED}
     # Con el mismo valor en los dos límites, los meses no deciden nada
     if _normal["eqd2"] != _constraint["eqd2"]:
         _constraint["min_interval_months"] = _SOURCE_INTERVALS.get(_organ, _CAUTION_INTERVAL)
         _constraint["interval_from_source"] = _organ in _SOURCE_INTERVALS
+
+
+for _data in clinical_data.values():
+    if _data["limit"] is not None:
+        _data["limit_reviewed"] = NORMAL_LIMITS_REVIEWED
 
 
 # Línea fija junto al semáforo, en todos los órganos (petición de Luis, dic 2026)

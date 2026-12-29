@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from clinical_data import (
-    clinical_data, course_checks, planned_dose_caps, reirradiation_constraints, reirradiation_types,
+    CONSTRAINTS_REVIEWED, NORMAL_LIMITS_REVIEWED, applicable_constraint, clinical_data, course_checks, planned_dose_caps, reirradiation_constraints, reirradiation_types,
 )
 from radcalc import (
     biology_calculation,
@@ -215,6 +215,12 @@ def test_reirradiation_constraints_values():
         for key in ("metric", "source", "note", "evidence"):
             assert c[key], (organ, key)
         assert date.fromisoformat(c["reviewed"]) >= date(2026, 12, 28), organ
+        if "normal_limit" in c:
+            normal = applicable_constraint(c, "short")
+            assert normal["reviewed"] == NORMAL_LIMITS_REVIEWED, organ
+            assert applicable_constraint(c, "reirradiation")["reviewed"] == CONSTRAINTS_REVIEWED
+    for organ, data in clinical_data.items():
+        assert ("limit_reviewed" in data) == (data["limit"] is not None), organ
 
 
 def test_validated_constraint_values():

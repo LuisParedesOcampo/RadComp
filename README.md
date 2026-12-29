@@ -132,7 +132,7 @@ The interval is counted from the most recent course that gave dose to the organ;
 
 The carotid artery has no comparable normal limit, so it keeps the re-irradiation limit and RadComp warns when a percentage is entered. The esophagus, bronchial tree, aorta and skin values are maximum point doses of the Timmerman tables for 30 fractions, taken as the reference for conventional treatments at 2 Gy per fraction and used as EQD2 without conversion; the author describes the tables as largely modelled. In the liver both limits are the same. For rectum, sigmoid, colon, small bowel and bladder, the normal limit is the value that Slevin et al. proposed without recovery, which has no consensus. The mandible value was published as D2% and is compared with D0.03cc, which is slightly stricter.
 
-The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `CONSTRAINTS_REVIEWED` in `clinical_data.py` holds the date and is updated at every review, even when no value changes.
+The app and the PDF report also show, for each constraint, its level of evidence (consensus, guideline or no consensus) and the date the literature was last reviewed. The literature is reviewed monthly; `clinical_data.py` holds two dates, `CONSTRAINTS_REVIEWED` for the re-irradiation limits and `NORMAL_LIMITS_REVIEWED` for the normal limits and those of Standard Comparison. Each one is updated when its limits are reviewed, even when no value changes, and the date shown is that of the limit in use.
 
 ### Recovery guide (web app)
 
