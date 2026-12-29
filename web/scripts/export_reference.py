@@ -160,6 +160,7 @@ def app_inputs():
         ("Spinal Cord", (60, 30), (5, 5)), ("Spinal Cord", (8, 1), (18, 3)),
         ("Spinal Cord", (8, 1), (8, 1)), ("Spinal Cord", (45, 25), (10, 1)),
         ("Spinal Cord", (20, 5), (20, 5)), ("Spinal Cord", (45, 25), (10, 10)),
+        ("Spinal Cord", (25, 25), (20, 5)), ("Spinal Cord", (49.5, 25), (0, 1)),
     ]:
         inputs.append({"organ": organ, "ab": cd.clinical_data[organ]["ab"], "type": types[0],
                        "months": [14], "courses": [

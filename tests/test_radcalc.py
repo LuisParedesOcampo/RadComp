@@ -408,5 +408,9 @@ def test_cord_conditions_at_their_boundary():
     assert conditions((8, 1), (8, 1)) == []                 # 50% exacto
     assert "36.00 Gy, 64.3%" in conditions((8, 1), (18, 3))[0]
     assert conditions((45, 25), (30, 10)) == []             # más de 5 fracciones: no es SBRT
+    # Con la suma dentro del límite normal (50 Gy) no aplican
+    assert conditions((25, 25), (20, 5)) == []              # 48.75 Gy: 30 Gy, 61.5% del total
+    assert conditions((20, 10), (20, 5)) == []              # 50 Gy exactos
+    assert "30.00 Gy, 59.8%" in conditions((20.1, 10), (20, 5))[0]
     assert course_checks(cord, "short", [{"name": "RT1", **course(60, 30)},
                                          {"name": "RT2", **course(60, 30)}]) == (None, [])
