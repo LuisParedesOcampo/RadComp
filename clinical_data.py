@@ -72,8 +72,9 @@ clinical_data = {
     "Temporal Lobe": {
         "ab": 3.0,
         "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 65.0,
+        "limit_type": "Dmax",
+        "limit_source": "Lee et al., IJROBP 2019, nasopharyngeal carcinoma guideline, D0.03cc, early-stage tumors"
     },
     # =========================
     # Thorax
@@ -223,8 +224,9 @@ clinical_data = {
     "Mandible": {
         "ab": 3.0,
         "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
-        "limit": None,
-        "limit_type": "None"
+        "limit": 70.0,
+        "limit_type": "Dmax",
+        "limit_source": "Lee et al., IJROBP 2019, nasopharyngeal carcinoma guideline, D2%"
     },
     # =========================
     # Tumors (α/β only)

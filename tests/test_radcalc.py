@@ -368,6 +368,12 @@ def test_every_first_course_limit_has_a_source():
     # El límite de médula de la comparación es el mismo que el normal de reirradiación
     assert clinical_data["Spinal Cord"]["limit"] == 50.0
     assert reirradiation_constraints["Spinal Cord"]["normal_limit"]["eqd2"] == 50.0
+    # Aprobado por Luis (30 dic 2026): semáforo en la comparación con el límite normal de reirradiación.
+    # La carótida queda sin él, porque su valor está extrapolado de los grandes vasos
+    for organ, limit in (("Temporal Lobe", 65.0), ("Mandible", 70.0)):
+        assert clinical_data[organ]["limit"] == limit
+        assert reirradiation_constraints[organ]["normal_limit"]["eqd2"] == limit
+    assert clinical_data["Carotid Artery"]["limit"] is None
 
 
 def test_alpha_beta_approved_from_references():
