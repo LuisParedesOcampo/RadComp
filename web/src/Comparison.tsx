@@ -137,7 +137,7 @@ export function ComparisonCards({ form, setForm, structures }: {
         Schedule A is the reference. Each schedule is evaluated independently, without summation.
         {several && " Enter the dose that each structure receives in each plan, not the prescription dose. All the structures receive the same fractions."}
       </p>
-      <div class="cards">
+      <div class={`cards ${several ? "several" : ""}`} style={{ "--rows": forms.length + 2 }}>
         {schedules.map((schedule, i) => {
           const name = scheduleName(i);
           const fractions = readFractions(schedule.fractions);
