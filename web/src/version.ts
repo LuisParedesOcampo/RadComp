@@ -2,7 +2,7 @@
  * Tabs stay open for days, and an old page keeps its old limits. This finds out that a new version
  * has been published and carries the form over the reload.
  */
-import { defaultMetric, MAX_COURSES, MIN_COURSES, type CaseForm } from "./case-io";
+import { defaultMetric, MAX_COURSES, MAX_STRUCTURES, MIN_COURSES, type CaseForm } from "./case-io";
 import { organs, reirradiationTypes } from "./clinical";
 
 const CHECK_EVERY = 5 * 60_000;
@@ -37,6 +37,7 @@ export function packForm(form: CaseForm): string {
     ...form,
     ab: form.ab === String(organs[form.organ].ab) ? null : form.ab,
     metric: form.metric === defaultMetric(form.organ) ? null : form.metric,
+    extraStructures: form.extraStructures.map((s) => ({ ...s, ab: s.ab === String(organs[s.organ].ab) ? null : s.ab })),
   });
 }
 
@@ -45,13 +46,19 @@ export function unpackForm(raw: string | null, initial: CaseForm): CaseForm | nu
   try {
     const old = JSON.parse(raw!);
     if (!Object.hasOwn(organs, old.organ) || !Object.hasOwn(reirradiationTypes, old.type)) return null;
-    const form: CaseForm = { ...old, ab: old.ab ?? String(organs[old.organ].ab), metric: old.metric ?? defaultMetric(old.organ) };
+    // Missing in the versions with a single structure
+    const extras: any[] = old.extraStructures ?? [];
+    if (extras.length >= MAX_STRUCTURES || extras.some((s) => !Object.hasOwn(organs, s.organ))) return null;
+    const extraStructures = extras.map((s) => ({ ...s, ab: s.ab ?? String(organs[s.organ].ab) }));
+    const form: CaseForm = { ...old, extraStructures, ab: old.ab ?? String(organs[old.organ].ab), metric: old.metric ?? defaultMetric(old.organ) };
     const sameShape = (value: any, model: any): boolean =>
       Array.isArray(model) ? Array.isArray(value) && value.every((v) => sameShape(v, model[0]))
         : typeof model === "object" ? !!value && Object.keys(model).every((k) => sameShape(value[k], model[k]))
           : typeof value === typeof model;
     const size = (list: unknown[]) => list.length >= MIN_COURSES && list.length <= MAX_COURSES;
-    const valid = sameShape(form, initial) && size(form.courses) && size(form.schedules) &&
+    const valid = sameShape({ ...form, extraStructures: [] }, initial) &&
+      sameShape(extraStructures, [{ organ: "", ab: "", doses: [{ dose: "", lql: false }] }]) &&
+      extraStructures.every((s) => s.doses.length === form.schedules.length) && size(form.courses) && size(form.schedules) &&
       form.recovery.length === form.courses.length - 1 && form.months.length === form.courses.length - 1;
     return valid ? form : null;
   } catch {

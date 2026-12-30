@@ -216,6 +216,7 @@ The web app runs entirely in the browser, on a computer or a phone. There is not
 - **PDF report (ReCOG)** and **JSON cases** that can be exchanged with the Streamlit app.
 - **Out-of-date page notice:** a tab left open keeps the limits of its version, so the page warns when a new one is published and offers to reload it with the data already entered. The data are kept in that tab only for the reload.
 - **EQD2 difference from schedule A** for every schedule in Standard Comparison.
+- **Several structures in Standard Comparison:** **Add structure** includes the tumor and up to 9 organs at risk (10 structures in all) in the same analysis. Each one has its own α/β and its own dose in each schedule, entered by the user from the plan; the fractions are those of the schedule. A table shows the EQD2, the difference from schedule A and, for organs with a dose limit in the database, a traffic light with the percentage of the limit and the margin in Gy (green below 90%, amber from 90%, red from 100%), always with LQ and the reference α/β of the organ. The limits are those of a single course.
 
 **Privacy:** the cases you enter are not sent or stored anywhere; they stay in your browser unless you save a file. Google Analytics counts visits and does not receive case data.
 

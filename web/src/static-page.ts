@@ -82,7 +82,8 @@ ${recoveryRows}
 ${categories}
     </ul>`],
   ["Can I compare fractionation schedules?", `
-    <p>Yes. Standard Comparison shows the BED and EQD2 of 2 to ${MAX_COURSES} schedules side by side, each evaluated on its own.</p>`],
+    <p>Yes. Standard Comparison shows the BED and EQD2 of 2 to ${MAX_COURSES} schedules side by side, each evaluated on its own.
+    It can include the tumor and several organs at risk, each with its own dose, α/β and, when there is one, dose limit.</p>`],
   ["Can I save my work or get a report?", `
     <p>Yes. A re-irradiation case can be downloaded as a PDF report, and any case can be saved as a file and loaded again.
     All calculations run in your browser, and the cases you enter are not sent or stored anywhere.</p>`],

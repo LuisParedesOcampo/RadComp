@@ -290,3 +290,27 @@ export function suggestedLimit({ limit, limit_type, limit_unit, limit_source, li
   if (limit_unit === "%") return `Suggested Limit: ${limit_type} ≤ ${limit}% of the organ volume (${limit_source}). Last reviewed: ${limit_reviewed}.`;
   return `Suggested Dose Limit: ${limit} Gy ${limit_type} (${limit_source}). Last reviewed: ${limit_reviewed}.`;
 }
+
+export interface LimitCheck {
+  /** EQD2 with LQ and the α/β of the database, whatever is shown. */
+  eqd2: number;
+  ratio: number;
+  ratioClass: RatioClass;
+}
+
+/** Limit in Gy of Standard Comparison, or null when there is none or it is a volume (V20), not a dose. */
+export const doseLimit = ({ limit, limit_unit }: Organ) => (limit_unit === "%" ? null : limit);
+
+/** Which dose of the organ its limit refers to. The surrogate limit of the brain is one of maximum dose. */
+export function doseToEnter({ limit, limit_type, limit_unit }: Organ): string {
+  if (limit === null || limit_unit === "%") return "Total dose";
+  return limit_type === "Dmean" ? "MEAN dose" : "Maximum dose";
+}
+
+/** One schedule against the first-course limit of the organ. */
+export function checkLimit(organ: Organ, totalDose: number, fractions: number): LimitCheck | null {
+  const limit = doseLimit(organ);
+  if (limit === null) return null;
+  const { eqd2 } = biologyCalculation(totalDose, fractions, organ.ab);
+  return { eqd2, ratio: eqd2 / limit, ratioClass: classifyRatio(eqd2 / limit) };
+}

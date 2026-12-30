@@ -4,6 +4,7 @@
   --soft: #555b68;
   --line: #d5d8df;
   --wash: #f3f4f7;
+  --band: #d9dce3;
   --green: #14743a;
   --amber: #f5b301;
   --red: #c3261f;
@@ -162,9 +163,52 @@ footer p { max-width: calc(1320px - 2 * var(--gutter)); margin: 0 auto 10px; }
 }
 @media (max-width: 640px) {
   .setup { grid-template-columns: minmax(0, 1fr); }
+  .structure-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .structure-row > .about { grid-column: 1 / -1; margin-top: 0; }
+  .structure-row > button { justify-self: start; margin-top: 0; }
   header nav { margin-left: 0; }
   th, td { padding: 7px 5px; }
 }
+main.wide { grid-template-columns: minmax(0, 1fr); }
+.structure-row {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.4fr) auto; gap: 8px 20px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.structure-row:last-of-type { border: 0; padding-bottom: 0; }
+.structure-row > :is(.about, button) { margin-top: 26px; align-self: start; }
+/* Every structure takes the same rows in all the cards, so its values can be read across schedules */
+.several article { display: grid; grid-row: span var(--rows); grid-template-rows: subgrid; }
+.several.cards { overflow-x: clip; }
+.dose-block { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+/* Grey: the hues are taken by the schedules and the traffic light. It also fills the gap up to the next card */
+.dose-block h4 {
+  position: relative; display: flex; align-items: center; gap: 8px; margin: 0 -16px 4px; padding: 7px 16px;
+  background: var(--band); font-size: 17px; line-height: 1.3; font-weight: 650;
+}
+article:not(:last-child) .dose-block h4::after { content: ""; position: absolute; inset: 0 -18px 0 auto; width: 18px; background: var(--band); }
+.dose-block small { margin-left: auto; font-size: 14px; font-weight: 550; }
+.number {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%;
+  background: var(--ink); color: #fff; font-size: 14px; font-style: normal; font-weight: 650; line-height: 1;
+}
+h4 .number { margin-right: 0; }
+.light { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 14px; font-weight: 550; white-space: nowrap; }
+.light.within { background: var(--green); color: #fff; }
+.light.borderline { background: var(--amber); }
+.light.above { background: var(--red); color: #fff; }
+.by-structure :is(th, td) { vertical-align: top; }
+.by-structure thead th { color: var(--ink); font-size: 16px; font-weight: 650; border-bottom-width: 2px; }
+.by-structure thead i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.by-structure tbody th { min-width: 150px; font-weight: 650; }
+.by-structure td { min-width: 128px; }
+.by-structure td b { font-size: 18px; }
+.by-structure :is(th, td) span { display: block; }
+.light + .use { margin-top: 3px; }
+.use { display: block; font-size: 14px; line-height: 1.4; white-space: nowrap; }
+.by-structure td .light, .verdict td .light { display: block; width: fit-content; margin: 6px 0 0 auto; }
+.light-legend { font-size: 15px; }
+.light-legend ul { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 6px; list-style: none; }
+.legend .limit-key { width: 3px; height: 15px; background: var(--red); border-radius: 0; }
 .verdict table { background: none; }
 .verdict th, .verdict td { padding-inline: 4px; }
 

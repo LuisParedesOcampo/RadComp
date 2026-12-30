@@ -8,16 +8,25 @@ import { monthsToPlanned } from "./radcalc";
 
 export const MIN_COURSES = 2;
 export const MAX_COURSES = 6;
+export const MAX_STRUCTURES = 10;
 
 export type Mode = "Re-irradiation" | "Standard Comparison";
 
 export interface ScheduleForm { dose: string; fractions: string; lql: boolean }
+
+/** A structure of Standard Comparison: its own α/β, and its own dose in each schedule. */
+export interface StructureForm { organ: string; ab: string; doses: { dose: string; lql: boolean }[] }
 
 /** Form contents. Numbers are kept as typed until they are read. */
 export interface CaseForm {
   mode: Mode;
   /** Schedules of Standard Comparison, kept apart from the courses. */
   schedules: ScheduleForm[];
+  /**
+   * Structures of Standard Comparison after the first one, which is `organ`, `ab` and the doses of
+   * `schedules`. All of them share the fractions of `schedules`.
+   */
+  extraStructures: StructureForm[];
   organ: string;
   ab: string;
   type: string;
@@ -31,6 +40,25 @@ export interface CaseForm {
   notes: string;
 }
 
+/** All the structures of Standard Comparison, the first one included. */
+export const structuresOf = (form: CaseForm): StructureForm[] => [
+  { organ: form.organ, ab: form.ab, doses: form.schedules.map(({ dose, lql }) => ({ dose, lql })) },
+  ...form.extraStructures,
+];
+
+/** The form with these structures. The doses of the courses belong to an organ, so they go with it. */
+export function withStructures(form: CaseForm, [first, ...extraStructures]: StructureForm[]): CaseForm {
+  const sameOrgan = first.organ === form.organ;
+  return {
+    ...form, organ: first.organ, ab: first.ab, extraStructures,
+    schedules: form.schedules.map((s, i) => ({ ...s, ...first.doses[i] })),
+    ...(sameOrgan ? {} : { metric: defaultMetric(first.organ), courses: withoutDoses(form.courses) }),
+  };
+}
+
+export const withoutDoses = <T extends { dose: string; lql: boolean }>(list: T[]): T[] =>
+  list.map((item) => ({ ...item, dose: "", lql: false }));
+
 export class CaseError extends Error {}
 
 export const defaultMetric = (organ: string) => constraints[organ]?.metric ?? "Dmax";
@@ -39,17 +67,26 @@ const read = (text: string) => parseNumber(text).value;
 
 /** `lql` must say whether LQL is applied, not only ticked. */
 export function buildCase(form: CaseForm, now = new Date()): string {
+  const comparing = form.mode === "Standard Comparison";
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   const common = {
     format: "radcomp-case",
-    version: 1,
+    // Version 2 only when needed: a reader of version 1 would open it without the other structures
+    version: comparing && form.extraStructures.length ? 2 : 1,
     saved_at: local.toISOString().slice(0, 19),
     mode: form.mode,
     organ: form.organ,
     alpha_beta: read(form.ab),
   };
   const course = (c: ScheduleForm) => ({ total_dose: read(c.dose), fractions: read(c.fractions), lql: c.lql });
-  const content = form.mode === "Standard Comparison" ? { courses: form.schedules.map(course) } : {
+  const content = comparing ? {
+    courses: form.schedules.map(course),
+    ...(form.extraStructures.length ? {
+      extra_structures: form.extraStructures.map((s) => ({
+        organ: s.organ, alpha_beta: read(s.ab), doses: s.doses.map((d) => ({ total_dose: read(d.dose), lql: d.lql })),
+      })),
+    } : {}),
+  } : {
     courses: form.courses.map((c) => ({ ...course(c), technique: c.technique })),
     recovery_percentages: form.recovery.map(read),
     reirradiation_type: form.type,
@@ -72,7 +109,7 @@ export function parseCase(raw: string): Partial<CaseForm> {
     throw new CaseError("The file is not valid JSON.");
   }
   if (data?.format !== "radcomp-case") throw new CaseError("The file is not a RadComp case.");
-  if (data.version !== 1) throw new CaseError(`Unsupported case version: ${data.version}.`);
+  if (data.version !== 1 && data.version !== 2) throw new CaseError(`Unsupported case version: ${data.version}.`);
   if (data.mode !== "Re-irradiation" && data.mode !== "Standard Comparison") {
     throw new CaseError(`Unknown calculation mode: ${data.mode}.`);
   }
@@ -108,8 +145,24 @@ export function parseCase(raw: string): Partial<CaseForm> {
     lql: Boolean(c?.lql),
   }));
   if (data.mode === "Standard Comparison") {
+    const extras = data.version === 2 ? data.extra_structures : [];
+    if (!Array.isArray(extras) || extras.length >= MAX_STRUCTURES) {
+      throw new CaseError(`The case must have at most ${MAX_STRUCTURES} structures.`);
+    }
+    const extraStructures = extras.map((s: any, i: number): StructureForm => {
+      const name = `Structure ${i + 2}`;
+      if (!Object.hasOwn(organs, s?.organ)) errors.push(`${name}: unknown organ or tissue: ${s?.organ}.`);
+      const doses = Array.isArray(s?.doses) ? s.doses : [];
+      if (doses.length !== list.length) errors.push(`${name} must have ${list.length} doses.`);
+      return {
+        organ: s?.organ, ab: number(s?.alpha_beta, `${name} alpha/beta`, 0.5, 20),
+        doses: doses.map((d: any, j: number) => ({
+          dose: number(d?.total_dose, `${name} dose ${j + 1}`, 0), lql: Boolean(d?.lql),
+        })),
+      };
+    });
     if (errors.length) throw new CaseError(errors.join(" "));
-    return { ...common, schedules };
+    return { ...common, schedules, extraStructures };
   }
 
   const report = data.report ?? {};

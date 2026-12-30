@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Analysis, ScheduleResult } from "./analysis";
+import { scheduleName, type Analysis, type ScheduleResult } from "./analysis";
+import type { StructureResult } from "./Comparison";
 import { COURSE_COLORS } from "./config";
 import { fixed } from "./format";
 import { GREEN_RATIO } from "./radcalc";
@@ -31,8 +32,8 @@ function useWidth() {
 }
 
 /** Horizontal scale from zero, with round ticks. */
-function scale(max: number, width: number) {
-  const x = (value: number) => LEFT + (value / max) * (width - LEFT - RIGHT);
+function scale(max: number, width: number, left = LEFT) {
+  const x = (value: number) => left + (value / max) * (width - left - RIGHT);
   const step = tickStep(max);
   const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
   return { x, ticks };
@@ -173,6 +174,55 @@ export function ComparisonChart({ results }: { results: ScheduleResult[] }) {
             })}
           </g>
         ))}
+      </svg>
+    </div>
+  );
+}
+
+/** EQD2 of every structure in each schedule, with the limit of the structure when it has one. */
+export function StructureChart({ structures }: { structures: StructureResult[] }) {
+  const { box, width } = useWidth();
+  const values = structures.flatMap((s) => [s.lineLimit ?? 0, ...s.cells.map((c) => c?.eqd2 ?? 0)]);
+  const max = Math.max(...values, 1) * 1.12;
+  const { x, ticks } = scale(max, width, 6);
+  const bars = structures[0].cells.length * (THIN + 2);
+  const height = bars + 44;
+  const bottom = structures.length * height;
+  return (
+    <div class="chart" ref={box}>
+      <ul class="legend">
+        {structures[0].cells.map((_, i) => (
+          <li key={i}><i style={{ background: COURSE_COLORS[i] }} />Schedule {scheduleName(i)}{i === 0 && " (reference)"}</li>
+        ))}
+        {structures.some((s) => s.lineLimit !== null) && <li><i class="limit-key" />Limit</li>}
+      </ul>
+      <svg width={width} height={bottom + 44} role="img" aria-label="EQD2 of each structure in each schedule, as in the table above">
+        <Axis x={x} ticks={ticks} bottom={bottom} width={width} />
+        {structures.map((s, k) => {
+          const top = k * height + 26;
+          return (
+            <g key={s.name}>
+              <text x={6} y={top - 8} class="row">{k + 1}. {s.name}</text>
+              {s.cells.map((c, i) => c && (
+                <g key={i}>
+                  <title>{`${s.name}, schedule ${c.name}: ${fixed(c.eqd2)} Gy EQD2`}</title>
+                  <rect x={x(0)} y={top + i * (THIN + 2)} width={x(c.eqd2) - x(0)} height={THIN} fill={COURSE_COLORS[i]} />
+                </g>
+              ))}
+              {s.lineLimit !== null && ["halo", "limit"].map((kind) => (
+                <line key={kind} x1={x(s.lineLimit!)} x2={x(s.lineLimit!)} y1={top - 4} y2={top + bars + 2} class={kind} />
+              ))}
+              {s.cells.map((c, i) => {
+                if (!c) return null;
+                // Past the limit line when it would cross the number
+                const end = x(c.eqd2);
+                const line = s.lineLimit === null ? -1 : x(s.lineLimit);
+                const at = line > end - 2 && line < end + 46 ? line : end;
+                return <text key={i} x={at + 6} y={top + i * (THIN + 2) + 17} class="label">{fixed(c.eqd2, 1)}</text>;
+              })}
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

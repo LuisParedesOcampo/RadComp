@@ -47,8 +47,10 @@
     "Temporal Lobe": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
-      "limit": null,
-      "limit_type": "None"
+      "limit": 65.0,
+      "limit_type": "Dmax",
+      "limit_source": "Lee et al., IJROBP 2019, nasopharyngeal carcinoma guideline, D0.03cc, early-stage tumors",
+      "limit_reviewed": "2026-12-29"
     },
     "Heart": {
       "ab": 3.0,
@@ -204,8 +206,10 @@
     "Mandible": {
       "ab": 3.0,
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
-      "limit": null,
-      "limit_type": "None"
+      "limit": 70.0,
+      "limit_type": "Dmax",
+      "limit_source": "Lee et al., IJROBP 2019, nasopharyngeal carcinoma guideline, D2%",
+      "limit_reviewed": "2026-12-29"
     },
     "Prostate (Tumor)": {
       "ab": 1.5,

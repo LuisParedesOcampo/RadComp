@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { analyze, applicableConstraint, courseBiology, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, suggestedLimit, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
-import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
+import { analyze, applicableConstraint, courseBiology, lqlOffered, monthsOrderErrors, publishedForInterval, recoveryLimitNote, usesNormalLimit, type Analysis, type CaseInput } from "./analysis";
+import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, structuresOf, withoutDoses, withStructures, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
   constraints, INTERVAL_PENDING, isMeanDose, limitText, meanDoseNotice, metricName, normalLimitText, organs, RECOVERY_CONSTRAINT_CAUTION,
   RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, MICHIGAN_NOTICE, recoveryGuide, recoveryReferences, recoveryText, SHORT_INTERVAL_NOTE,
   reirradiationTypes, type Constraint,
 } from "./clinical";
-import { ComparisonCards, ComparisonResults, readSchedules } from "./Comparison";
+import { ComparisonCards, ComparisonResults, readComparison, StructureFields } from "./Comparison";
 import { Field, LqlOption, readAb, readDose, readFractions, Results, shownError, thresholdReason } from "./components";
 import { COURSE_COLORS, DONATION_URL, RADRESUME_URL, SLICER_EXTENSION_URL } from "./config";
 import { fixed, parseNumber } from "./format";
@@ -21,6 +21,7 @@ const initialForm: CaseForm = {
   mode: "Re-irradiation",
   // Empty: example doses would give a traffic light that nobody has asked for
   schedules: [{ dose: "", fractions: "", lql: false }, { dose: "", fractions: "", lql: false }],
+  extraStructures: [],
   organ: firstOrgan,
   ab: String(organs[firstOrgan].ab),
   type: Object.keys(reirradiationTypes)[0],
@@ -244,7 +245,7 @@ export function App() {
     list.map((old, i) => (i === index ? value : old));
 
   const comparing = form.mode === "Standard Comparison";
-  const comparison = useMemo(() => readSchedules(form), [form]);
+  const comparison = useMemo(() => readComparison(form), [form]);
 
   const count = form.courses.length;
   const last = `RT${count}`;
@@ -266,9 +267,12 @@ export function App() {
 
   // The doses are those received by the chosen organ, so they do not carry over to another one
   const chooseOrgan = (name: string) => update({
-    organ: name, ab: String(organs[name].ab), metric: defaultMetric(name),
-    ...(comparing ? {} : { courses: form.courses.map((c) => ({ ...c, dose: "", lql: false })) }),
+    organ: name, ab: String(organs[name].ab), metric: defaultMetric(name), courses: withoutDoses(form.courses),
+    ...otherFirstStructure(name),
   });
+  /** With several structures, the doses of the first one are its own too. */
+  const otherFirstStructure = (name: string) =>
+    name !== form.organ && form.extraStructures.length ? { schedules: withoutDoses(form.schedules) } : {};
 
   const addCourse = () => setForm((f) => ({
     ...f,
@@ -284,11 +288,13 @@ export function App() {
 
   const monthsErrors = monthsOrderErrors(form.months.map((text) => readMonths(text).value), `RT${form.courses.length}`);
   const monthsValid = form.months.every((text) => readMonths(text).error === null);
-  const canSave = comparing ? comparison !== null : analysis !== null && monthsValid;
+  const canSave = comparing ? comparison.every((s) => s.cells.every((c) => c !== null)) : analysis !== null && monthsValid;
   const save = () => {
     // Saved as applied: LQL ticked for a dose that no longer needs it is not kept
     const text = buildCase(comparing
-      ? { ...form, schedules: form.schedules.map((c, i) => ({ ...c, lql: comparison![i].useLql })) }
+      ? withStructures(form, structuresOf(form).map((s, k) => ({
+          ...s, doses: s.doses.map((d, i) => ({ ...d, lql: comparison[k].cells[i]!.useLql })),
+        })))
       : { ...form, courses: form.courses.map((c, i) => ({ ...c, lql: analysis!.courses[i].useLql })) });
     download(new Blob([text], { type: "application/json" }), `radcomp_case_${fileName(form.caseId, "report")}.json`);
   };
@@ -313,7 +319,7 @@ export function App() {
     if (!chosen) return;
     try {
       const loaded = parseCase(await chosen.text());
-      update(loaded);
+      update({ ...otherFirstStructure(loaded.organ!), ...loaded });
       setMessage({ error: false, text: `Case loaded from ${chosen.name}.` });
     } catch (error) {
       if (!(error instanceof CaseError)) throw error;
@@ -353,7 +359,7 @@ export function App() {
         </p>
       )}
 
-      <main>
+      <main class={comparing && form.extraStructures.length ? "wide" : ""}>
         <section class="setup" aria-label="Settings">
           <fieldset class="modes">
             <legend>Calculation mode</legend>
@@ -364,13 +370,14 @@ export function App() {
               </label>
             ))}
           </fieldset>
+          {!comparing && <>
           <div class="field">
             <label for="organ">Organ or tissue</label>
             <select id="organ" value={form.organ} onChange={(e) => chooseOrgan(e.currentTarget.value)}>
               {Object.keys(organs).map((name) => <option key={name}>{name}</option>)}
             </select>
             <p class="hint">
-              {comparing ? suggestedLimit(organ) : constraint
+              {constraint
                 ? `Re-irradiation limit: ${limitText(constraints[form.organ]!)}`
                 : "No re-irradiation-specific cumulative limit available."}
             </p>
@@ -378,7 +385,6 @@ export function App() {
           <Field id="ab" label="α/β ratio" unit="Gy" value={form.ab} error={ab.error} onChange={(v) => update({ ab: v })}>
             <p class="hint">{ab.value === organ.ab ? `Source: ${organ.source.trim()}` : `Custom value. Reference: ${organ.ab} Gy`}</p>
           </Field>
-          {!comparing && <>
           <div class="field">
             <label for="type">ESTRO-EORTC classification</label>
             <select id="type" value={form.type} onChange={(e) => update({ type: e.currentTarget.value })}>
@@ -398,8 +404,9 @@ export function App() {
 
         {comparing ? (
           <>
-            <ComparisonCards form={form} update={update} />
-            <ComparisonResults results={comparison} />
+            <StructureFields form={form} setForm={setForm} />
+            <ComparisonCards form={form} setForm={setForm} structures={comparison} />
+            <ComparisonResults structures={comparison} />
           </>
         ) : <>
         <section class="courses" aria-label="Radiation courses">
