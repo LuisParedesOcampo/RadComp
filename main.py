@@ -60,7 +60,7 @@ st.info(
 from clinical_data import (
     INTERVAL_PENDING,
     SHORT_INTERVAL_NOTE,
-    MEAN_DOSE_NOTICE,
+    mean_dose_notice,
     RECOVERY_CONSTRAINT_CAUTION,
     RECOVERY_NO_CONSENSUS,
     applicable_constraint,
@@ -490,7 +490,7 @@ if mode == "Re-irradiation":
         "recovery.",
     )
     if mean_dose_limit:
-        st.info(f"**{selection}: {MEAN_DOSE_NOTICE}**", icon="📏")
+        st.info(f"**{selection}: {mean_dose_notice(reirr_constraint)}**", icon="📏")
     course_titles = []
     for i in range(1, n_courses + 1):
         if i == 1:
@@ -1035,7 +1035,7 @@ if mode == "Re-irradiation":
         "constraint": report_constraint,
         "limit_notice": limit_notice or "",
         "course_notices": course_notices,
-        "mean_dose_notice": MEAN_DOSE_NOTICE if mean_dose_limit else None,
+        "mean_dose_notice": mean_dose_notice(reirr_constraint) if mean_dose_limit else None,
         "eqd2_compare": eqd2_compare,
         "ratio": ratio,
         "dose_budget": dose_budget,

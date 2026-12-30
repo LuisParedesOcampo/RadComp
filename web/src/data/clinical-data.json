@@ -104,7 +104,7 @@
       "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
       "limit": 18.0,
       "limit_type": "Dmean",
-      "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
+      "limit_source": "Dawson et al., IJROBP 2010 (QUANTEC), both kidneys",
       "limit_reviewed": "2026-12-29"
     },
     "Stomach": {
@@ -609,6 +609,24 @@
         "reviewed": "2026-12-29"
       },
       "evidence": "No consensus for re-irradiation (first-course value)",
+      "reviewed": "2026-12-28"
+    },
+    "Kidney": {
+      "eqd2": 18.0,
+      "metric": "Dmean",
+      "ab": 3.0,
+      "source": "Chuong et al., Adv Radiat Oncol 2021 (MR-guided abdominopelvic re-irradiation, 11 patients)",
+      "mean_dose_volume": "Use the mean dose of both kidneys together, not that of one kidney. This limit does not apply to a single or transplanted kidney or to reduced renal function, which need a stricter one.",
+      "note": "Cumulative mean dose to both kidneys that the authors typically used as a planning limit, together with 30 Gy for the liver. It is not an established tolerance: they state that no re-irradiation limits are defined, and only 11 patients were treated, with no grade 3 or higher toxicity after a median of 14 months, a short time for late kidney damage. It is the same as the first-course limit, because the kidney shows no long-term recovery (Nieder et al. 2000). If the mean dose to one kidney is above 18 Gy, QUANTEC limits V6 of the other to below 30%, which RadComp does not check. Day et al. 2025 use D200cc instead: 15 Gy (objective) and 20 Gy (highest accepted). EQD2 calculated from the mean physical dose underestimates the true mean EQD2 when the dose is not uniform: a mean of 18 Gy in 30 fractions counts as 12.96 Gy.",
+      "normal_limit": {
+        "eqd2": 18.0,
+        "ab": 3.0,
+        "source": "Dawson et al., IJROBP 2010 (QUANTEC)",
+        "evidence": "Review (QUANTEC)",
+        "note": "Mean dose to both kidneys for an estimated risk of kidney injury below 5%, with conventional fractionation. It is the same as the re-irradiation limit.",
+        "reviewed": "2026-12-29"
+      },
+      "evidence": "No consensus (planning limit of a single center)",
       "reviewed": "2026-12-28"
     },
     "Bladder": {
