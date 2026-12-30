@@ -51,6 +51,11 @@ export function readComparison(form: CaseForm): StructureResult[] {
 const comparedApart = (cell: { eqd2: number; check: LimitCheck | null }) =>
   cell.check !== null && Math.abs(cell.check.eqd2 - cell.eqd2) > 1e-9;
 
+const isTarget = (organ: string) => organ.includes("Tumor") || organ.includes("NSCLC");
+
+/** Number of a structure, the same in the list, the cards, the table and the chart. */
+const StructureNumber = ({ k }: { k: number }) => <i class="number">{k + 1}</i>;
+
 const replaceAt = <T,>(list: T[], index: number, patch: Partial<T>) =>
   list.map((item, i) => (i === index ? { ...item, ...patch } : item));
 
@@ -82,7 +87,7 @@ export function StructureFields({ form, setForm }: { form: CaseForm; setForm: Se
         return (
           <div class="structure-row" key={k}>
             <div class="field">
-              <label for={`organ${suffix}`}>{several ? `Structure ${k + 1}` : "Organ or tissue"}</label>
+              <label for={`organ${suffix}`}>{several ? <><StructureNumber k={k} /> Structure</> : "Organ or tissue"}</label>
               <select id={`organ${suffix}`} value={s.organ} onChange={(e) => choose(k, e.currentTarget.value)}>
                 {Object.keys(organs).map((name) => <option key={name}>{name}</option>)}
               </select>
@@ -173,7 +178,7 @@ export function ComparisonCards({ form, setForm, structures }: {
                   {fractionsField}
                   {inputs.map(({ title, field, lql, result, ab }, k) => (
                     <div class="dose-block" key={k} role="group" aria-label={`${title}, schedule ${name}`}>
-                      <h4>{title}</h4>
+                      <h4><StructureNumber k={k} />{title}<small>{isTarget(forms[k].organ) ? "Target" : "OAR"}</small></h4>
                       {field}
                       {lql}
                       <Results result={result} ab={ab} />
@@ -223,7 +228,7 @@ function LightNote({ structures }: { structures: StructureResult[] }) {
 
 function limitSummary(name: string): string {
   const organ = organs[name];
-  if (organ.limit === null) return name.includes("Tumor") || name.includes("NSCLC") ? "Target, no limit" : "No limit in the database";
+  if (organ.limit === null) return isTarget(name) ? "Target, no limit" : "No limit in the database";
   if (doseLimit(organ) === null) return `Not compared: its limit is a volume (${organ.limit_type})`;
   return `${organ.limit_type === "Dmean" ? "MEAN dose" : "Maximum dose"} ≤ ${organ.limit} Gy`;
 }
@@ -248,7 +253,7 @@ function StructureTable({ structures }: { structures: StructureResult[] }) {
               return (
                 <tr key={k}>
                   <th scope="row">
-                    {s.name}
+                    <StructureNumber k={k} />{s.name}
                     <span class="hint">α/β {s.ab ?? "–"} Gy</span>
                     <span class="hint">{limitSummary(s.organ)}</span>
                   </th>

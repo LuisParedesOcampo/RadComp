@@ -202,7 +202,7 @@ export function StructureChart({ structures }: { structures: StructureResult[] }
           const top = k * height + 26;
           return (
             <g key={s.name}>
-              <text x={6} y={top - 8} class="row">{s.name}</text>
+              <text x={6} y={top - 8} class="row">{k + 1}. {s.name}</text>
               {s.cells.map((c, i) => c && (
                 <g key={i}>
                   <title>{`${s.name}, schedule ${c.name}: ${fixed(c.eqd2)} Gy EQD2`}</title>
