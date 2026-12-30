@@ -4,8 +4,9 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyze, compareSchedules, courseBiology, lqlOffered, publishedForInterval, suggestedLimit, usesNormalLimit, type CaseInput } from "../src/analysis";
-import { buildCase, CaseError, defaultMetric, parseCase, type CaseForm } from "../src/case-io";
+import { analyze, compareSchedules, courseBiology, doseToEnter, lqlOffered, publishedForInterval, suggestedLimit, usesNormalLimit, type CaseInput } from "../src/analysis";
+import { buildCase, CaseError, defaultMetric, parseCase, structuresOf, withStructures, type CaseForm } from "../src/case-io";
+import { readComparison } from "../src/Comparison";
 import { constraints, isMeanDose, organs } from "../src/clinical";
 import { fixed } from "../src/format";
 import { buildReport, type Block } from "../src/report";
@@ -30,7 +31,7 @@ function reportTexts(block: Block): string[] {
 describe("a new version of the page", () => {
   const form: CaseForm = {
     mode: "Re-irradiation", schedules: [{ dose: "", fractions: "", lql: false }, { dose: "", fractions: "", lql: false }],
-    organ: "Aorta", ab: "3", type: "Re-irradiation Type 1",
+    extraStructures: [], organ: "Aorta", ab: "3", type: "Re-irradiation Type 1",
     courses: [{ dose: "66", fractions: "30", lql: false, technique: "" }, { dose: "", fractions: "", lql: false, technique: "" }],
     recovery: ["30"], months: [""], caseId: "", metric: defaultMetric("Aorta"), notes: "a note",
   };
@@ -50,6 +51,19 @@ describe("a new version of the page", () => {
 
   it("takes the new default values, not those of the old version", () => {
     expect(JSON.parse(packForm(form))).toMatchObject({ ab: null, metric: null });
+  });
+
+  it("keeps the other structures, and opens the form of a version without them", () => {
+    const several = { ...form, extraStructures: [
+      { organ: "Spinal Cord", ab: "2", doses: [{ dose: "40", lql: false }, { dose: "", lql: false }] },
+      { organ: "Kidney", ab: "2.5", doses: [{ dose: "9", lql: false }, { dose: "8", lql: false }] },
+    ] };
+    expect(unpackForm(packForm(several), form)).toEqual(several);
+    expect(JSON.parse(packForm(several)).extraStructures.map((s: any) => s.ab)).toEqual([null, "2.5"]);
+    const { extraStructures: _, ...older } = form;
+    expect(unpackForm(JSON.stringify(older), form)).toEqual(form);
+    several.extraStructures[0].doses.pop();
+    expect(unpackForm(packForm(several), form)).toBeNull();
   });
 
   it("starts empty when the old form cannot be read", () => {
@@ -163,10 +177,79 @@ describe("Standard Comparison against the Streamlit app", () => {
   });
 });
 
+describe("Standard Comparison with several structures", () => {
+  const form: CaseForm = {
+    mode: "Standard Comparison", organ: "Tumor (General)", ab: "10", type: "", courses: [], recovery: [], months: [],
+    caseId: "", metric: "", notes: "",
+    schedules: [{ dose: "66", fractions: "30", lql: false }, { dose: "55", fractions: "20", lql: false }],
+    extraStructures: [
+      { organ: "Spinal Cord", ab: "2", doses: [{ dose: "40", lql: false }, { dose: "44", lql: false }] },
+      { organ: "Lung (Healthy Tissue)", ab: "3", doses: [{ dose: "15", lql: false }, { dose: "", lql: false }] },
+    ],
+  };
+
+  it("uses the dose and the α/β of each structure, and the fractions of the schedule", () => {
+    const [tumor, cord, lung] = readComparison(form);
+    expect(tumor.cells.map((c) => fixed(c!.eqd2))).toEqual(["67.10", "58.44"]);
+    expect(cord.cells.map((c) => fixed(c!.eqd2))).toEqual(["33.33", "46.20"]);
+    expect(fixed(cord.cells[0]!.dosePerFraction)).toBe("1.33");
+    expect(tumor.cells[0]!.check).toBeNull();
+    expect(cord.cells.map((c) => c!.check!.ratioClass)).toEqual(["within", "borderline"]);
+    expect(lung.cells[0]!.check).toBeNull();  // V20 is a volume, not a dose
+    expect(lung.cells[1]).toBeNull();
+  });
+
+  it("compares with the limit in LQ and with the α/β of the organ, whatever is shown", () => {
+    const changed = structuredClone(form);
+    changed.extraStructures[0] = { organ: "Spinal Cord", ab: "4", doses: [{ dose: "20", lql: true }, { dose: "44", lql: false }] };
+    changed.schedules[0].fractions = "1";
+    const cord = readComparison(changed)[1];
+    expect(cord.cells[0]!.useLql).toBe(true);
+    expect(cord.cells[0]!.check!.eqd2).toBeCloseTo(20 * (1 + 20 / 2) / 2, 9);
+    expect(cord.cells[0]!.check!.ratioClass).toBe("above");
+    expect(cord.lineLimit).toBeNull();
+  });
+
+  it("numbers an organ that is repeated", () => {
+    const twice = { ...form, extraStructures: [{ ...form.extraStructures[0], organ: "Tumor (General)" }, form.extraStructures[1]] };
+    expect(readComparison(twice).map((s) => s.name)).toEqual(["Tumor (General) 1", "Tumor (General) 2", "Lung (Healthy Tissue)"]);
+  });
+
+  it("asks for the dose of the limit: maximum or mean", () => {
+    expect(["Spinal Cord", "Parotid Glands", "Brain (Healthy Tissue)", "Lung (Healthy Tissue)", "Tumor (General)"]
+      .map((name) => doseToEnter(organs[name]))).toEqual(["Maximum dose", "MEAN dose", "Maximum dose", "Total dose", "Total dose"]);
+    for (const { limit_type } of Object.values(organs)) expect(["Dmax", "Dmean", "V20", "Surrogate", "None"]).toContain(limit_type);
+  });
+
+  it("moves the next structure to the first place without mixing doses", () => {
+    const courses = [{ dose: "50", fractions: "25", lql: false, technique: "" }];
+    const next = withStructures({ ...form, courses }, structuresOf(form).slice(1));
+    expect(next).toMatchObject({ organ: "Spinal Cord", ab: "2", extraStructures: [form.extraStructures[1]] });
+    expect(next.schedules).toEqual([{ dose: "40", fractions: "30", lql: false }, { dose: "44", fractions: "20", lql: false }]);
+    expect(next.courses[0].dose).toBe("");  // the re-irradiation doses were those of another organ
+    expect(withStructures(form, structuresOf(form))).toEqual(form);
+  });
+
+  it("saves and opens the case, as version 2 only with several structures", () => {
+    const full = structuredClone(form);
+    full.extraStructures[1].doses[1].dose = "12.5";
+    const text = buildCase(full);
+    expect(JSON.parse(text).version).toBe(2);
+    expect({ ...full, ...parseCase(text) }).toEqual(full);
+    const single = buildCase({ ...full, extraStructures: [] });
+    expect(JSON.parse(single)).toMatchObject({ version: 1 });
+    expect(parseCase(single).extraStructures).toEqual([]);
+    const broken = JSON.parse(text);
+    broken.extra_structures[0].doses.pop();
+    broken.extra_structures[1].organ = "Other";
+    expect(() => parseCase(JSON.stringify(broken))).toThrow(/Structure 2 must have 2 doses.*Structure 3: unknown organ/);
+  });
+});
+
 describe("case files", () => {
   const saved = reference.savedCase;
   const blank: CaseForm = {
-    mode: "Re-irradiation", schedules: [], organ: "", ab: "", type: "", courses: [], recovery: [], months: [],
+    mode: "Re-irradiation", schedules: [], extraStructures: [], organ: "", ab: "", type: "", courses: [], recovery: [], months: [],
     caseId: "", metric: "", notes: "",
   };
 

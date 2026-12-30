@@ -4,7 +4,7 @@ https://radcomp.reirradiation.workers.dev/
 
 RadComp as a static web app, with Re-irradiation and Standard Comparison modes: TypeScript, Preact and Vite. All calculations run in the browser. For educational and research use only; not a medical device.
 
-Case files (JSON) are interchangeable with the Streamlit app.
+Case files (JSON) are interchangeable with the Streamlit app, except comparisons with several structures (`"version": 2`), which only the web app opens.
 
 ## Run
 
