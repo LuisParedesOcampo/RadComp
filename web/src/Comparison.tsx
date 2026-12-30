@@ -206,22 +206,45 @@ function difference(value: number, reference: number): string {
   return `${value > reference ? "+" : "−"}${text}`;
 }
 
-const LIGHT = { within: "Within", borderline: "Borderline", above: "Above" };
+const LIGHT = { within: "Below limit", borderline: "Near limit", above: "Above limit" };
 
-function Light({ check }: { check: LimitCheck }) {
-  return <span class={`light ${check.ratioClass}`}>{fixed(check.ratio)} {LIGHT[check.ratioClass]}</span>;
+/** The state in words, how much of the limit is used and the distance to it. */
+function Light({ cell, limit }: { cell: { eqd2: number; check: LimitCheck | null }; limit: number | null }) {
+  const { check } = cell;
+  if (!check || limit === null) return null;
+  const margin = check.eqd2 - limit;
+  return (
+    <>
+      <span class={`light ${check.ratioClass}`}>{LIGHT[check.ratioClass]}</span>
+      <span class="use">{fixed(100 * check.ratio, 1)}% of {limit} Gy</span>
+      <span class="use">{fixed(Math.abs(margin))} Gy {margin < 0 ? "below" : margin > 0 ? "above" : "from the limit"}</span>
+      {comparedApart(cell) && <span class="use">Compared: {fixed(check.eqd2)} Gy (LQ)</span>}
+    </>
+  );
 }
 
-/** How to read the lights. */
+/** What each color means. */
+function LightLegend({ structures }: { structures: StructureResult[] }) {
+  if (structures.every((s) => doseLimit(organs[s.organ]) === null)) return null;
+  const percent = 100 * GREEN_RATIO;
+  return (
+    <div class="light-legend">
+      <b>EQD2 compared with the dose limit of the organ</b>
+      <ul>
+        <li><span class="light within">{LIGHT.within}</span> less than {percent}% of the limit</li>
+        <li><span class="light borderline">{LIGHT.borderline}</span> from {percent}% to less than 100%</li>
+        <li><span class="light above">{LIGHT.above}</span> 100% or more</li>
+      </ul>
+    </div>
+  );
+}
+
 function LightNote({ structures }: { structures: StructureResult[] }) {
   if (structures.every((s) => doseLimit(organs[s.organ]) === null)) return null;
-  const apart = structures.some((s) => s.cells.some((c) => c && comparedApart(c)));
   return (
     <p class="hint">
-      The number next to the light is the EQD2 divided by the limit of a single course: green below {GREEN_RATIO}, amber
-      up to 1, red from 1. It is always calculated with LQ and the reference α/β of the organ
-      {apart ? ", so here it does not match every EQD2 shown." : "."} It does not consider previous treatments and does not
-      replace DVH analysis.
+      The limits are those of a single course, without previous treatments. The comparison always uses LQ and the reference
+      α/β of the organ. It does not replace DVH analysis.
     </p>
   );
 }
@@ -237,6 +260,7 @@ function StructureTable({ structures }: { structures: StructureResult[] }) {
   return (
     <section aria-label="EQD2 by structure">
       <h2>EQD2 by structure</h2>
+      <LightLegend structures={structures} />
       <div class="scroll">
         <table class="by-structure">
           <thead>
@@ -263,7 +287,7 @@ function StructureTable({ structures }: { structures: StructureResult[] }) {
                         <>
                           <b>{fixed(c.eqd2)}</b> Gy
                           <span class="hint">{i === 0 ? "Reference" : reference ? `${difference(c.eqd2, reference.eqd2)} vs A` : ""}</span>
-                          {c.check && <Light check={c.check} />}
+                          <Light cell={c} limit={doseLimit(organs[s.organ])} />
                         </>
                       ) : "–"}
                     </td>
@@ -293,9 +317,8 @@ export function ComparisonResults({ structures }: { structures: StructureResult[
       </>
     );
   }
-  const [{ cells }] = structures;
+  const [{ cells, organ }] = structures;
   const complete = cells.every((c) => c !== null);
-  const limited = complete && cells[0]!.check !== null;
   return (
     <>
       <aside aria-live="polite">
@@ -309,12 +332,13 @@ export function ComparisonResults({ structures }: { structures: StructureResult[
                   {cells.map((r, i) => (
                     <tr key={r!.name}>
                       <th scope="row">{r!.name}</th>
-                      <td><b>{fixed(r!.eqd2)}</b>{limited && <><br /><Light check={r!.check!} /></>}</td>
+                      <td><b>{fixed(r!.eqd2)}</b><Light cell={r!} limit={doseLimit(organs[organ])} /></td>
                       <td>{i === 0 ? "Reference" : difference(r!.eqd2, cells[0]!.eqd2)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <LightLegend structures={structures} />
               <LightNote structures={structures} />
             </>
           ) : (

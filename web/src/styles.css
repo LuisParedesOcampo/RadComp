@@ -200,10 +200,14 @@ h4 .number { margin-right: 0; }
 .by-structure thead th { color: var(--ink); font-size: 16px; font-weight: 650; border-bottom-width: 2px; }
 .by-structure thead i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
 .by-structure tbody th { min-width: 150px; font-weight: 650; }
-.by-structure td { min-width: 112px; }
+.by-structure td { min-width: 128px; }
 .by-structure td b { font-size: 18px; }
 .by-structure :is(th, td) span { display: block; }
-.by-structure td .light { display: inline-block; margin-top: 2px; }
+.light + .use { margin-top: 3px; }
+.use { display: block; font-size: 14px; line-height: 1.4; white-space: nowrap; }
+.by-structure td .light, .verdict td .light { display: block; width: fit-content; margin: 6px 0 0 auto; }
+.light-legend { font-size: 15px; }
+.light-legend ul { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 6px; list-style: none; }
 .legend .limit-key { width: 3px; height: 15px; background: var(--red); border-radius: 0; }
 .verdict table { background: none; }
 .verdict th, .verdict td { padding-inline: 4px; }
