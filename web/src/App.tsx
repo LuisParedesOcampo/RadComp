@@ -3,7 +3,7 @@ import { analyze, applicableConstraint, courseBiology, lqlOffered, monthsOrderEr
 import { buildCase, CaseError, defaultMetric, MAX_COURSES, MIN_COURSES, parseCase, type CaseForm, type Mode } from "./case-io";
 import { Chart } from "./Chart";
 import {
-  constraints, INTERVAL_PENDING, isMeanDose, limitText, MEAN_DOSE_NOTICE, metricName, normalLimitText, organs, RECOVERY_CONSTRAINT_CAUTION,
+  constraints, INTERVAL_PENDING, isMeanDose, limitText, meanDoseNotice, metricName, normalLimitText, organs, RECOVERY_CONSTRAINT_CAUTION,
   RECOVERY_GUIDE_NOTICE, RECOVERY_GUIDE_TITLE, RECOVERY_NO_CONSENSUS, MICHIGAN_NOTICE, recoveryGuide, recoveryReferences, recoveryText, SHORT_INTERVAL_NOTE,
   reirradiationTypes, type Constraint,
 } from "./clinical";
@@ -414,7 +414,7 @@ export function App() {
             Enter the dose received by the organ{constraint ? ` (${metricName(constraint)})` : ""}, not the prescription
             dose. The last course, {last}, is the planned one.
           </p>
-          {meanDose && <p class="mean-dose"><b>{form.organ}:</b> {MEAN_DOSE_NOTICE}</p>}
+          {meanDose && <p class="mean-dose"><b>{form.organ}:</b> {meanDoseNotice(constraint)}</p>}
           {/* Once, before the courses, so that it is read before any percentage is entered */}
           {recoveryNote && <p class="notice warn">{recoveryNote}</p>}
           <div class="cards">

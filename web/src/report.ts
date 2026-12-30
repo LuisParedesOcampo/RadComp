@@ -3,7 +3,7 @@
  * tests/app.test.ts checks that every text is the same as in the Streamlit PDF.
  */
 import { type Analysis, type CaseInput, type CourseResult } from "./analysis";
-import { constraints, isMeanDose, MEAN_DOSE_NOTICE, organs, reirradiationTypes } from "./clinical";
+import { constraints, isMeanDose, meanDoseNotice, organs, reirradiationTypes } from "./clinical";
 import { SLICER_EXTENSION_URL } from "./config";
 import { fixed } from "./format";
 
@@ -108,7 +108,7 @@ function buildBlocks({ input, analysis, caseId, metric, techniques, notes }: Rep
       ],
     },
     { kind: "section", title: `3. Treatment courses (${meanDose ? "mean dose" : "dose"} to the organ at risk)` },
-    ...(meanDose ? [{ kind: "paragraph", text: MEAN_DOSE_NOTICE, style: "bold" } as const] : []),
+    ...(meanDose ? [{ kind: "paragraph", text: meanDoseNotice(constraints[input.organ]), style: "bold" } as const] : []),
     {
       kind: "table",
       widths: [14, 18, 13, 10, 12, 20, 13, 13],

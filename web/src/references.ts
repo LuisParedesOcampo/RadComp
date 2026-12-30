@@ -40,6 +40,14 @@ const PAPERS: Record<string, Paper> = {
     title: "Radiation Dose-Volume Effects in the Lung",
     url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3576042/",
   },
+  "Dawson et al., IJROBP 2010": {
+    title: "Radiation-Associated Kidney Injury",
+    url: "https://doi.org/10.1016/j.ijrobp.2009.02.089",
+  },
+  "Chuong et al., Adv Radiat Oncol 2021": {
+    title: "Dose-Escalated Magnetic Resonance Image–Guided Abdominopelvic Reirradiation With Continuous Intrafraction Visualization, Soft Tissue Tracking, and Automatic Beam Gating",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8802055/",
+  },
   "Kirkpatrick et al., IJROBP 2010": {
     title: "Radiation Dose-Volume Effects in the Spinal Cord",
     url: "https://www.osti.gov/biblio/21372129",

@@ -51,7 +51,7 @@ const questions: [question: string, answer: string][] = [
   ["How is the cumulative re-irradiation dose calculated?", `
     <p>RadComp adds the BED received by the organ at risk in each course, from 2 to ${MAX_COURSES} courses, and converts the
     sum to EQD2. It is a peak-to-peak sum: the maximum doses of all courses are assumed to coincide. For
-    limits of mean dose (liver, heart and lungs), the mean doses are added instead. It does not replace
+    limits of mean dose (liver, heart, lungs and kidneys), the mean doses are added instead. It does not replace
     DVH analysis or voxel-level dose accumulation.</p>
     <p>The user can enter a percentage of recovery for each previous course. The default is 0%, the most conservative option.</p>`],
   ["Which cumulative dose limits does it use for re-irradiation?", `

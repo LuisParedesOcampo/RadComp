@@ -130,7 +130,7 @@ clinical_data = {
         "source": "Day et al., Tech Innov Patient Support Radiat Oncol 2025",
         "limit": 18.0,
         "limit_type": "Dmean",
-        "limit_source": "Marks et al., IJROBP 2010 (QUANTEC)",
+        "limit_source": "Dawson et al., IJROBP 2010 (QUANTEC), both kidneys",
     },
     "Stomach": {
         "ab": 3.0,
@@ -285,6 +285,11 @@ SLEVIN_BOWEL_NOTE = (
     "95 Gy (Li et al. 2023) and 89.9 Gy D0.1cc (Pagett et al. 2025)."
 )
 
+CHUONG_2021 = (
+    "Chuong et al., Adv Radiat Oncol 2021 (MR-guided abdominopelvic re-irradiation, "
+    "11 patients)"
+)
+
 DAY_2025 = (
     "Day et al., Tech Innov Patient Support Radiat Oncol 2025 (in-house expert "
     "consensus, University Hospital Zurich)"
@@ -301,6 +306,12 @@ MEAN_DOSE_NOTICE = (
     "MEAN DOSE limit (Dmean), not maximum dose. For every course, enter the mean "
     "dose to the organ, not the maximum dose or the prescription dose."
 )
+
+
+def mean_dose_notice(constraint):
+    """Aviso de dosis media, con la aclaración del volumen si el órgano la necesita."""
+    return " ".join(filter(None, [MEAN_DOSE_NOTICE, constraint.get("mean_dose_volume")]))
+
 
 reirradiation_constraints = {
     "Spinal Cord": {
@@ -405,6 +416,25 @@ reirradiation_constraints = {
                 "underestimates the true mean EQD2 when the dose is not uniform: a mean of 20 Gy "
                 "in 30 fractions counts as 14.67 Gy.",
     },
+    # Elegido por Luis (dic 2026): mismo valor en el límite normal, como el corazón
+    "Kidney": {
+        "eqd2": 18.0, "metric": "Dmean", "ab": 3.0,
+        "source": CHUONG_2021,
+        "mean_dose_volume": "Use the mean dose of both kidneys together, not that of one kidney. "
+                            "This limit does not apply to a single or transplanted kidney or to "
+                            "reduced renal function, which need a stricter one.",
+        "note": "Cumulative mean dose to both kidneys that the authors typically used as a planning "
+                "limit, together with 30 Gy for the liver. It is not an established tolerance: they "
+                "state that no re-irradiation limits are defined, and only 11 patients were treated, "
+                "with no grade 3 or higher toxicity after a median of 14 months, a short time for "
+                "late kidney damage. It is the same as the first-course limit, because the kidney "
+                "shows no long-term recovery (Nieder et al. 2000). If the mean dose to one kidney "
+                "is above 18 Gy, QUANTEC limits V6 of the other to below 30%, which RadComp does "
+                "not check. Day et al. 2025 use D200cc instead: 15 Gy (objective) and 20 Gy "
+                "(highest accepted). EQD2 calculated from the mean physical dose underestimates "
+                "the true mean EQD2 when the dose is not uniform: a mean of 18 Gy in 30 fractions "
+                "counts as 12.96 Gy.",
+    },
     "Bladder": {
         "eqd2": 110.0, "metric": "D0.5cc", "ab": 3.0,
         "source": SLEVIN_2021,
@@ -457,6 +487,7 @@ _EVIDENCE = {
     "Liver": "No consensus (experts of a single center)",
     "Lung (Healthy Tissue)": "No consensus (experts of a single center)",
     "Heart": "No consensus for re-irradiation (first-course value)",
+    "Kidney": "No consensus (planning limit of a single center)",
     "Bladder": "Consensus (expert panel, 81% agreement)",
     "Sacral Plexus": "No consensus (single retrospective series)",
     **{organ: "No consensus (literature review)" for organ, c in
@@ -563,6 +594,12 @@ _NORMAL_LIMITS = {
         "evidence": "Guideline (commonly recommended value)",
         "note": "Mean heart dose of a definitive first course. It is the same as the re-irradiation "
                 "limit.",
+    },
+    "Kidney": {
+        "eqd2": 18.0, "ab": 3.0, "source": "Dawson et al., IJROBP 2010 (QUANTEC)",
+        "evidence": "Review (QUANTEC)",
+        "note": "Mean dose to both kidneys for an estimated risk of kidney injury below 5%, with "
+                "conventional fractionation. It is the same as the re-irradiation limit.",
     },
     "Sacral Plexus": {
         "eqd2": 67.0, "ab": 2.0, "source": SLEVIN_2021,

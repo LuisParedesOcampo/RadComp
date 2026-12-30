@@ -19,6 +19,8 @@ export interface Constraint {
   ab: number;
   source: string;
   note: string;
+  /** Volume to which the mean dose refers, when the organ needs it to be pointed out. */
+  mean_dose_volume?: string;
   /** Limit for a single course, compared with the same metric. Missing when no comparable one was found. */
   normal_limit?: { eqd2: number; ab: number; source: string; evidence: string; note: string; reviewed: string };
   /** From this interval on, and with 0% recovery, the re-irradiation limit replaces the normal one. */
@@ -65,10 +67,11 @@ export const RECOVERY_NO_CONSENSUS = data.recoveryNoConsensus;
 export const RECOVERY_CONSTRAINT_CAUTION = data.recoveryConstraintCaution;
 export const SHORT_INTERVAL_NOTE = data.shortIntervalNote;
 export const INTERVAL_PENDING = data.intervalPending;
-export const MEAN_DOSE_NOTICE = data.meanDoseNotice;
 
 /** Limits of mean dose are pointed out everywhere, because all the others are of maximum dose. */
 export const isMeanDose = (c: Constraint | undefined) => c?.metric === "Dmean";
+export const meanDoseNotice = (c: Constraint | undefined) =>
+  [data.meanDoseNotice, c?.mean_dose_volume].filter(Boolean).join(" ");
 export const metricName = (c: Constraint) => isMeanDose(c) ? `${c.metric}, MEAN dose` : c.metric;
 export const limitText = (c: Constraint) => `${metricName(c)} ≤ ${c.eqd2} Gy EQD2 (α/β = ${c.ab} Gy)` +
   (c.min_interval_months ? ` from ${c.min_interval_months} months and with 0% recovery` : "");
